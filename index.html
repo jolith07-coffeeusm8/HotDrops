@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261122-4126b10d">
+  <meta name="hdpwa-version" content="20261123-06c3e1e5">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -23387,8 +23387,12 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261122', date: '2026-11-22' };
+var BT_BUILD = { id: '20261123', date: '2026-11-23' };
 var BT_WHATSNEW = [
+  'Aces lances: each pilot / unit is one row that shows everything (callsign, chassis, PV, skill, Edge, DEPLOY, ENE, status). It stays on one line when the screen is wide enough and wraps to a second line only when needed.',
+  'Aces: drag the \u283f grip to reorder pilots and units in a lance or drop them into another lance (touch or mouse; arrow keys work too). The \u25b2 \u25bc buttons are gone; \u21c6 still transfers.',
+  'Aces: a WOUNDED unit lights up red with a \u271a MEDICAL tag (amber TREATED once treated). Each lance has a small photo slot beside \u270e for a lance logo or player picture.',
+  'Aces: small +K kill marks on every pilot (tap the tally to correct) and a FORCE SITREP at the bottom of the page: lances, units, PV, skill, wounded, KIA, kills and an MVP per lance, with COPY SITREP and EXPORT .TXT.',
   'Start menu in section colours: Alpha Strike Aces red, Hot Spots yellow, Missions and the tools below gray-blue. BATTLEFIELD SUPPORT has a sea-blue BFS: AEROSPACE line that opens the Aerospace BFS play area directly.',
   'Force TO&E dossiers show each named pilot\u2019s \u2019Mech in the top-right corner: its painted-mini photo (or a stencil with the unit name, or NO UNIT ASSIGNED). Tap it to open that unit\u2019s record.',
   'Hot Spots tab bar: MAP is now BSP (Battlefield Support: decks & aerospace). The Campaign Map is still on the start menu and in MENU. In BSP, DECK is solid yellow and AEROSPACE BFS solid sea blue.',
@@ -26877,6 +26881,519 @@ html body #hsPilotsBody .toe-mech .pic.none span { color: #8a836f; }
 html body #hsPilotsBody .toe-mech .nm { flex: 0 0 20px; height: 20px; line-height: 20px; padding: 0 6px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: .78rem; letter-spacing: .04em; color: #e9e2d2; background: #1a1813; border-top: 1px solid #393730; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body #hsPilotsBody .toe-mech.none { cursor: default; border-style: dashed; }
 html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
+</style>
+<script id="bt1123Aces">
+/* ===== 2026-11-23 ACES ONLY: lance rows (one line when it fits, two when it doesn't), wounded / medical highlight,
+   drag-and-drop reorder (in a lance and between lances), lance photo slot, +K kill marks, FORCE SITREP (copy / .txt).
+   Additive, lazily-read fields only: unit.kills (number, default 0) and lance.photo (small JPEG data URL, default none).
+   Nothing is written when a save is opened; old Aces v3 / v4 saves load unchanged. Hot Spots / BSP / other modes untouched. ===== */
+(function () {
+  if (typeof getActiveCompany !== 'function' || typeof findLance !== 'function') return;
+  var E = function (s) { return escapeHtml(s); }, A = function (s) { return escapeAttr(s); };
+  function kills(u) { var k = parseInt(u && u.kills, 10); return k > 0 ? k : 0; }
+  function stCls(u) {
+    var s = u && u.status;
+    if (s === 'Wounded') return u.treated ? ' ar-wounded ar-treated' : ' ar-wounded';
+    if (s === 'KIA') return ' ar-kia';
+    if (s === 'Sitting Out') return ' ar-bench';
+    return '';
+  }
+  function toast(t) { var d = document.createElement('div'); d.className = 'bt-toast ar-toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2400); }
+  var PH_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.6 16.4c1-2 2.6-3 4.4-3s3.4 1 4.4 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+  function killHtml(lid, idx, u) {
+    var k = kills(u), marks = '';
+    for (var i = 0; i < Math.min(k, 5); i++) marks += '<i></i>';
+    return '<span class="ar-kills" title="Kill marks (tracker tally, not a book rule). +K adds one; tap the tally to correct.">' +
+      '<button type="button" class="ar-ktally' + (k ? '' : ' zero') + '" onclick="acesKillMenu(\'' + lid + '\', ' + idx + ')" aria-label="' + k + ' kill' + (k === 1 ? '' : 's') + '. Tap to correct">' +
+      '<span class="ar-kmk" aria-hidden="true">' + (marks || '<s>\u2715</s>') + '</span><b>' + k + '</b></button>' +
+      '<button type="button" class="btn-grey btn-sm ar-kplus" onclick="acesKill(\'' + lid + '\', ' + idx + ', 1)" title="+1 kill" aria-label="Add a kill">+K</button></span>';
+  }
+
+  function rowHtml(lance, safeLid, sid, item, idx) {
+    var st = item.status, med = '';
+    if (st === 'Wounded') med = item.treated
+      ? '<span class="ar-med treated" title="Treated (book pp.33-34): still Wounded and sits out the next sortie">\u271a TREATED</span>'
+      : '<span class="ar-med" title="Wounded: needs medical attention (UPKEEP \u203a Medical)">\u271a MEDICAL</span>';
+    return '<div class="ar-row' + (item.isNamed ? ' ar-named' : ' ar-recruit') + stCls(item) + '" data-ar-idx="' + idx + '" data-ar-lid="' + safeLid + '">' +
+      '<div class="ar-a">' +
+        '<button type="button" class="ar-grip" data-ar-grip data-no-swipe onclick="acesGripMenu(\'' + safeLid + '\', ' + idx + ')" aria-label="Move ' + A(item.pilot) + '. Drag to reorder or into another lance, tap for move up / down / transfer, or use the arrow keys" title="Drag to reorder (or into another lance). Tap: move up / down / transfer. Keyboard: arrow up / down.">\u283f</button>' +
+        '<span class="ar-tags"><span class="type-badge ' + (item.isNamed ? 'type-named' : 'type-recruit') + '">' + (item.isNamed ? 'NAMED' : 'RECRUIT') + '</span>' + med + '</span>' +
+        '<div class="input-with-dice ar-call">' +
+          '<input class="table-input callsign-input" aria-label="Callsign" placeholder="Callsign" value="' + E(item.pilot) + '" maxlength="40" onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'pilot\', this.value)">' +
+          '<button class="btn-grey btn-sm" style="padding:4px 6px;" title="Roll New Name" onclick="randomizeCallsign(\'' + safeLid + '\', ' + idx + ')">\ud83c\udfb2</button>' +
+        '</div>' +
+        '<input list="mul-search-results" class="table-input ar-chassis" aria-label="Chassis" placeholder="Chassis" value="' + E(item.mech) + '" title="Type 2+ chars; pick MUL variant to autofill PV" oninput="handleMechInput(this, \'' + safeLid + '\', ' + idx + ')" onchange="handleMechInput(this, \'' + safeLid + '\', ' + idx + '); updateUnit(\'' + safeLid + '\', ' + idx + ', \'mech\', this.value)">' +
+        '<label class="ar-f ar-pv"><span>PV</span><input id="pv_' + sid + '_' + idx + '" class="table-input table-input-num" type="number" value="' + E(item.pv) + '" onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'pv\', this.value)"></label>' +
+        '<span class="ar-f ar-sk"><span>SKILL</span><b>' + E(item.skill) + '</b><span>EDGE</span><span class="badge-edge">' + E(item.edgeCurrent) + '/' + E(item.edgeMax) + '</span></span>' +
+      '</div>' +
+      '<div class="ar-b">' +
+        '<label class="ar-chk" title="Deployed on this sortie"><input type="checkbox" ' + (item.participated ? 'checked' : '') + ' onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'participated\', this.checked)"><span>DEPLOY</span></label>' +
+        '<label class="ar-chk" title="ENE keyword: exempt from rearm cost (book p.34)"><input type="checkbox" ' + (item.ene ? 'checked' : '') + ' onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'ene\', this.checked)"><span>ENE</span></label>' +
+        '<label class="ar-f ar-st"><span class="ar-cap">STATUS</span><select class="table-input" onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'status\', this.value)">' +
+          '<option value="OK" ' + (st === 'OK' ? 'selected' : '') + '>OK</option>' +
+          '<option value="Wounded" ' + (st === 'Wounded' ? 'selected' : '') + '>WOUNDED</option>' +
+          '<option value="Sitting Out" ' + (st === 'Sitting Out' ? 'selected' : '') + ' title="Tracker convenience (not a book status): reset to OK when you settle a sortie.">BENCHED</option>' +
+          '<option value="KIA" ' + (st === 'KIA' ? 'selected' : '') + '>KIA</option>' +
+        '</select></label>' +
+        killHtml(safeLid, idx, item) +
+        '<button class="btn-danger btn-sm ar-del" onclick="removeUnit(\'' + safeLid + '\', ' + idx + ')" title="Delete">X</button>' +
+      '</div></div>';
+  }
+
+  /* per-lance text widths: every row in a lance shares one layout, and names are never cut off */
+  function chw(list, k, lo, hi) { var n = lo; list.forEach(function (u) { n = Math.max(n, String((u && u[k]) || '').length); }); return Math.min(hi, n); }
+  window.acesGripMenu = function (lid, idx) {
+    if (window.__arSuppress && Date.now() < window.__arSuppress) return;
+    var c = getActiveCompany(), lance = findLance(c, lid), u = lance && lance.units[idx]; if (!u) return;
+    var n = lance.units.length, others = (c.lances || []).filter(function (l) { return l !== lance; }).length;
+    btPick({
+      title: 'MOVE ' + String(u.pilot || 'unit').toUpperCase(), intro: 'Tip: drag the \u283f grip to drop it anywhere, in this lance or another one.',
+      items: [{ label: '\u25b2 MOVE UP', detail: idx ? 'To #' + idx : 'Already first' }, { label: '\u25bc MOVE DOWN', detail: idx < n - 1 ? 'To #' + (idx + 2) : 'Already last' },
+        { label: '\u21c6 TRANSFER TO ANOTHER LANCE', detail: others ? others + ' other lance' + (others === 1 ? '' : 's') : 'Add another lance first' }],
+      onPick: function (i) { if (i === 0) moveUnit(lid, idx, lid, idx - 1); else if (i === 1) moveUnit(lid, idx, lid, idx + 2); else transferUnit(lid, idx); }
+    });
+  };
+
+  function renderRoster1123() {
+    var c = getActiveCompany(), container = document.getElementById('rosterLances');
+    if (!container || !c) return;
+    var out = '';
+    (c.lances || []).forEach(function (lance) {
+      var lid = lance.id, sid = sanitizeId(lid), safeLid = escapeAttr(lid), list = lance.units || [];
+      var ph = lance.photo && /^data:image\//.test(lance.photo) ? lance.photo : '';
+      out += '<div class="card ar-lance" data-lance-id="' + safeLid + '">' +
+        '<h2><span class="lance-title-wrap">' +
+          '<span class="lance-title">' + E(lance.name || 'Lance') + '</span>' +
+          '<button class="btn-grey btn-sm" style="padding:4px 8px; font-size:0.75rem;" onclick="renameLance(\'' + safeLid + '\')" title="Rename lance">\u270e</button>' +
+          '<button type="button" class="btn-grey btn-sm ar-photo' + (ph ? ' has' : '') + '" onclick="acesLancePhoto(\'' + safeLid + '\')" title="' + (ph ? 'Lance logo / player photo: tap to change or remove' : 'Add a lance logo or player photo') + '" aria-label="' + (ph ? 'Change or remove the lance photo' : 'Add a lance logo or player photo') + '">' +
+            (ph ? '<img src="' + A(ph) + '" alt="">' : PH_SVG) + '</button>' +
+          '<button class="btn-danger btn-sm" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteLance(\'' + safeLid + '\')" title="Delete lance">DEL</button>' +
+        '</span><span class="summary-badge" id="pvSum_' + sid + '">0 PV</span></h2>' +
+        '<div class="ar-list" id="unitList_' + sid + '" data-ar-list="' + safeLid + '" style="--ar-cw:' + chw(list, 'pilot', 8, 22) + ';--ar-mw:' + chw(list, 'mech', 10, 30) + '">';
+      list.forEach(function (item, idx) { out += rowHtml(lance, safeLid, sid, item, idx); });
+      if (!list.length) out += '<div class="ar-empty">No units in this lance. Drag one here, or add one below.</div>';
+      out += '</div><div class="btn-group">' +
+        '<button class="btn btn-add" style="flex:1;" onclick="addRosterUnit(\'' + safeLid + '\', true)">+ ADD NAMED PILOT</button>' +
+        '<button class="btn-grey" style="flex:1;" onclick="addRosterUnit(\'' + safeLid + '\', false)">+ ADD RECRUIT</button>' +
+        '</div></div>';
+    });
+    container.innerHTML = out;
+    updatePVSums();
+    flagWrap();
+    try { renderSitrep(); } catch (e) { console.error(e); }
+  }
+
+  /* one line when it fits, two only when needed: mark rows whose second group wrapped (for the indent + divider) */
+  function flagWrap() {
+    document.querySelectorAll('#rosterLances .ar-row').forEach(function (r) {
+      var a = r.firstElementChild, b = r.lastElementChild; if (!a || !b) return;
+      r.classList.remove('ar-2l');
+      var fa = a.firstElementChild || a, lb = b.lastElementChild || b;   // works with display: contents (portrait) too
+      if (lb.getBoundingClientRect().top > fa.getBoundingClientRect().top + 6) r.classList.add('ar-2l');
+    });
+  }
+  var wrapT = 0;
+  window.addEventListener('resize', function () { clearTimeout(wrapT); wrapT = setTimeout(flagWrap, 120); });
+  window.addEventListener('orientationchange', function () { setTimeout(flagWrap, 300); });
+
+  /* ---------- kill marks ---------- */
+  window.acesKill = function (lid, idx, d) {
+    var u = findUnit(getActiveCompany(), lid, idx); if (!u) return;
+    var k = Math.max(0, kills(u) + (d | 0)); if (k === kills(u) && !(u.kills > 0) && k === 0) return;
+    u.kills = k; saveState();
+    if (d > 0) toast('\u2620 ' + (u.pilot || 'Pilot') + ': ' + k + ' kill' + (k === 1 ? '' : 's'));
+  };
+  window.acesKillMenu = function (lid, idx) {
+    var u = findUnit(getActiveCompany(), lid, idx); if (!u) return;
+    var k = kills(u);
+    btPick({
+      title: (u.pilot || 'Pilot') + ' \u2014 ' + k + ' KILL' + (k === 1 ? '' : 'S'),
+      intro: 'Kill marks are a tracker tally (not a book rule). They feed the Force SitRep and its MVP.',
+      items: [{ label: '+1 KILL' }, { label: '\u22121 KILL', detail: k ? 'Correct a mis-tap' : 'Already 0' }, { label: 'SET KILLS\u2026', detail: 'Type an exact number' }, { label: 'RESET TO 0' }],
+      onPick: function (i) {
+        if (i === 0) return acesKill(lid, idx, 1);
+        if (i === 1) return acesKill(lid, idx, -1);
+        if (i === 2) { var v = prompt('Kills for ' + (u.pilot || 'this pilot') + ':', String(k)); if (v == null) return; var n = Math.max(0, Math.min(999, parseInt(v, 10) || 0)); u.kills = n; saveState(); return; }
+        if (i === 3 && k && confirm('Reset ' + (u.pilot || 'this pilot') + '\u2019s kills to 0?')) { u.kills = 0; saveState(); }
+      }
+    });
+  };
+
+  /* ---------- lance photo (logo or player picture): 160 px centre-cropped JPEG stored on the lance ---------- */
+  function pickFile(lance) {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.style.display = 'none';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          try { lance.photo = acesThumb(img); saveState(); toast('Lance photo saved'); } catch (e) { alert('That picture could not be read.'); }
+        };
+        img.onerror = function () { alert('That picture could not be read (try a JPG or PNG).'); };
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(f);
+    };
+    document.body.appendChild(inp); inp.click();
+  }
+  window.acesThumb = function (img, size) {
+    size = size || 160;
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, s = Math.min(w, h);
+    var cv = document.createElement('canvas'); cv.width = cv.height = size;
+    var g = cv.getContext('2d'); g.fillStyle = '#16140f'; g.fillRect(0, 0, size, size);
+    g.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, size, size);
+    return cv.toDataURL('image/jpeg', 0.82);
+  };
+  window.acesLancePhoto = function (lid) {
+    var lance = findLance(getActiveCompany(), lid); if (!lance) return;
+    if (!lance.photo) { pickFile(lance); return; }
+    btPick({
+      title: (lance.name || 'Lance') + ' \u2014 PHOTO', intro: 'Lance logo or player picture (kept small, saved with your Aces save and exports).',
+      items: [{ label: 'CHANGE PHOTO', detail: 'Pick or snap a new picture' }, { label: 'REMOVE PHOTO', detail: 'Back to the plain placeholder' }],
+      onPick: function (i) {
+        if (i === 0) pickFile(lance);
+        else if (confirm('Remove the photo from ' + (lance.name || 'this lance') + '?')) { delete lance.photo; saveState(); }
+      }
+    });
+  };
+
+  /* ---------- drag and drop (grip handle; pointer events = touch + mouse + pen; page still scrolls everywhere else) ---------- */
+  var D = null, raf = 0, lastY = -1;
+  function moveUnit(fromLid, fromIdx, toLid, toIdx) {
+    var c = getActiveCompany(), src = findLance(c, fromLid), dst = findLance(c, toLid);
+    if (!src || !dst || !src.units || !src.units[fromIdx]) return false;
+    if (!Array.isArray(dst.units)) dst.units = [];
+    if (toIdx < 0 || toIdx > dst.units.length + (src === dst ? 0 : 0)) return false;
+    if (src === dst) { if (toIdx > fromIdx) toIdx--; if (toIdx === fromIdx || toIdx >= src.units.length) return false; }
+    var u = src.units.splice(fromIdx, 1)[0];
+    toIdx = Math.max(0, Math.min(dst.units.length, toIdx));
+    dst.units.splice(toIdx, 0, u);
+    saveState();
+    toast((u.pilot || 'Unit') + (src === dst ? ' moved to #' + (toIdx + 1) : ' \u2192 ' + (dst.name || 'lance') + ' #' + (toIdx + 1)));
+    return true;
+  }
+  window.acesMoveUnit = moveUnit;
+  function target(x, y) {
+    var el = document.elementFromPoint(x, y); if (!el || !el.closest) return null;
+    var card = el.closest('#rosterLances .ar-lance'); if (!card) return null;
+    var list = card.querySelector('[data-ar-list]'); if (!list) return null;
+    var rows = [].slice.call(list.querySelectorAll('.ar-row')), at = rows.length, line = null;
+    for (var i = 0; i < rows.length; i++) { var r = rows[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { at = i; break; } }
+    var lr = list.getBoundingClientRect();
+    if (rows.length) {
+      if (at < rows.length) { var q = rows[at].getBoundingClientRect(); line = q.top - 4; }
+      else { var z = rows[rows.length - 1].getBoundingClientRect(); line = z.bottom + 2; }
+    } else line = lr.top + lr.height / 2;
+    return { card: card, lid: list.getAttribute('data-ar-list'), idx: parseInt(rows[at] ? rows[at].getAttribute('data-ar-idx') : rows.length, 10), line: line, left: lr.left, width: lr.width };
+  }
+  function show(t) {
+    document.querySelectorAll('#rosterLances .ar-lance.ar-drop-tgt').forEach(function (c) { if (!t || c !== t.card) c.classList.remove('ar-drop-tgt'); });
+    var ln = D.line;
+    if (!t) { ln.style.display = 'none'; return; }
+    t.card.classList.add('ar-drop-tgt');
+    ln.style.display = 'block'; ln.style.top = Math.round(t.line) + 'px'; ln.style.left = Math.round(t.left) + 'px'; ln.style.width = Math.round(t.width) + 'px';
+  }
+  function begin() {
+    var r = D.row.getBoundingClientRect();
+    var cl = D.row.cloneNode(true); cl.classList.remove('ar-2l'); cl.classList.add('ar-ghost'); cl.removeAttribute('data-ar-idx');
+    cl.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+    if (D.row.classList.contains('ar-2l')) cl.classList.add('ar-2l');
+    var g = document.createElement('div'); g.className = 'ar-ghost-host'; g.setAttribute('aria-hidden', 'true'); g.appendChild(cl);
+    var ls = D.row.parentNode && D.row.parentNode.getAttribute('style'); if (ls) g.setAttribute('style', ls);
+    g.style.width = r.width + 'px'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px';
+    D.dy = D.y0 - r.top; D.ghost = g; document.body.appendChild(g);
+    var ln = document.createElement('div'); ln.className = 'ar-drop-line'; ln.setAttribute('aria-hidden', 'true'); document.body.appendChild(ln); D.line = ln;
+    D.row.classList.add('ar-dragging'); document.body.classList.add('ar-drag-on'); D.on = true;
+  }
+  function track(x, y) {
+    D.x = x; D.y = y;
+    if (D.ghost) D.ghost.style.top = Math.round(y - D.dy) + 'px';
+    D.t = target(x, y); show(D.t);
+  }
+  function step() {
+    raf = 0; if (!D || !D.on) return;
+    var h = window.innerHeight, v = 0, EDGE = 80;
+    if (D.y < EDGE) v = -Math.ceil((EDGE - D.y) / 4); else if (D.y > h - EDGE) v = Math.ceil((D.y - (h - EDGE)) / 4);
+    if (v) { window.scrollBy(0, v); track(D.x, D.y); raf = requestAnimationFrame(step); }
+  }
+  function end(commit) {
+    var d = D; D = null; if (!d) return;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    try { d.grip.releasePointerCapture(d.pid); } catch (e) {}
+    if (d.ghost) d.ghost.remove(); if (d.line) d.line.remove();
+    document.body.classList.remove('ar-drag-on');
+    document.querySelectorAll('#rosterLances .ar-drop-tgt').forEach(function (c) { c.classList.remove('ar-drop-tgt'); });
+    if (d.row) d.row.classList.remove('ar-dragging');
+    if (d.on) { window.__arSuppress = Date.now() + 400; if (commit && d.t) moveUnit(d.lid, d.idx, d.t.lid, d.t.idx); }
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (D || e.button > 0) return;
+    var g = e.target && e.target.closest && e.target.closest('#rosterLances [data-ar-grip]'); if (!g) return;
+    var row = g.closest('.ar-row'); if (!row) return;
+    e.preventDefault();
+    D = { grip: g, row: row, lid: row.getAttribute('data-ar-lid'), idx: parseInt(row.getAttribute('data-ar-idx'), 10), x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, pid: e.pointerId, on: false };
+    // data-ar-lid is the escaped attribute; read back the real lance id from the card
+    var card = row.closest('[data-lance-id]'); if (card) D.lid = card.getAttribute('data-lance-id');
+    try { g.setPointerCapture(e.pointerId); } catch (er) {}
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    if (!D || e.pointerId !== D.pid) return;
+    if (!D.on) { if (Math.abs(e.clientX - D.x0) + Math.abs(e.clientY - D.y0) < 6) return; begin(); }
+    e.preventDefault(); track(e.clientX, e.clientY);
+    if (!raf) raf = requestAnimationFrame(step);
+  }, true);
+  document.addEventListener('pointerup', function (e) { if (D && e.pointerId === D.pid) end(true); }, true);
+  document.addEventListener('pointercancel', function (e) { if (D && e.pointerId === D.pid) end(false); }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && D) { end(false); return; }
+    var g = e.target && e.target.closest && e.target.closest('#rosterLances [data-ar-grip]'); if (!g) return;
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    var row = g.closest('.ar-row'), card = row.closest('[data-lance-id]'), lid = card.getAttribute('data-lance-id'), idx = parseInt(row.getAttribute('data-ar-idx'), 10);
+    var lance = findLance(getActiveCompany(), lid); if (!lance) return;
+    var to = e.key === 'ArrowUp' ? idx - 1 : idx + 2; if (to < 0 || to > lance.units.length) return;
+    if (moveUnit(lid, idx, lid, to)) {
+      var ni = e.key === 'ArrowUp' ? idx - 1 : idx + 1;
+      var nc = [].slice.call(document.querySelectorAll('#rosterLances [data-lance-id]')).find(function (x) { return x.getAttribute('data-lance-id') === lid; });
+      var ng = nc && nc.querySelector('.ar-row[data-ar-idx="' + ni + '"] [data-ar-grip]'); if (ng) ng.focus();
+    }
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (window.__arSuppress && Date.now() < window.__arSuppress && e.target && e.target.closest && e.target.closest('#rosterLances')) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  /* ---------- FORCE SITREP (read-only; never writes state) ---------- */
+  var scope = 'one';
+  function mvpOf(units) {
+    var best = [], top = 0;
+    units.forEach(function (u) { var k = kills(u); if (k > top) { top = k; best = [u]; } else if (k && k === top) best.push(u); });
+    if (!top) return { units: [], kills: 0 };
+    if (best.length > 1) {   // tie-break: more post-sortie MVP awards (book p.34 MVP), then still tied = shared
+      var m = Math.max.apply(null, best.map(function (u) { return u.mvpCount | 0; }));
+      best = best.filter(function (u) { return (u.mvpCount | 0) === m; });
+    }
+    return { units: best, kills: top };
+  }
+  function grp(units) {
+    var g = { n: units.length, named: 0, rec: 0, dep: 0, pv: 0, dpv: 0, sk: 0, skn: 0, w: 0, wt: 0, kia: 0, bench: 0, k: 0, wounded: [] };
+    units.forEach(function (u) {
+      var pv = parseInt(u.pv, 10) || 0; g.pv += pv;
+      if (u.isNamed) g.named++; else g.rec++;
+      if (u.participated && u.status !== 'KIA') { g.dep++; g.dpv += pv; }
+      if (u.status !== 'KIA') { var s = parseFloat(u.skill); if (!isNaN(s)) { g.sk += s; g.skn++; } }
+      if (u.status === 'Wounded') { g.w++; if (u.treated) g.wt++; g.wounded.push(u); }
+      if (u.status === 'KIA') g.kia++;
+      if (u.status === 'Sitting Out') g.bench++;
+      g.k += kills(u);
+    });
+    g.avg = g.skn ? (Math.round(g.sk / g.skn * 10) / 10).toFixed(1) : null;
+    g.mvp = mvpOf(units);
+    return g;
+  }
+  function stLabel(u) { return u.status === 'Sitting Out' ? 'BENCHED' : u.status === 'Wounded' ? (u.treated ? 'WOUNDED (treated)' : 'WOUNDED - NEEDS MEDICAL') : String(u.status || 'OK').toUpperCase(); }
+  function mvpTxt(m) { return m.units.length ? m.units.map(function (u) { return u.pilot || 'Pilot'; }).join(' & ') + ' (' + m.kills + ' kill' + (m.kills === 1 ? '' : 's') + (m.units.length > 1 ? ', shared' : '') + ')' : '\u2014 (no kills logged)'; }
+  function model() {
+    var cs = scope === 'all' ? (state.companies || []) : [getActiveCompany()].filter(Boolean);
+    return cs.map(function (c) {
+      var lances = (c.lances || []).map(function (l) { var us = l.units || []; return { l: l, units: us, g: grp(us) }; });
+      var all = [].concat.apply([], lances.map(function (x) { return x.units; }));
+      var rep = (c.sortieExpenses || []).filter(function (x) { return x && x.kind === 'repair'; });
+      return { c: c, lances: lances, g: grp(all), repSp: rep.reduce(function (a, x) { return a + (parseInt(x.sp, 10) || 0); }, 0), repN: rep.length };
+    });
+  }
+  function stamp() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function sitrepText() {
+    var o = [], bid = (typeof BT_BUILD === 'object' && BT_BUILD) ? BT_BUILD.id : '';
+    model().forEach(function (m, ci) {
+      var g = m.g, c = m.c;
+      if (ci) o.push('');
+      o.push('=== FORCE SITREP: ' + (c.name || 'Company').toUpperCase() + ' ===');
+      o.push('Alpha Strike Aces | ' + stamp() + (bid ? ' | Hot Drops build ' + bid : ''));
+      o.push('Warchest: ' + (c.sp | 0) + ' SP');
+      o.push('Lances ' + m.lances.length + ' | Units ' + g.n + ' (' + g.named + ' named, ' + g.rec + ' recruits) | Deployed ' + g.dep + ' | PV ' + g.pv + ' (deployed ' + g.dpv + ') | Avg skill ' + (g.avg == null ? '-' : g.avg));
+      o.push('Wounded ' + g.w + (g.wounded.length ? ' [' + g.wounded.map(function (u) { return (u.pilot || 'Pilot') + (u.treated ? ' (treated)' : ' (needs medical)'); }).join(', ') + ']' : '') + ' | KIA ' + g.kia + ' | Benched ' + g.bench + ' | Kills ' + g.k);
+      if (m.repN) o.push('Repairs logged this sortie: ' + m.repSp + ' SP (' + m.repN + ')');
+      o.push('Force MVP: ' + mvpTxt(g.mvp));
+      m.lances.forEach(function (x) {
+        var lg = x.g;
+        o.push('');
+        o.push('--- ' + (x.l.name || 'Lance').toUpperCase() + ' | ' + lg.n + ' unit' + (lg.n === 1 ? '' : 's') + ' | ' + lg.pv + ' PV | avg skill ' + (lg.avg == null ? '-' : lg.avg) + ' | ' + lg.dep + ' deployed | kills ' + lg.k + ' ---');
+        o.push('MVP: ' + mvpTxt(lg.mvp));
+        x.units.forEach(function (u, i) {
+          o.push(' ' + (i + 1) + '. ' + (u.pilot || 'Pilot') + ' [' + (u.isNamed ? 'NAMED' : 'RECRUIT') + '] ' + (u.mech || '-') + ' | PV ' + (parseInt(u.pv, 10) || 0) + ' | Skill ' + (u.skill == null ? '-' : u.skill) +
+            ' | Edge ' + (u.edgeCurrent == null ? '-' : u.edgeCurrent) + '/' + (u.edgeMax == null ? '-' : u.edgeMax) + ' | ' + stLabel(u) + (u.participated && u.status !== 'KIA' ? ' | DEPLOYED' : '') + ' | Kills ' + kills(u) + ((u.mvpCount | 0) ? ' | MVP awards ' + (u.mvpCount | 0) : ''));
+        });
+        if (!x.units.length) o.push(' (no units)');
+      });
+    });
+    o.push('');
+    o.push('MVP = most kill marks; a tie goes to more post-sortie MVP awards, then it is shared. Kill marks are a tracker tally, not a book rule. Aces has no per-unit damage track: repairs show as logged sortie expenses.');
+    return o.join('\n');
+  }
+  function tile(lbl, val, cls) { return '<div class="ar-tile' + (cls ? ' ' + cls : '') + '"><span>' + lbl + '</span><b>' + val + '</b></div>'; }
+  function renderSitrep() {
+    var tab = document.getElementById('rosterTab'); if (!tab) return;
+    var card = document.getElementById('acesSitrep');
+    if (!card) { card = document.createElement('div'); card.id = 'acesSitrep'; card.className = 'card ie-audit-card ar-sitrep'; tab.appendChild(card); }
+    var h = '<h2><span>FORCE SITREP</span><span class="ar-sr-scope"><label>SHOW <select onchange="acesSitrepScope(this.value)" aria-label="SitRep scope">' +
+      '<option value="one"' + (scope === 'one' ? ' selected' : '') + '>THIS COMPANY</option><option value="all"' + (scope === 'all' ? ' selected' : '') + '>ALL COMPANIES</option></select></label></span></h2>' +
+      '<p class="ar-sr-sub">Quick summary of the force for the table or chat. Read-only: it changes nothing.</p>';
+    model().forEach(function (m) {
+      var g = m.g;
+      h += '<div class="ar-sr-co"><h3>' + E((m.c.name || 'Company').toUpperCase()) + ' <small>WARCHEST ' + (m.c.sp | 0) + ' SP</small></h3><div class="ar-tiles">' +
+        tile('LANCES', m.lances.length) + tile('UNITS', g.n + '<small> ' + g.named + 'N / ' + g.rec + 'R</small>') + tile('DEPLOYED', g.dep) +
+        tile('PV', g.pv + '<small> dep ' + g.dpv + '</small>') + tile('AVG SKILL', g.avg == null ? '\u2014' : g.avg) +
+        tile('WOUNDED', g.w, g.w ? (g.w > g.wt ? 'bad' : 'warn') : 'ok') + tile('KIA', g.kia, g.kia ? 'bad' : '') + tile('BENCHED', g.bench) + tile('KILLS', g.k) +
+        (m.repN ? tile('REPAIRS', m.repSp + '<small> SP</small>', 'warn') : '') + '</div>';
+      h += '<div class="ar-sr-mvp">\u2605 FORCE MVP: <b>' + E(mvpTxt(g.mvp)) + '</b></div>';
+      if (g.wounded.length) h += '<div class="ar-sr-med">\u271a MEDICAL: ' + g.wounded.map(function (u) { return '<b>' + E(u.pilot || 'Pilot') + '</b>' + (u.treated ? ' <small>(treated)</small>' : ' <small>(needs medical)</small>'); }).join(', ') + '</div>';
+      h += '<div class="table-responsive"><table class="ar-sr-tbl"><thead><tr><th>LANCE / PLAYER</th><th>UNITS</th><th>PV</th><th>AVG SK</th><th>DEPLOYED</th><th>WOUNDED</th><th>KIA</th><th>KILLS</th><th>MVP</th></tr></thead><tbody>';
+      m.lances.forEach(function (x) {
+        var lg = x.g, ph = x.l.photo && /^data:image\//.test(x.l.photo) ? '<img class="ar-sr-ph" src="' + A(x.l.photo) + '" alt="">' : '';
+        h += '<tr><td>' + ph + '<b>' + E(x.l.name || 'Lance') + '</b></td><td>' + lg.n + '</td><td>' + lg.pv + '</td><td>' + (lg.avg == null ? '\u2014' : lg.avg) + '</td><td>' + lg.dep + '</td>' +
+          '<td class="' + (lg.w ? (lg.w > lg.wt ? 'bad' : 'warn') : '') + '">' + lg.w + '</td><td class="' + (lg.kia ? 'bad' : '') + '">' + lg.kia + '</td><td>' + lg.k + '</td><td>' + E(mvpTxt(lg.mvp)) + '</td></tr>';
+      });
+      h += '</tbody></table></div></div>';
+    });
+    h += '<div class="ie-sp-row ar-sr-btns"><button type="button" class="btn" onclick="acesSitrepCopy()">COPY SITREP</button>' +
+      '<button type="button" class="btn-grey" onclick="acesSitrepExport()">EXPORT .TXT</button></div>' +
+      '<details class="ar-sr-txt"><summary>SHOW TEXT</summary><pre id="acesSitrepPre"></pre></details>' +
+      '<p class="ar-sr-note">MVP = most kill marks; a tie goes to more post-sortie MVP awards, then it is shared. Kill marks are a tracker tally, not a book rule. Aces has no per-unit damage track, so repairs show as logged sortie expenses.</p>';
+    card.innerHTML = h;
+    var pre = document.getElementById('acesSitrepPre'); if (pre) pre.textContent = sitrepText();
+  }
+  window.acesSitrepScope = function (v) { scope = v === 'all' ? 'all' : 'one'; renderSitrep(); };
+  window.acesSitrepText = sitrepText;
+  window.acesSitrepModel = model;
+  window.acesRenderSitrep = renderSitrep;
+  window.acesSitrepCopy = function () {
+    var t = sitrepText();
+    function fb() { var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); toast(ok ? 'SitRep copied' : 'Copy blocked: use EXPORT .TXT'); }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { toast('SitRep copied'); }, fb); return; } } catch (e) {}
+    fb();
+  };
+  window.acesSitrepExport = function () {
+    var t = sitrepText(), c = getActiveCompany(), d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+    var slug = String((scope === 'all' ? 'all_companies' : (c && c.name) || 'company')).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'company';
+    var name = 'aces_sitrep_' + slug + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.txt';
+    var blob = new Blob(['\ufeff' + t.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    window.__acesSitrepLast = name;
+    return name;
+  };
+
+  window.renderRoster = renderRoster1123;
+  window.acesRenderRoster1123 = renderRoster1123;
+  window.acesFlagWrap = flagWrap;
+  try { if (document.getElementById('rosterLances') && typeof state !== 'undefined' && state) renderRoster1123(); } catch (e) { console.error(e); }
+})();
+
+</script>
+<style id="bt1123Css">
+/* ===== 2026-11-23 ACES lance rows, medical highlight, drag and drop, lance photo, kill marks, Force SitRep ===== */
+html body :is(#rosterLances, .ar-ghost-host) .ar-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 12px; min-height: 44px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-empty { border: 1px dashed var(--fl-line2); color: var(--fl-muted); font-family: var(--fl-cond); padding: 12px; text-align: center; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px 6px 6px; background: var(--fl-panel2);
+  border: 1px solid var(--fl-line); border-left: 4px solid var(--fl-line2); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); position: relative; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-named { border-left-color: var(--fl-steel); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-a { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; flex: 1 1 0%; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 1 auto; margin-left: auto; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-2l .ar-b { margin-left: 42px; padding-top: 6px; border-top: 1px dashed var(--fl-line); flex: 1 1 auto; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-grip { width: 32px; min-width: 32px; height: 44px; padding: 0; border: 1px solid var(--fl-line); background: var(--fl-ink); color: var(--fl-steel);
+  font-size: 1.25rem; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 0; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-grip:hover, html body :is(#rosterLances, .ar-ghost-host) .ar-grip:focus-visible { color: var(--fl-bone); border-color: var(--fl-steel); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-tags { display: flex; flex-direction: column; justify-content: center; gap: 3px; flex: 0 0 86px; width: 86px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-tags > * { box-sizing: border-box; width: 100%; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row .type-badge { min-width: 66px; text-align: center; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-tags .ar-med ~ *, html body :is(#rosterLances, .ar-ghost-host) .ar-tags:has(.ar-med) .type-badge { padding-top: 1px; padding-bottom: 1px; line-height: 1.1; font-size: .62rem; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-call { flex: 0 0 auto; display: flex; gap: 4px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-call .callsign-input { flex: 1 1 auto; min-width: calc(var(--ar-cw, 10) * .86ch + 20px) !important; width: 0; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-chassis { flex: 1 1 auto; min-width: calc(var(--ar-mw, 12) * 1ch + 16px) !important; width: 0; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-f { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 8px; border: 1px solid var(--fl-line); background: var(--fl-field); margin: 0; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-f > span:first-child, html body :is(#rosterLances, .ar-ghost-host) .ar-chk > span { font-family: var(--fl-cond); font-weight: 600; font-size: .72rem; letter-spacing: .08em; color: var(--fl-muted); text-transform: uppercase; white-space: nowrap; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-f b { font-family: var(--fl-disp); font-size: 1rem; color: var(--fl-bone); min-width: 12px; text-align: center; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-pv input { width: 50px; min-height: 0 !important; height: 40px; border: 0; background: transparent; padding: 0 2px; text-align: center; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-st { padding-right: 2px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-st select { min-height: 0 !important; height: 40px; border: 0; background-color: transparent; min-width: 118px; padding: 0 22px 0 4px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-chk { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 8px 0 4px; border: 1px solid var(--fl-line); background: var(--fl-field); margin: 0; cursor: pointer; text-transform: none; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-chk input { width: 26px; height: 26px; margin: 0 2px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-del { min-width: 44px; min-height: 44px; padding: 0 !important; }
+/* kill marks: small, tucked away at the end of the row */
+html body :is(#rosterLances, .ar-ghost-host) .ar-kills { display: inline-flex; align-items: stretch; gap: 0; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-ktally { min-width: 44px; height: 44px; padding: 0 7px; display: inline-flex; align-items: center; gap: 6px; background: var(--fl-ink); border: 1px solid var(--fl-line); border-right: 0; color: var(--fl-bone); border-radius: 0; cursor: pointer; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-ktally .ar-kmk { display: inline-flex; gap: 2px; align-items: center; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-ktally .ar-kmk i { display: inline-block; width: 3px; height: 14px; background: var(--fl-bone2); transform: skewX(-14deg); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-ktally .ar-kmk s { text-decoration: none; color: var(--fl-dim); font-size: .8rem; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-ktally b { font-family: var(--fl-disp); font-size: .85rem; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-ktally.zero b { color: var(--fl-dim); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-kplus { min-width: 40px !important; min-height: 44px; padding: 0 6px !important; font-size: .72rem; letter-spacing: .04em; }
+/* status: wounded = needs medical (red), treated = amber, KIA red + dim, benched dim */
+html body :is(#rosterLances, .ar-ghost-host) .ar-med { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 6px; font-family: var(--fl-disp); font-size: .72rem; letter-spacing: .05em;
+  color: #fff; background: var(--fl-red); border: 1px solid var(--fl-red2); white-space: nowrap; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-med.treated { background: transparent; color: var(--fl-amber2); border-color: var(--fl-amber); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-wounded { border-color: var(--fl-red); border-left: 6px solid var(--fl-red);
+  background: linear-gradient(90deg, rgba(196,84,74,.30), rgba(196,84,74,.10) 60%, rgba(196,84,74,.06)), var(--fl-panel2); box-shadow: inset 0 0 0 1px rgba(224,144,136,.25); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-wounded .ar-st { border-color: var(--fl-red); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-wounded .ar-st select { color: var(--fl-red2); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-treated { border-color: var(--fl-amber); border-left-color: var(--fl-amber);
+  background: linear-gradient(90deg, rgba(201,162,39,.20), rgba(201,162,39,.05) 60%), var(--fl-panel2); box-shadow: none; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-treated .ar-st { border-color: var(--fl-amber); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-treated .ar-st select { color: var(--fl-amber2); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-kia { border-left-color: var(--fl-red); opacity: .62; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-kia .callsign-input { text-decoration: line-through; text-decoration-color: var(--fl-red); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-bench { opacity: .8; border-left-style: dashed; }
+/* lance photo slot: same size as the rename button */
+html body :is(#rosterLances, .ar-ghost-host) .ar-photo { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: var(--fl-steel); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-photo.has { border-color: var(--fl-steel); }
+@media (pointer: fine) and (min-width: 1401px) { html body :is(#rosterLances, .ar-ghost-host) .ar-photo { width: 32px; min-width: 32px; height: 32px; min-height: 32px; } }
+/* drag and drop */
+html body.ar-drag-on, html body.ar-drag-on * { user-select: none !important; -webkit-user-select: none !important; cursor: grabbing !important; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-dragging { opacity: .35; outline: 1px dashed var(--fl-amber); }
+html body .ar-ghost-host { position: fixed; z-index: 99000; pointer-events: none; margin: 0; }
+html body .ar-ghost-host .ar-row { opacity: .96; box-shadow: 0 12px 32px rgba(0,0,0,.65); border-color: var(--fl-amber); transform: rotate(-.6deg) scale(1.01); }
+html body .ar-ghost-host input, html body .ar-ghost-host select, html body .ar-ghost-host button { pointer-events: none; }
+html body .ar-drop-line { position: fixed; height: 4px; margin-top: -2px; background: var(--fl-amber2); box-shadow: 0 0 10px var(--fl-amber); z-index: 98999; pointer-events: none; display: none; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-lance.ar-drop-tgt { outline: 2px solid var(--fl-amber); outline-offset: 2px; }
+html body .bt-toast.ar-toast { pointer-events: none; }
+/* Force SitRep */
+html body #acesSitrep { margin-top: 6px; }
+html body #acesSitrep > h2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+html body #acesSitrep .ar-sr-scope label { display: inline-flex; align-items: center; gap: 8px; font-size: .75rem; color: var(--fl-muted); margin: 0; }
+html body #acesSitrep .ar-sr-scope select { min-width: 160px; }
+html body #acesSitrep .ar-sr-sub, html body #acesSitrep .ar-sr-note { color: var(--fl-muted); font-size: .85rem; margin: 2px 0 8px; }
+html body #acesSitrep .ar-sr-co { margin: 10px 0 6px; }
+html body #acesSitrep .ar-sr-co h3 { font-family: var(--fl-disp); font-weight: 400; letter-spacing: .04em; margin: 0 0 8px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+html body #acesSitrep .ar-sr-co h3 small { color: var(--fl-muted); font-size: .78rem; }
+html body #acesSitrep .ar-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 6px; margin-bottom: 8px; }
+html body #acesSitrep .ar-tile { background: var(--fl-panel2); border: 1px solid var(--fl-line); border-top: 3px solid var(--fl-line2); padding: 6px 10px; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+html body #acesSitrep .ar-tile > span { display: block; font-family: var(--fl-cond); font-weight: 600; font-size: .7rem; letter-spacing: .1em; color: var(--fl-muted); }
+html body #acesSitrep .ar-tile > b { font-family: var(--fl-disp); font-weight: 400; font-size: 1.35rem; color: var(--fl-bone); }
+html body #acesSitrep .ar-tile > b small { font-family: var(--fl-cond); font-size: .75rem; color: var(--fl-muted); }
+html body #acesSitrep .ar-tile.ok { border-top-color: var(--fl-green); } html body #acesSitrep .ar-tile.ok > b { color: var(--fl-green2); }
+html body #acesSitrep .ar-tile.warn { border-top-color: var(--fl-amber); } html body #acesSitrep .ar-tile.warn > b { color: var(--fl-amber2); }
+html body #acesSitrep .ar-tile.bad { border-top-color: var(--fl-red); background: var(--fl-red-bg); } html body #acesSitrep .ar-tile.bad > b { color: var(--fl-red2); }
+html body #acesSitrep .ar-sr-mvp { font-family: var(--fl-cond); font-size: .95rem; margin: 4px 0; color: var(--fl-bone2); }
+html body #acesSitrep .ar-sr-mvp b { font-family: var(--fl-disp); font-weight: 400; color: var(--fl-bone); }
+html body #acesSitrep .ar-sr-med { margin: 4px 0 8px; padding: 6px 10px; border-left: 4px solid var(--fl-red); background: var(--fl-red-bg); font-size: .9rem; }
+html body #acesSitrep .ar-sr-med small { color: var(--fl-muted); }
+html body #acesSitrep .ar-sr-tbl td.bad { color: var(--fl-red2); font-weight: 700; } html body #acesSitrep .ar-sr-tbl td.warn { color: var(--fl-amber2); font-weight: 700; }
+html body #acesSitrep .ar-sr-ph { width: 28px; height: 28px; object-fit: cover; vertical-align: middle; margin-right: 8px; border: 1px solid var(--fl-line2); }
+html body #acesSitrep .ar-sr-btns { margin-top: 10px; }
+html body #acesSitrep .ar-sr-txt summary { cursor: pointer; font-family: var(--fl-disp); font-size: .8rem; color: var(--fl-muted); padding: 8px 0; }
+html body #acesSitrep .ar-sr-txt pre { white-space: pre-wrap; font-size: .8rem; background: var(--fl-ink); border: 1px solid var(--fl-line); padding: 10px; max-height: 360px; overflow: auto; color: var(--fl-bone2); }
+/* portrait / narrow: the row's items flow freely onto as few lines as fit (usually two) */
+@media (max-width: 900px) { html body :is(#rosterLances, .ar-ghost-host) .ar-a, html body :is(#rosterLances, .ar-ghost-host) .ar-b { display: contents; } html body :is(#rosterLances, .ar-ghost-host) .ar-row { gap: 6px; } }
+@media print { html body .ar-ghost, html body .ar-drop-line { display: none !important; } }
+/* status caption only when there is room (the select itself reads OK / WOUNDED / BENCHED / KIA) */
+@media (max-width: 1400px) { html body :is(#rosterLances, .ar-ghost-host) .ar-st > .ar-cap { display: none; } }
+html body :is(#rosterLances, .ar-ghost-host) .ar-sk .badge-edge { margin-left: -2px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-sk > b { margin-right: 4px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-sk > b { min-width: 14px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-sk > span:not(.badge-edge) { font-family: var(--fl-cond); font-weight: 600; font-size: .72rem; letter-spacing: .08em; color: var(--fl-muted); white-space: nowrap; }
+html body #acesSitrep .ar-sr-scope label { white-space: nowrap; }
 </style>
 <script>/* HDPWA only: service worker (relative path, works under any subfolder) */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
