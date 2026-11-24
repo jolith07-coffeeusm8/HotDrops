@@ -5,10 +5,50 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261123-06c3e1e5">
+  <meta name="hdpwa-version" content="20261124-4681f44c">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
+<script id="bt1124SaveHook">
+/* 20261124: SAVE STATUS hook. Wraps localStorage.setItem and IndexedDB put/add so the header lamp can show the last
+   successful save, or SAVE FAILED when a write throws / errors (quota etc.). Never changes what is written. */
+(function () {
+  var S = window.__btSave = { last: 0, n: 0, fails: {}, listeners: [] };
+  function emit() { for (var i = 0; i < S.listeners.length; i++) { try { S.listeners[i](); } catch (e) {} } }
+  S.mark = function (key, ok, err) {
+    if (ok) { delete S.fails[key]; S.last = Date.now(); S.n++; }
+    else S.fails[key] = { t: Date.now(), name: (err && err.name) || 'Error', msg: String((err && err.message) || err || '') };
+    emit();
+  };
+  var QUIET = { bt_lasttab_v1: 1 };   // tab memory: not a save worth a lamp tick (failures still count)
+  try {
+    var P = window.Storage && Storage.prototype, o = P && P.setItem;
+    if (o) P.setItem = function (k, v) {
+      var ls = false; try { ls = this === window.localStorage; } catch (e) {}
+      if (!ls) return o.apply(this, arguments);
+      var r; try { r = o.apply(this, arguments); } catch (e) { S.mark('ls:' + k, false, e); throw e; }
+      if (!QUIET[k]) S.mark('ls:' + k, true); else if (S.fails['ls:' + k]) S.mark('ls:' + k, true);
+      return r;
+    };
+  } catch (e) {}
+  try {
+    var O = window.IDBObjectStore && IDBObjectStore.prototype;
+    if (O) ['put', 'add'].forEach(function (m) {
+      var f = O[m]; if (typeof f !== 'function') return;
+      O[m] = function () {
+        var st = this, key = 'idb:?', tx = null;
+        try { tx = st.transaction; key = 'idb:' + tx.db.name + '/' + st.name; } catch (e) {}
+        var rq; try { rq = f.apply(this, arguments); } catch (e) { S.mark(key, false, e); throw e; }
+        try {
+          if (tx && !tx.__bt1124) { tx.__bt1124 = 1; tx.addEventListener('complete', function () { S.mark(key, true); }); tx.addEventListener('abort', function () { if (tx.error) S.mark(key, false, tx.error); }); }
+          rq.addEventListener('error', function () { if (rq.error && rq.error.name !== 'AbortError') S.mark(key, false, rq.error); });
+        } catch (e) {}
+        return rq;
+      };
+    });
+  } catch (e) {}
+})();
+</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ASHD Hot Drops</title>
   <meta name="application-name" content="ASHD Hot Drops">
@@ -2025,10 +2065,8 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
       <div class="bts-mgroup">&nbsp;</div>
       <button type="button" class="bts-mbtn sec-gb" data-tab="missionsTab">MISSIONS<small>pick-up games &middot; share forces &middot; results</small></button>
       <button type="button" class="bts-mbtn sec-bsp" data-tab="bspTab">BATTLEFIELD SUPPORT<small>BSP decks &amp; cards</small><span class="bts-aero" data-bsp-sub="aero" title="Open the Aerospace BFS play area">BFS: AEROSPACE</span></button>
-      <button type="button" class="bts-mbtn sec-gb" data-tab="impexpTab">IMPORT / EXPORT<small>save backups &amp; restore</small></button>
+      <button type="button" class="bts-mbtn sec-gb" data-tab="impexpTab">APP OPTIONS<small>Import / Export assets</small></button>
       <button type="button" class="bts-mbtn sec-gb" data-tab="forceLogTab">FORCE BATTLE LOG<small>every battle per force &amp; salvage record</small></button>
-      <button type="button" class="bts-mbtn sec-gb" data-tab="calcTab">CHARGE / DFA CALCULATOR<small>Core pp.77&ndash;80 to-hit &amp; damage</small></button>
-      <div class="bt-ts" role="group" aria-label="Text size"><span>TEXT SIZE</span><button type="button" class="btn-grey" data-sfx="none" onclick="event.stopPropagation();BtTextSize.set(-1)" aria-label="Smaller text">A−</button><button type="button" class="btn-grey" data-sfx="none" onclick="event.stopPropagation();BtTextSize.set(0)" aria-label="Default text size">A</button><button type="button" class="btn-grey" data-sfx="none" onclick="event.stopPropagation();BtTextSize.set(1)" aria-label="Larger text">A+</button><span class="bt-ts-val">100%</span></div><div class="bt-wl" role="group" aria-label="Keep screen on"><label><input type="checkbox" data-sfx="none" data-nosound onclick="event.stopPropagation()" onchange="BtWakeLock.set(this.checked)"><span>KEEP SCREEN ON</span></label><span class="bt-wl-st" aria-live="polite">Off</span></div>
     </div>
   </div>
 </div>
@@ -2060,11 +2098,8 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
           <div class="menu-sep" style="color:#b9b1a1;background:#11100d;border-bottom-color:#49463e;">── BATTLEFIELD SUPPORT ──</div>
           <button onclick="switchTab('bspTab')">BSP Decks &amp; Cards</button>
           <div class="menu-sep" style="color:#a8a192;background:#15130f;border-bottom-color:#34322c;">── SAVE / BACKUP ──</div>
-          <button onclick="switchTab('impexpTab')" title="Export / import Aces, Hot Spots, Battlefield Support saves and BSP photo backups">Import / Export</button>
+          <button onclick="switchTab('impexpTab')" title="App Options: text size, keep screen on, sounds, storage, and every export / import (Aces, Hot Spots, BSP, Missions, photo backups)">App Options <small class="m24-sub">Import / Export assets</small></button>
           <button onclick="switchTab('forceLogTab')" title="One battle log per force: date, source, opponent, outcome, salvage">Force Battle Log</button>
-          <div class="menu-sep" style="color:#a8a192;background:#15130f;border-bottom-color:#34322c;">── TOOLS ──</div>
-          <button onclick="switchTab('calcTab')" title="Charge / Death From Above calculator (Core Rulebook pp.77-80)">Charge / DFA Calculator</button>
-          <div class="bt-ts" role="group" aria-label="Text size"><span>TEXT SIZE</span><button type="button" class="btn-grey" data-sfx="none" onclick="event.stopPropagation();BtTextSize.set(-1)" aria-label="Smaller text">A−</button><button type="button" class="btn-grey" data-sfx="none" onclick="event.stopPropagation();BtTextSize.set(0)" aria-label="Default text size">A</button><button type="button" class="btn-grey" data-sfx="none" onclick="event.stopPropagation();BtTextSize.set(1)" aria-label="Larger text">A+</button><span class="bt-ts-val">100%</span></div><div class="bt-wl" role="group" aria-label="Keep screen on"><label><input type="checkbox" data-sfx="none" data-nosound onclick="event.stopPropagation()" onchange="BtWakeLock.set(this.checked)"><span>KEEP SCREEN ON</span></label><span class="bt-wl-st" aria-live="polite">Off</span></div>
         </div>
       </div>
       <input type="file" id="importAcesFile" accept="application/json,.json" style="display:none" onchange="importAcesSave(this)">
@@ -2324,7 +2359,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
   <!-- (Aces ledger card is appended into marketTab by the script below) -->
   <!-- ========== HOT SPOTS (Classic BT) — isolated from Aces ========== -->
   <div id="hsForceTab" class="panel">
-    <div class="hs-panel-label" data-as-html="HOT SPOTS (Alpha Strike) — Force TO&amp;E &nbsp;·&nbsp; HSDR / Claybird">HOT SPOTS (Classic BT) — Force TO&amp;E &nbsp;·&nbsp; HSDR / Claybird</div>
+    <div class="hs-panel-label" data-as-html="HOT SPOTS (Alpha Strike) — Force TO&amp;E &nbsp;·&nbsp; HSDR">HOT SPOTS (Classic BT) — Force TO&amp;E &nbsp;·&nbsp; HSDR</div>
     <div id="hsStarterBanner" class="hs-starter-banner" style="display:none;"></div>
     <div id="hsToeHead"></div>
     <div class="hs-toolbar">
@@ -2341,7 +2376,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
         <div class="form-group"><label>Track Scale</label><input type="number" id="hsTrackScale" min="0.5" step="0.5" value="1" onchange="hsUpdateForceField('trackScale', parseFloat(this.value)||1)"></div>
         <div class="form-group"><label>BSP Enabled</label>
           <select id="hsBspEnabled" onchange="hsUpdateForceField('bspEnabled', this.value==='1')">
-            <option value="1">Yes</option><option value="0">No</option>
+            <option value="1" title="32 free BSP per Scale, 3,000 BV per Scale (Reach p.18)">Yes</option><option value="0" title="&rsquo;Mech Commander option: 3,500 BV per Scale, no free BSP (Reach p.38)">No &middot; &rsquo;Mech Cmdr</option>
           </select>
         </div>
         <div class="form-group"><label title="Manual override: extra Battle Support Points you enter by hand. Adds on top of the auto bonus from unused track BV (÷20, capped by scale). Leave 0 to use auto only.">Bonus BSP</label><input type="number" id="hsBonusBsp" min="0" value="0" title="Manual override — adds to auto BSP from unused track BV" onchange="hsUpdateForceField('bonusBsp', parseInt(this.value)||0)"></div>
@@ -2356,7 +2391,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
       <div class="hs-metric-row hs-metric-8" id="hsForceMetrics"></div>
       <div class="hs-bv-bar" id="hsBvBar"><span id="hsBvBarFill" style="width:0%"></span></div>
       <div class="hs-limit-warn" id="hsLimitWarn" role="status"></div>
-      <p class="hs-rule-cite" data-as-html="Alpha Strike: Track PV limit = 100 × Track Scale (110 with the ’Mech Commander option, BSP off — Reach p.38); Contract PV = 150 × Scale (Reach p.36). Base BSP = 5 × Track Scale; leftover track PV: 3 PV → 1 BSP, up to an additional 5 BSP per Scale (Reach p.30). Temporary hires only while the force is under 80 PV per Scale (Reach p.29). BV and PV are never converted.">Track BV limit = 3000 × trackScale (Claybird FORCE TO&amp;E / HSDR p.36). Contract BV = 4500 × contractScale when BSP on. Base BSP = 32 × trackScale; bonus from unused track BV ÷ 20 (cap 32 × scale). Sources: Claybird REFERENCE &amp; CALC + hinterlands.txt.</p>
+      <p class="hs-rule-cite" data-as-html="Alpha Strike: Track PV limit = 100 × Track Scale (110 with the ’Mech Commander option, BSP off — Reach p.38); Contract PV = 150 × Scale (Reach p.36). Base BSP = 5 × Track Scale; leftover track PV: 3 PV → 1 BSP, up to an additional 5 BSP per Scale (Reach p.30). Temporary hires only while the force is under 80 PV per Scale (Reach p.29). BV and PV are never converted.">Track BV limit = 3,000 × Track Scale with BSP on, or 3,500 × Track Scale with BSP off (&rsquo;Mech Commander option, Reach p.38). Contract BV = 1.5 × the track limit per Contract Scale (Reach p.26). Base BSP = 32 × Track Scale (BSP on only); either way, leftover track BV ÷ 20 = bonus BSP, rounded down, up to +32 per Scale (Reach pp.18, 30).</p>
     </div>
 
     <div id="hsToeBoard"></div>
@@ -2367,7 +2402,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
       <div class="table-responsive">
         <table>
           <thead><tr>
-            <th title="Name, Edge tokens used this track (tick boxes) and Special Pilot Abilities (Edge Abilities, Reach p.166)">Name / Edge / SPA</th><th style="text-align:center;" title="Took part in this track / sortie — only checked (deployed) named pilots are paid pilot shares (Reach p.34); benched get nothing">DEPLOY</th><th data-as-html="Skill (AS)">G</th><th data-as-html="BT conv.">P</th><th title="Top = Edge Token step; bottom = Price (Token SP) centered under that step — Claybird TO&amp;E">Edge Tok</th><th>Edge Abs</th><th>Wounds</th><th title="Unspent Bank SP — editable; first two named pilots start 150, later named hires start 0 (150 SP hire fee from warchest); combat-pay shares also add here">Bank</th><th title="SP invested in G/P/Edge (spent from Bank)">SP Spent</th><th>Handicap</th><th></th>
+            <th title="Name, Edge tokens used this track (tick boxes) and Special Pilot Abilities (Edge Abilities, Reach p.166)">Name / Edge / SPA</th><th style="text-align:center;" title="Took part in this track / sortie — only checked (deployed) named pilots are paid pilot shares (Reach p.34); benched get nothing">DEPLOY</th><th data-as-html="Skill (AS)">G</th><th data-as-html="BT conv.">P</th><th title="Top = Edge Token step; bottom = Price (Token SP) centered under that step">Edge Tok</th><th>Edge Abs</th><th>Wounds</th><th title="Unspent Bank SP — editable; first two named pilots start 150, later named hires start 0 (150 SP hire fee from warchest); combat-pay shares also add here">Bank</th><th title="SP invested in G/P/Edge (spent from Bank)">SP Spent</th><th>Handicap</th><th></th>
           </tr></thead>
           <tbody id="hsPilotsBody"></tbody>
         </table>
@@ -2388,7 +2423,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
       <div class="hs-rule-cite hs-u-legend">Row colours: <span class="lg dep"></span>Deployed (Status Active, counts toward Track <span data-as-html="PV">BV</span>) <span class="lg res"></span>Reserve (on the contract, not this track) <span class="lg moth"></span>Mothballed (left behind) <span class="lg dmg"></span>Armor / structure damage <span class="lg crip"></span>Crippled <span class="lg dead"></span>Destroyed &middot; Sold rows are dimmed.</div>
       <div class="hs-rule-cite" id="hsTempHireNote"></div>
       <div class="mul-status" data-mulstatus></div>
-      <p class="hs-rule-cite" data-as-html="Unit name: type 2+ chars and pick a MUL variant to autofill PV / Size / tech / type (Size from MUL tonnage: under 40 t = 1, 40–59 = 2, 60–79 = 3, 80+ = 4, battle armor = 1 — Alpha Strike Companion p.92; editable). Status Active = on current track (counts toward Track PV). Reserve / Mothballed / Destroyed / Sold excluded from track PV. Contract PV = Active + Reserve; Mothballed units are not taken on the contract (Reach p.26). ▲ / ▼ or drag ⠇ to reorder.">Unit name: type 2+ chars and pick a MUL variant to autofill BV / tons / tech / type (manual BV override still works). Status Active = on current track (counts toward Track BV). Reserve / Mothballed / Destroyed / Sold excluded from track BV (Claybird). Contract BV = Active + Reserve; Mothballed units are not taken on the contract (Reach p.26). ▲ / ▼ or drag ⠇ to reorder.</p>
+      <p class="hs-rule-cite" data-as-html="Unit name: type 2+ chars and pick a MUL variant to autofill PV / Size / tech / type (Size from MUL tonnage: under 40 t = 1, 40–59 = 2, 60–79 = 3, 80+ = 4, battle armor = 1 — Alpha Strike Companion p.92; editable). Status Active = on current track (counts toward Track PV). Reserve / Mothballed / Destroyed / Sold excluded from track PV. Contract PV = Active + Reserve; Mothballed units are not taken on the contract (Reach p.26). ▲ / ▼ or drag ⠇ to reorder.">Unit name: type 2+ chars and pick a MUL variant to autofill BV / tons / tech / type (manual BV override still works). Status Active = on current track (counts toward Track BV). Reserve / Mothballed / Destroyed / Sold excluded from track BV. Contract BV = Active + Reserve; Mothballed units are not taken on the contract (Reach p.26). ▲ / ▼ or drag ⠇ to reorder.</p>
     </div>
     <div id="hsToeTotals"></div>
   </div>
@@ -2422,26 +2457,26 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
           <div class="form-group"><label title="Force Reputation — Hot Spots: Draconis Reach p.25 (errata): per contract only, tracks give none. +1 for a victorious contract (CLOSE CONTRACT); breaking a contract halves it (minimum −3); also buildings / debt / piracy losses. Max negotiable steps = 2× contract Scale (p.27).">Reputation</label>
             <input type="number" id="hsCtrReputation" value="1" step="1" title="Saved on the force (same as Force TO&amp;E Reputation)" onchange="hsUpdateForceField('reputation', parseInt(this.value)||0)">
           </div>
-          <div class="form-group"><label title="Base Pay step → % of monthly maintenance (500×Scale). Contract Steps Table — Hot Spots: Draconis Reach p.28 (Claybird REFERENCE &amp; CALC). Hinterlands p.20 was 13-step precursor.">Base Pay</label>
+          <div class="form-group"><label title="Base Pay step → % of monthly maintenance (500×Scale). Contract Steps Table — Hot Spots: Draconis Reach p.28. Hinterlands p.20 was 13-step precursor.">Base Pay</label>
             <select id="hsCtrBasePay" onchange="hsOnBasePayChange(this)"></select>
           </div>
-          <div class="form-group"><label title="Support Rights step → Straight/X% or Battle/X% (or None). Reach p.28; Reach p.27: Battle (any %) = ALL repair costs covered, PLUS that % of the base cost (BV, or 40 x PV) of each truly destroyed unit; Straight = that % of repair costs. Claybird Support steps 1–15.">Support Rights</label>
+          <div class="form-group"><label title="Support Rights step → Straight/X% or Battle/X% (or None). Reach p.28; Reach p.27: Battle (any %) = ALL repair costs covered, PLUS that % of the base cost (BV, or 40 x PV) of each truly destroyed unit; Straight = that % of repair costs. Reach p.28 Support steps 1–15.">Support Rights</label>
             <select id="hsCtrSupportRights" onchange="hsOnSupportRightsChange(this)"></select>
           </div>
-          <div class="form-group"><label title="Transportation Terms step → employer % of transport cost (300×Scale). Reach p.28 steps 5–9 (Claybird).">Transport</label>
+          <div class="form-group"><label title="Transportation Terms step → employer % of transport cost (300×Scale). Reach p.28 steps 5–9.">Transport</label>
             <select id="hsCtrTransport" onchange="hsOnTransportChange(this)"></select>
           </div>
           <div class="form-group"><label title="Salvage Rights step → None / Exchange / %. Reach p.28 Contract Steps Table: steps 1 (None), 3 (Exchange), 4–13 (10%–100%); steps 2 and 14–17 are — (not selectable). Exchange = ¼ salvage value for repairs this month, keep none (Reach p.27, p.32).">Salvage Rights</label>
             <select id="hsCtrSalvageRights" onchange="hsOnSalvageRightsChange(this)"></select>
           </div>
-          <div class="form-group"><label title="Command Rights step → Integrated (3) / House (7) / Liaison (8) / Independent (11). Reach p.28 (Claybird Command steps 3, 7, 8, 11).">Command</label>
+          <div class="form-group"><label title="Command Rights step → Integrated (3) / House (7) / Liaison (8) / Independent (11). Reach p.28 (Command steps 3, 7, 8, 11).">Command</label>
             <select id="hsCtrCommand" onchange="hsOnCommandChange(this)"></select>
           </div>
         </div>
         <aside class="hs-brief-terms" id="hsBriefTerms" aria-label="Contract terms summary"></aside>
         </div>
         <div class="form-group"><label>Notes</label><textarea id="hsCtrNotes" rows="2" style="width:100%;background:#0c0b09;border:2px solid var(--border-light);color:#f4efe4;padding:8px;border-radius:4px;" onchange="hsUpdateContractField('notes', this.value)"></textarea></div>
-        <p class="hs-rule-cite">Contract Steps Table: <b style="color:#f4efe4;">Hot Spots: Draconis Reach p.28</b> (Claybird HSDR REFERENCE &amp; CALC; e.g. Base Pay step 8 = 110%, Support step 7 = Straight/90%). Hinterlands pp.17–20 = older 13-step table. Maint. = 500 × Scale /mo; Transport = 300 × Scale; Base Pay = % of maint. Combat Pay: Success 500×Scale, Unsuccessful 250×Scale, All Objectives 750×Scale (highest only). Negotiation: Reputation → step ups (Reach caps per-term; Claybird Max Step Term Increase). Pilot award (Reach p.34 errata): up to 200×Scale total, max 100 SP per named pilot per track, split evenly (rounded down) among named pilots that took part (DEPLOY) incl. KIA, who are not paid; benched get nothing.</p>
+        <p class="hs-rule-cite">Contract Steps Table: <b style="color:#f4efe4;">Hot Spots: Draconis Reach p.28</b> (e.g. Base Pay step 8 = 110%, Support step 7 = Straight/90%). Hinterlands pp.17–20 = older 13-step table. Maint. = 500 × Scale /mo; Transport = 300 × Scale; Base Pay = % of maint. Combat Pay: Success 500×Scale, Unsuccessful 250×Scale, All Objectives 750×Scale (highest only). Negotiation: Reputation → step ups (Reach caps per-term; Max Step Term Increase). Pilot award (Reach p.34 errata): up to 200×Scale total, max 100 SP per named pilot per track, split evenly (rounded down) among named pilots that took part (DEPLOY) incl. KIA, who are not paid; benched get nothing.</p>
         <div class="hs-pir-card" id="hsPiracyPay" hidden></div>
       </div>
       <div class="card">
@@ -2507,11 +2542,11 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
     <div class="card" id="hsChecklistCard" style="margin-top:16px;">
       <h2><button type="button" id="hsChecklistToggle" aria-expanded="true" aria-controls="hsChecklistBody" onclick="hsToggleChecklist()" title="Tap to fold the checklist (the header keeps showing how many steps are left)"><span>MONTH / CONTRACT CHECKLIST <span id="hsChecklistSummary"></span></span><span id="hsChecklistCaret" aria-hidden="true">▾</span></button></h2>
       <div id="hsChecklistBody">
-      <div class="hs-chk-subtitle">Hot Spots: Draconis Reach order · Claybird HSDR tracker + Hinterlands</div>
+      <div class="hs-chk-subtitle">Hot Spots: Draconis Reach order · HSDR + Hinterlands</div>
       <p class="hs-rule-cite">
         Typical flow: <b style="color:#f4efe4;">Travel → Maintenance → Track? → Purchase (Scrapyard / ’Mech purchase) → Repairs → Rearm after track</b>.
         Skip steps with no track (no combat pay / repairs). Amounts are editable (fat-finger fix).
-        <b style="color:#f4efe4;">CONFIRM</b> posts that step to the warchest ledger. Sources on each row (Reach/Claybird preferred; Hinterlands pp.17–20, 29–31 when Reach PDF unavailable on box).
+        <b style="color:#f4efe4;">CONFIRM</b> posts that step to the warchest ledger. Sources on each row (Reach preferred; Hinterlands pp.17–20, 29–31 when Reach PDF unavailable on box).
       </p>
       <div class="hs-toolbar">
         <span class="hs-chk-contract none" id="hsChecklistContractBadge" title="The contract this checklist is being used for (the active contract)">No active contract</span>
@@ -2557,7 +2592,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
     <div class="card" style="margin-bottom:16px;">
       <h2>MERCENARY RATING</h2>
       <div class="hs-metric-row" id="hsCampaignMetrics"></div>
-      <p class="hs-rule-cite" data-as-html="Alpha Strike: Merc Rating = (Total Force PV × 40) + Warchest SP + Named Pilot SP (Reach p.38).">Merc Rating = Total Force BV + Warchest SP + Named Pilot SP (Claybird CAMPAIGN LOG / rulebook p.39).</p>
+      <p class="hs-rule-cite" data-as-html="Alpha Strike: Merc Rating = (Total Force PV × 40) + Warchest SP + Named Pilot SP (Reach p.38).">Merc Rating = Total Force BV + Warchest SP + Named Pilot SP (Hot Spots: Draconis Reach p.38).</p>
     </div>
     <div class="card" id="tlCampaignLines" hidden></div>
     <div class="card">
@@ -2597,7 +2632,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
           </div>
         </div>
         <p style="font-family:'Russo One';font-size:1.2rem;">COST: <b id="hsRefRepairCost" style="color:var(--red-hover);">25</b> SP</p>
-        <p class="hs-rule-cite">Claybird SP ACTIVITY (Draconis Reach p.33). Clan/Mixed ×1.5 per Hinterlands Force Record.</p>
+        <p class="hs-rule-cite">SP activity costs (Draconis Reach p.33). Clan/Mixed ×1.5 per Hinterlands Force Record.</p>
       </div>
       <div class="card">
         <h2>PILOT IMPROVEMENT — NEXT STEP</h2>
@@ -2608,7 +2643,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
           <div class="form-group"><label>Edge Abilities</label><input type="number" id="hsRefEdgeAb" value="0" min="0" max="5" oninput="hsRefCalcPilot()"></div>
         </div>
         <div id="hsRefPilotOut" style="font-size:0.95rem;line-height:1.5;"></div>
-        <p class="hs-rule-cite">Cumulative SP from Claybird REFERENCE &amp; CALC Named Pilot Improvement Table (HSDR p.34).</p>
+        <p class="hs-rule-cite">Cumulative SP from the Named Pilot Improvement Table (HSDR p.34).</p>
       </div>
     </div>
     <div class="card" id="hsAsRefCard">
@@ -2641,7 +2676,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
       <ul style="color:var(--text-muted);line-height:1.6;padding-left:20px;">
         <li><b style="color:#f4efe4;">BV not PV</b> — Classic BattleTech Battle Value, not Alpha Strike Point Value.</li>
         <li><b style="color:#f4efe4;">G/P skills</b> — Classic Gunnery/Piloting, not AS Skill rating.</li>
-        <li><b style="color:#f4efe4;">HSDR / Hinterlands SP tables</b> — repair = tons×severity; pilot SP from Claybird REFERENCE; heal = 30 SP/wound.</li>
+        <li><b style="color:#f4efe4;">HSDR / Hinterlands SP tables</b> — repair = tons×severity; pilot SP from the HSDR tables; heal = 30 SP/wound.</li>
         <li><b style="color:#f4efe4;">Separate save key</b> — <code>bt_hotspots_v1</code> never shares SP/warchest/pilots with Aces <code>bt_aces_v4_tactical</code>.</li>
         <li><b style="color:#f4efe4;">Starting warchest</b> — Hot Spots default 3000 SP; Aces companies start at 400 SP (book sortie-log example, p.37) and the Warchest is editable.</li>
       </ul>
@@ -2786,7 +2821,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
 
   <!-- PANEL: IMPORT / EXPORT (2026-10-02 d) - one page for every export/import control. Handlers are the existing functions (formats unchanged). -->
   <div id="impexpTab" class="panel">
-    <div class="ie-label">IMPORT / EXPORT &mdash; save backups &amp; restore (JSON files, plus the BSP photo .zip)</div>
+    <div class="ie-label">APP OPTIONS &mdash; Import / Export assets &middot; display, screen, sounds, storage and every backup / restore control</div>
     <div class="bsp-note ie-jump">Exporting never changes your data. <b>Importing replaces</b> the matching save on this device (you are asked to confirm first), so export a backup before you import. Files download to your browser's download folder.</div>
 
     <div class="card ie-sec ie-all" id="ieSecAll">
@@ -2864,7 +2899,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
         <button type="button" class="btn-grey btn-sm" id="sfxReset" data-nosound>RESET TO DEFAULTS</button>
         <span class="bsp-note" id="sfxStatus" style="margin:0"></span>
       </div>
-      <div class="ie-key">Preference key <code>bt_sfx_v1</code> &mdash; {enabled, volume, map{general, confirm, commit, danger, picker}, catVol{&hellip;}} &middot; sounds are embedded in this file (works offline)</div>
+      <div class="ie-key">Preference key <code>bt_sfx_v1</code> &mdash; {enabled, volume, map{general, confirm, commit, danger, picker}, catVol{&hellip;}, set{kinds you picked}} &middot; sounds are embedded in this file (works offline)</div>
     </div>
 
     <div class="card ie-swipe-card" id="ieSecSwipe">
@@ -5049,13 +5084,13 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
 /* ========================================================================
  * HOT SPOTS (Classic BT) — ADDITIVE module, isolated from Aces
  * localStorage: bt_hotspots_v1  |  Aces stays bt_aces_v4_tactical
- * Rules: Claybird HSDR REFERENCE & CALC + hinterlands.txt
+ * Rules: Hot Spots: Draconis Reach + hinterlands.txt
  * ======================================================================== */
 const HS_KEY = 'bt_hotspots_v1';
 let hsState = null;
 let hsMode = false;
 
-/* Hot Spots: Draconis Reach Contract Steps Table (p.28) — Claybird HSDR REFERENCE & CALC.
+/* Hot Spots: Draconis Reach Contract Steps Table (p.28).
  * Hinterlands p.20 was the 13-step precursor (no Straight/70%/90%; Base Pay jumped 130→150→175→200).
  * Dropdown value = step number; label = "Step N — book value". Derived % / type persisted for checklist. */
 const HS_CONTRACT_TYPES = [
@@ -5065,7 +5100,7 @@ const HS_CONTRACT_TYPES = [
   'Act of Piracy'   /* 2026-11-10: Reach pp.124-126 (Type of Action: Piracy) */
 ];
 
-/** Reach p.28 Base Pay % by step 1–17 (Claybird CHOOSE). */
+/** Reach p.28 Base Pay % by step 1–17. */
 const HS_STEPS_BASE_PAY = [
   {step:1, pct:50}, {step:2, pct:55}, {step:3, pct:60}, {step:4, pct:70},
   {step:5, pct:80}, {step:6, pct:90}, {step:7, pct:100}, {step:8, pct:110},
@@ -5073,7 +5108,7 @@ const HS_STEPS_BASE_PAY = [
   {step:13, pct:160}, {step:14, pct:170}, {step:15, pct:180}, {step:16, pct:190},
   {step:17, pct:200}
 ];
-/** Reach p.28 Support Rights steps 1–15 (Claybird). Step 7 = Straight/90%. */
+/** Reach p.28 Support Rights steps 1–15. Step 7 = Straight/90%. */
 const HS_STEPS_SUPPORT = [
   {step:1, key:'None', type:'None', pct:0},
   {step:2, key:'Straight/20%', type:'Straight', pct:20},
@@ -5091,11 +5126,11 @@ const HS_STEPS_SUPPORT = [
   {step:14, key:'Battle/75%', type:'Battle', pct:75},
   {step:15, key:'Battle/100%', type:'Battle', pct:100}
 ];
-/** Reach p.28 Transport Terms steps 5–9 (Claybird). */
+/** Reach p.28 Transport Terms steps 5–9. */
 const HS_STEPS_TRANSPORT = [
   {step:5, pct:0}, {step:6, pct:25}, {step:7, pct:50}, {step:8, pct:75}, {step:9, pct:100}
 ];
-/** Reach p.28 Salvage Rights steps 1, 3–13 (Claybird; step 2 is —). */
+/** Reach p.28 Salvage Rights steps 1, 3–13 (step 2 is —). */
 const HS_STEPS_SALVAGE = [
   {step:1, key:'None', type:'None', pct:0},
   {step:3, key:'Exchange', type:'Exchange', pct:0},
@@ -5110,7 +5145,7 @@ const HS_STEPS_SALVAGE = [
   {step:12, key:'90%', type:'Percent', pct:90},
   {step:13, key:'100%', type:'Percent', pct:100}
 ];
-/** Reach p.28 Command Rights named steps only (Claybird: 3, 7, 8, 11). */
+/** Reach p.28 Command Rights named steps only (3, 7, 8, 11). */
 const HS_STEPS_COMMAND = [
   {step:3, value:'Integrated'},
   {step:7, value:'House'},
@@ -5382,7 +5417,7 @@ function hsOnCommandChange(el) {
   hsSave();
 }
 
-/* Claybird REFERENCE & CALC — cumulative SP / handicap */
+/* Reach — cumulative SP / handicap */
 const HS_GUN_SP = {4:0, 3:300, 2:700, 1:1200, 0:2200};
 const HS_GUN_H  = {4:0, 3:12, 2:28, 1:48, 0:88};
 const HS_PIL_SP = {5:0, 4:100, 3:200, 2:700, 1:1200};
@@ -5984,8 +6019,7 @@ function hsBaseBsp(f) {
   if (hsIsAS(f)) return f.bspEnabled ? Math.round((f.trackScale || 1) * HS_AS.bsp) : 0;
   return f.bspEnabled ? Math.round((f.trackScale || 1) * 32) : 0;
 }
-function hsAutoBonusBsp(f) {
-  if (!f.bspEnabled) return 0;
+function hsAutoBonusBsp(f) {   // 20261124: also with BSP off ('Mech Commander, Reach p.38): the track conversion uses the Scale limit (Reach pp.18, 30)
   if (hsIsAS(f)) {   // Reach p.30: 3 PV -> 1 BSP, up to an additional 5 BSP per scale
     const remPv = Math.max(0, hsTrackBvLimit(f) - hsActiveBv(f));
     return Math.min(Math.floor(remPv / HS_AS.leftoverPerBsp), Math.round((f.trackScale || 1) * HS_AS.leftoverCap));
@@ -8306,7 +8340,7 @@ function hsQuickMaint() {
       'Reach p.69: up to 6 months; the count resets only after 3 consecutive months of standard maintenance.\n\nOK = use the hall rate anyway. Cancel = go back.')) return;
   }
   const suggested = hall ? HS_HALL_MAINT : Math.round(500 * scale);
-  const amt = prompt(hall ? 'Monthly maintenance SP (hiring hall, no contract: flat ' + HS_HALL_MAINT + ' SP, not affected by Scale - Reach p.69):' : 'Monthly maintenance SP (Claybird: 500 × Scale):', String(suggested));
+  const amt = prompt(hall ? 'Monthly maintenance SP (hiring hall, no contract: flat ' + HS_HALL_MAINT + ' SP, not affected by Scale - Reach p.69):' : 'Monthly maintenance SP (500 × Scale):', String(suggested));
   if (amt === null) return;
   const n = parseInt(amt, 10);
   if (isNaN(n)) return;
@@ -8326,7 +8360,7 @@ function hsQuickMaint() {
   hsSave();
 }
 
-/** Combat / track Scale: prefer force trackScale (Claybird Max-to-Pilots uses Track Scale). */
+/** Combat / track Scale: prefer force trackScale (Max-to-Pilots uses Track Scale). */
 function hsCombatScale(f) {
   f = f || hsForce();
   const c = hsContract();
@@ -8349,7 +8383,7 @@ function hsCombatPayForOutcome(outcome, scale) {
 }
 
 /**
- * Even pilot split of a pool (Claybird: ≤200×Scale total, ≤100/pilot/track).
+ * Even pilot split of a pool (≤200×Scale total, ≤100/pilot/track).
  * ROOT CAUSE FIX: old code used floor(pool/n)*n and discarded pool%n remainder,
  * so e.g. 200÷3 paid 198 and left 2 SP stranded (not credited to any pilot bank).
  * Now distribute remainder +1 to the first (pool % n) pilots, still capped at 100 each.
@@ -8883,7 +8917,7 @@ function hsQuickHeal() {
   if (!named.length) { alert('No named pilots.'); return; }
   btPick({
     title: 'HEAL WHICH PILOT?',
-    intro: '30 SP per wound, max 2 per month (Claybird).',
+    intro: '30 SP per wound, max 2 per month.',
     items: named.map(p => ({ label: String(p.name), detail: (p.wounds | 0) + ' wound(s) · bank ' + (p.spBank | 0) + ' SP' })),
     onPick: (i) => hsQuickHealRun(named[i])
   });
@@ -9087,7 +9121,7 @@ function hsUpdatePilot(pid, field, raw) {
     return;
   }
 
-  // Manual / Claybird bottom-row SP under a skill step (e.g. TKN Price) — adjust Bank by delta
+  // Manual bottom-row SP under a skill step (e.g. TKN Price) — adjust Bank by delta
   if (['gunSpSpent','pilSpSpent','edgeTokSp','edgeAbSp'].indexOf(field) >= 0) {
     const newSpent = Math.max(0, parseInt(raw, 10) || 0);
     const oldSpent = p[field] | 0;
@@ -9755,7 +9789,7 @@ function hsEsc(s) {
 }
 
 
-/* ===== MONTH / CONTRACT CHECKLIST (Claybird HSDR + Hinterlands) ===== */
+/* ===== MONTH / CONTRACT CHECKLIST (HSDR + Hinterlands) ===== */
 /** APPEND TRACK outcome that drives Combat Pay prefill. Prefers the latest real track tagged with this
  *  checklist month (tracks appended via APPEND TRACK / the checklist track step carry `month`); else the latest
  *  untagged (pre-tagging) real track; else Success. Legacy checklist stubs (result 'Logged') are ignored. */
@@ -10011,7 +10045,7 @@ function hsChecklistDefs(f) {
     {
       id: 'travel',
       title: 'Travel / Transportation',
-      cite: 'Once per contract (or travel month). Cost 300×Scale; employer covers Transport % — Hinterlands p.18 / Claybird ONCE PER CONTRACT.',
+      cite: 'Once per contract (or travel month). Cost 300×Scale; employer covers Transport % — Hinterlands p.18 (once per contract).',
       defaultAmt: transportNet,
       skippable: true,
       when: 'contract'
@@ -10021,7 +10055,7 @@ function hsChecklistDefs(f) {
       title: 'Pay Monthly Maintenance',
       cite: hall
         ? 'Hiring hall, no contract: flat ' + HS_HALL_MAINT + ' SP / month, NOT affected by Scale; up to 6 months, reset after 3 consecutive months of standard maintenance — Reach p.69. Debit.'
-        : '500×Contract Scale / month — Hinterlands p.18; Claybird EACH MONTH. At a hiring hall with no contract: flat 100 SP (Reach p.69) — use the switch. Debit.',
+        : '500×Contract Scale / month — Hinterlands p.18 (each month). At a hiring hall with no contract: flat 100 SP (Reach p.69) — use the switch. Debit.',
       defaultAmt: hall ? -HS_HALL_MAINT : -maint,
       ledgerLabel: hall ? 'Pay Monthly Maintenance (hiring hall rate, Reach p.69)' : undefined,
       skippable: false,
@@ -10030,7 +10064,7 @@ function hsChecklistDefs(f) {
     {
       id: 'basepay',
       title: 'Collect Monthly Base Pay',
-      cite: (hall ? 'At a hiring hall with no contract there is no employer base pay — SKIP. ' : '') + basePct + '% of maintenance (employer) — Hinterlands Contract Steps p.20; Claybird EACH MONTH. Credit.',
+      cite: (hall ? 'At a hiring hall with no contract there is no employer base pay — SKIP. ' : '') + basePct + '% of maintenance (employer) — Hinterlands Contract Steps p.20 (each month). Credit.',
       defaultAmt: hall ? 0 : basePay,
       skippable: hall,
       when: 'month'
@@ -10064,7 +10098,7 @@ function hsChecklistDefs(f) {
     {
       id: 'scrapyard',
       title: 'Scrapyard search / Mission Brief purchases',
-      cite: 'Scrapyard monthly (Reach / Claybird SCRAPYARD RULES); Mission Brief may list purchase options — Hinterlands Time Between Tracks pp.29–31. Enter net SP (purchases negative) — or enter the unit BV below: scrapyard buy = −floor(BV/2) (Reach), optionally add the chassis to TO&E as Reserve.',
+      cite: 'Scrapyard monthly (Reach scrapyard rules); Mission Brief may list purchase options — Hinterlands Time Between Tracks pp.29–31. Enter net SP (purchases negative) — or enter the unit BV below: scrapyard buy = −floor(BV/2) (Reach), optionally add the chassis to TO&E as Reserve.',
       defaultAmt: hsScrapBv(st) ? -hsSalvPrice(hsScrapBv(st), f) : 0,
       skippable: true,
       when: 'month',
@@ -10127,7 +10161,7 @@ function hsChecklistDefs(f) {
     {
       id: 'heal',
       title: 'Heal wounds',
-      cite: '30 SP/wound; max 2 heals/mo/pilot via healedWounds — Claybird / HSDR. Prefill −(healable×30). Debit.',
+      cite: '30 SP/wound; max 2 heals/mo/pilot via healedWounds — HSDR. Prefill −(healable×30). Debit.',
       defaultAmt: healDebit,
       skippable: true,
       when: 'month'
@@ -10368,7 +10402,7 @@ function hsChecklistConfirm(id) {
       hsSave();
       if (typeof hsRenderAll === 'function') hsRenderAll();
     };
-    if (mvpCands.length && confirm('Also award MVP +20 SP to one named pilot? (Claybird; free — does not debit warchest)')) {
+    if (mvpCands.length && confirm('Also award MVP +20 SP to one named pilot? (free — does not debit warchest)')) {
       btPick({
         title: 'WHO IS THE MVP? (+20 SP)',
         intro: 'Free bonus to the pilot bank; does not debit the warchest.',
@@ -10785,9 +10819,9 @@ function hsRenderForceTab() {
   const totalBsp = base + autoB + bonus;
   // Display-only: leftover track BV -> auto Bonus BSP (calc is hsAutoBonusBsp, unchanged)
   const leftBv = Math.max(0, trackLim - activeBv);
-  const leftVal = f.bspEnabled ? (leftBv + ' \u2192 ' + autoB) : ('BSP off \u2192 ' + autoB);
+  const leftVal = f.bspEnabled ? (leftBv + ' \u2192 ' + autoB) : (leftBv + ' \u2192 ' + autoB + ' (\u2019Mech Cmdr)');
   const leftTip = hsIsAS(f) ? 'Alpha Strike: leftover track PV \u00f7 3 = auto Bonus BSP (rounded down, up to an additional 5 BSP per Track Scale). Source: Hot Spots: Draconis Reach p.30 (3 PV to 1 BSP). Added to Base BSP and the manual Bonus BSP in Total BSP.' : 'Leftover track BV \u00f7 20 = auto Bonus BSP (rounded down, capped at 32 BSP per Track Scale). ' +
-    'Shown as leftover BV \u2192 Bonus BSP. Source: Hot Spots: Draconis Reach, Battlefield Support, p. 29 (20 BV to 1 BSP; AS: 3 PV to 1 BSP; up to 32 BSP per scale). ' +
+    'Shown as leftover BV \u2192 Bonus BSP. Source: Hot Spots: Draconis Reach pp.18, 30 (20 BV to 1 BSP; AS: 3 PV to 1 BSP; up to 32 BSP per scale). With BSP off (\u2019Mech Commander option, 3,500 BV per Scale, Reach p.38) there are no free 32 BSP, but leftover BV under the 3,500 cap still converts the same way (e.g. 3,200 BV \u2192 300 left \u2192 15 BSP). ' +
     'This auto amount is added to Base BSP and the manual Bonus BSP in Total BSP.';
   const over = activeBv > trackLim;
   // 2026-10-10: contract force = Active + Reserve (Mothballed excluded), Reach p.26 / p.36
@@ -13692,7 +13726,7 @@ var BtSplash = (function () {
   var FADE_MS = 700;
   var TAB_NAMES = { rosterTab: 'Command Console (Alpha Strike Aces)', trainingTab: 'Pilot Academy & Skills', upkeepTab: 'Post-Sortie Upkeep', marketTab: 'Requisitions & Dice',
     hsForceTab: 'Hot Spots: Force TO&E', hsContractTab: 'Hot Spots: Contract & Ledger', hsCampaignTab: 'Hot Spots: Campaign Log', hsRefTab: 'Hot Spots: Reference Calcs', hsBuilderTab: 'Hot Spots: Contract Builder', hsCampaignMapTab: 'Hot Spots: Campaign Map', missionsTab: 'Missions (pick-up games)', forceLogTab: 'Force Battle Log', calcTab: 'Charge / DFA Calculator',
-    bspTab: 'Battlefield Support', artilleryTab: 'Artillery Tool', impexpTab: 'Import / Export' };
+    bspTab: 'Battlefield Support', artilleryTab: 'Artillery Tool', impexpTab: 'App Options' };
   var LAST_KEY = 'bt_lasttab_v1';          // {tab} written by switchTab(); used only for the CONTINUE button
   var st = { phase: 'idle', t0: 0, dur: BASE_DUR, audio: null, timer: null, shown: 0, done: 0, audioOk: null, preview: false, fadeTimer: null, closeReason: '' };
 
@@ -13924,7 +13958,7 @@ var BtSfx = (function () {
   };
   var DEFAULTS = {
     enabled: true, volume: 0.8,
-    map:    { general: 1, confirm: 3, commit: 4, danger: 1, picker: 1 },   // 20261122: commit 2 -> 4 (chirp)
+    map:    { general: 3, confirm: 1, commit: 4, danger: 2, picker: 1 },   // 20261122: commit 2 -> 4 (chirp); 20261124: general 3, confirm 1, danger 2
     catVol: { general: 0.5, confirm: 1, commit: 1, danger: 0.9, picker: 0.5 }
   };
 
@@ -13945,7 +13979,10 @@ var BtSfx = (function () {
           if (o.enabled === false) p.enabled = false;
           p.volume = clamp01(o.volume, p.volume);
           if (o.map && typeof o.map === 'object') { CATS.forEach(function (c) { p.map[c] = parseSnd(o.map[c], p.map[c]); });
-            if (o.m4 !== true) CATS.forEach(function (c) { if (p.map[c] === 2) p.map[c] = 4; }); }   // 20261122 one-time: kinds on Sound 2 move to new Sound 4 (older builds read 4 as their default)
+            if (o.m4 !== true) CATS.forEach(function (c) { if (p.map[c] === 2) p.map[c] = 4; });   // 20261122 one-time: kinds on Sound 2 move to new Sound 4 (older builds read 4 as their default)
+            p.set = {}; if (o.set && typeof o.set === 'object') CATS.forEach(function (c) { if (o.set[c] === true) p.set[c] = true; });
+            if (o.d1124 !== true) { var OLD = { general: 1, confirm: 3, danger: 1 }, NEW = { general: 3, confirm: 1, danger: 2 };   // 20261124 one-time: still on the old default -> new default; anything else is a pick and stays
+              Object.keys(OLD).forEach(function (c) { if (!p.set[c] && p.map[c] === OLD[c]) { p.map[c] = NEW[c]; } }); } }
           if (o.catVol && typeof o.catVol === 'object') CATS.forEach(function (c) { p.catVol[c] = clamp01(o.catVol[c], p.catVol[c]); });
           if (o.hintSeen === true) p.hintSeen = true;
         }
@@ -13955,7 +13992,7 @@ var BtSfx = (function () {
   }
   var prefs = loadPrefs();
   function savePrefs() {
-    try { localStorage.setItem(KEY, JSON.stringify({ enabled: !!prefs.enabled, volume: prefs.volume, map: prefs.map, catVol: prefs.catVol, hintSeen: !!prefs.hintSeen, m4: true })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ enabled: !!prefs.enabled, volume: prefs.volume, map: prefs.map, catVol: prefs.catVol, hintSeen: !!prefs.hintSeen, m4: true, d1124: true, set: prefs.set || {} })); } catch (e) {}
   }
 
   /* ---------- environment ---------- */
@@ -14241,7 +14278,7 @@ var BtSfx = (function () {
       var t = e.target; if (!t || !t.id) return;
       if (t.id === 'sfxEnabled') { prefs.enabled = !!t.checked; savePrefs(); syncUi(); if (prefs.enabled) previewCat('general'); }
       else if (t.id === 'sfxVolume') { previewCat('general'); }
-      else if (/^sfxSel_/.test(t.id)) { var c = t.getAttribute('data-cat'); prefs.map[c] = parseSnd(t.value, prefs.map[c]); savePrefs(); syncUi(); previewCat(c); }
+      else if (/^sfxSel_/.test(t.id)) { var c = t.getAttribute('data-cat'); prefs.map[c] = parseSnd(t.value, prefs.map[c]); prefs.set = prefs.set || {}; prefs.set[c] = true; savePrefs(); syncUi(); previewCat(c); }
       else if (/^sfxVol_/.test(t.id)) { previewCat(t.getAttribute('data-cat')); }
     });
   }
@@ -23387,8 +23424,13 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261123', date: '2026-11-23' };
+var BT_BUILD = { id: '20261124', date: '2026-11-24' };
 var BT_WHATSNEW = [
+  'SAVE STATUS lamp in the header: green SAVED h:mm after every save, red SAVE FAILED: EXPORT NOW if this device refuses a save (storage full etc.). Tap it to open APP OPTIONS, which also has a MEMORY CORE gauge showing how much storage Hot Drops uses.',
+  'IMPORT / EXPORT is now APP OPTIONS (Import / Export assets): text size and KEEP SCREEN ON moved there from the menu, plus MEMORY CORE and a folding BUTTON SOUNDS block. New sound defaults: General = Sound 3, Confirm = Sound 1, Danger = Sound 2 (kinds you picked yourself are kept).',
+  'EXPORT PHOTOS now also backs up your Hot Spots TO&E mini photos and Missions game photos in the same .zip (older photo zips still import). BSP card photos now use the same crop box as the TO&E minis.',
+  'COMBAT AIDS switch inside Battlefield Support: hit location and cluster hits rollers (Core p.74), critical hit check (Core p.91) and the Charge / DFA calculator, which moved here from the menu. BSP also has a TO&E tab back to the Hot Spots Force TO&E.',
+  'Hot Spots with BSP off (\u2019Mech Commander, 3,500 BV per Scale): leftover BV now converts to bonus BSP at 20 BV : 1, up to +32 per Scale (Reach pp.18, 30), and counts in Total BSP. MENU buttons are colour-coded by section.',
   'Aces lances: each pilot / unit is one row that shows everything (callsign, chassis, PV, skill, Edge, DEPLOY, ENE, status). It stays on one line when the screen is wide enough and wraps to a second line only when needed.',
   'Aces: drag the \u283f grip to reorder pilots and units in a lance or drop them into another lance (touch or mouse; arrow keys work too). The \u25b2 \u25bc buttons are gone; \u21c6 still transfers.',
   'Aces: a WOUNDED unit lights up red with a \u271a MEDICAL tag (amber TREATED once treated). Each lance has a small photo slot beside \u270e for a lance logo or player picture.',
@@ -23410,7 +23452,7 @@ var BT_WHATSNEW = [
   'Force TO&E BOARD: the dragged card now stays right under your finger or mouse (also with TEXT SIZE A\u2212 / A+, the Table theme and in portrait), with a quicker, tighter lift.',
   'New HD app icon (gold-cornered frame, purple HD) for the installed app, browser tab and home screen.',
   'Force TO&E: new BOARD view (TABLE is one tap away and remembered). Drag units between ACTIVE, RESERVE and MOTHBALLED lanes (touch: press and hold, or use the \u283f grip) and watch Track / Contract BV and unit counts update. Destroyed and Sold units sit on a dimmed shelf.',
-  'Pilot chips: every unit shows its pilot (e.g. Claybird 3/4), pilot cards show the mech they are in, and you can drag a pilot chip onto a unit to assign it.',
+  'Pilot chips: every unit shows its pilot (e.g. Ironclad 3/4), pilot cards show the mech they are in, and you can drag a pilot chip onto a unit to assign it.',
   'Tap a unit for the edit drawer: pilot, all 5 statuses, all 5 repair states, ENE tag, Repair Calc. Snap or pick a photo of your painted mini; it shows on the board, the drawer and the table (stored on this device only, outside your saves).',
   'TABLE THEME (MENU or start screen): optional Aerospace look with bigger touch targets across the app. Off by default.',
   'Fixed: WHAT\u2019S NEW on the start screen now opens on top.',
@@ -25764,7 +25806,7 @@ function mlRowHtml(r) {
     if (r.lnotes) h += '<div class="ml-lab">Notes from the link <small>written by whoever sent it</small></div><div class="ml-lnotes">' + msE(r.lnotes) + '</div>';
     h += '<div class="ml-lab">Game notes <small>saved on this device as you type \u00b7 private: not in links, pictures or text unless you tick Include my notes</small></div>' +
       '<textarea class="ml-notes" maxlength="' + ML_NOTES_MAX + '" data-ml-id="' + id + '" placeholder="What happened, house rules, who to rematch\u2026" aria-label="Game notes">' + msE(r.notes || '') + '</textarea><div class="ml-saved" data-ml-id="' + id + '">' + (r.notes ? '\u2713 saved on this device' : '') + '</div>';
-    h += '<div class="ml-lab">Photos <small>' + np + ' / ' + ML_PH_MAX + ' \u00b7 kept on this device (own photo store, like mini photos; not in backups) \u00b7 tap to view</small></div><div class="ml-photos">' +
+    h += '<div class="ml-lab">Photos <small>' + np + ' / ' + ML_PH_MAX + ' \u00b7 kept on this device (own photo store, like mini photos; included in EXPORT PHOTOS on APP OPTIONS) \u00b7 tap to view</small></div><div class="ml-photos">' +
       mlPhList(r.id).map(function (p, i) { return '<div class="ml-ph"><button type="button" class="ml-phimg" data-ml-act="phv" data-ml-id="' + id + '" data-ml-pid="' + msE(p.id) + '" aria-label="view photo ' + (i + 1) + '"><img alt="game photo ' + (i + 1) + '" src="' + p.url + '"></button><button type="button" class="x" data-ml-act="phx" data-ml-id="' + id + '" data-ml-pid="' + msE(p.id) + '" aria-label="remove photo ' + (i + 1) + '">\u2715</button></div>'; }).join('') +
       (np < ML_PH_MAX ? '<button type="button" class="ml-addph" data-ml-act="snap" data-ml-id="' + id + '"><span>\ud83d\udcf7</span>SNAP</button><button type="button" class="ml-addph" data-ml-act="pick" data-ml-id="' + id + '"><span>\ud83d\uddbc\ufe0f</span>PICK</button>' : '') + '</div>';
     if (mlUi.link === r.id) h += '<div class="ml-linkbox"><div class="ml-lab">Result link <small>' + (mlUi.inc.notes && r.notes ? 'includes your notes' : 'no notes or photos') + '</small></div><textarea class="ms-in" rows="2" readonly onclick="this.select()">' + msE(msResultLink(r, { notes: mlUi.inc.notes })) + '</textarea>' +
@@ -27394,6 +27436,616 @@ html body :is(#rosterLances, .ar-ghost-host) .ar-sk > b { margin-right: 4px; }
 html body :is(#rosterLances, .ar-ghost-host) .ar-sk > b { min-width: 14px; }
 html body :is(#rosterLances, .ar-ghost-host) .ar-sk > span:not(.badge-edge) { font-family: var(--fl-cond); font-weight: 600; font-size: .72rem; letter-spacing: .08em; color: var(--fl-muted); white-space: nowrap; }
 html body #acesSitrep .ar-sr-scope label { white-space: nowrap; }
+</style>
+<script id="bt1124Batch">
+/* ===== Hot Drops build 20261124 =====
+   (1) SAVE STATUS lamp in the header (green SAVED h:mm / red SAVE FAILED: EXPORT NOW) fed by the early hook
+       script#bt1124SaveHook, which wraps every localStorage.setItem and IndexedDB put/add. MEMORY CORE gauge
+       (navigator.storage.estimate) on APP OPTIONS.
+   (2) EXPORT PHOTOS zip now also carries HS TO&E mini photos (bt_mini_photos_v1) and Missions game photos
+       (bt_ms_photos_v1). Same manifest format/version; the extra lists are optional, so old zips still import here
+       and an old build simply ignores them.
+   (3) BSP card photos use the TO&E mini cropper (same 1000 px full + 240 px thumb records as before).
+   (6) BSP section tab row gets TO&E (back to the HS Force TO&E).
+   (7) MENU dropdown buttons get flat section colours.
+   (8) COMBAT AIDS fold-out switch inside the BSP window: hit location + cluster hits (Core p.74), critical hit
+       check (Core p.91) and the Charge / DFA calculator (Core pp.77-80, moved here unchanged).
+   (9) APP OPTIONS page (was IMPORT / EXPORT): text size, keep screen on, MEMORY CORE, folding Button Sounds.
+   Nothing here writes a save on open. ===== */
+(function () {
+  'use strict';
+  var E = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------------- (1) SAVE STATUS lamp ---------------- */
+  var S = window.__btSave || (window.__btSave = { last: 0, n: 0, fails: {}, listeners: [], mark: function () {} });
+  function hm(t) { var d = new Date(t), h = d.getHours() % 12 || 12; return h + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function lampState() {
+    var fk = Object.keys(S.fails || {});
+    if (fk.length) return { st: 'bad', txt: 'SAVE FAILED: EXPORT NOW', tip: 'A save could not be written (' + fk.map(function (k) { var f = S.fails[k]; return k.replace(/^ls:|^idb:/, '') + ' \u2014 ' + (f.name || 'error'); }).join('; ') + '). Your latest changes may be lost when the app closes. Tap to open APP OPTIONS and export a backup now.' };
+    try { if (window.BtXtab && BtXtab.isStale() && BtXtab.blocked()) return { st: 'bad', txt: 'SAVE PAUSED: RELOAD', tip: 'Another tab changed Hot Drops, so saving is paused in this tab. Tap RELOAD in the bar at the bottom.' }; } catch (e) {}
+    if (S.last) return { st: 'ok', txt: 'SAVED ' + hm(S.last), tip: 'Last save written on this device at ' + new Date(S.last).toLocaleTimeString() + '.' };
+    return { st: 'idle', txt: 'SAVE STANDBY', tip: 'Nothing saved yet in this session.' };
+  }
+  function lampRender() {
+    var b = $('btSaveLamp');
+    if (!b) {
+      var host = document.querySelector('.container > header .header-actions'); if (!host) return;
+      b = document.createElement('button'); b.type = 'button'; b.id = 'btSaveLamp'; b.className = 'bt-save-lamp'; b.setAttribute('data-sfx', 'none'); b.setAttribute('aria-live', 'polite');
+      b.innerHTML = '<i class="bt-lamp-dot" aria-hidden="true"></i><span class="bt-lamp-txt"></span>';
+      b.addEventListener('click', function () { if (typeof switchTab === 'function') switchTab('impexpTab'); });
+      host.insertBefore(b, host.firstChild);
+    }
+    var s = lampState(); b.setAttribute('data-state', s.st); b.title = s.tip; b.setAttribute('aria-label', 'Save status: ' + s.txt);
+    var t = b.querySelector('.bt-lamp-txt'); if (t.textContent !== s.txt) t.textContent = s.txt;
+  }
+  var lampQ = 0;
+  function lampSoon() { if (lampQ) return; lampQ = setTimeout(function () { lampQ = 0; lampRender(); }, 30); }
+  if (S.listeners) S.listeners.push(lampSoon);
+  setInterval(lampRender, 20000);
+  window.btSaveLamp = { render: lampRender, state: lampState };
+
+  /* ---------------- MEMORY CORE gauge ---------------- */
+  function mb(n) { n = +n || 0; return n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : (n / 1048576).toFixed(n < 10485760 ? 2 : 1) + ' MB'; }
+  function memRender() {
+    var el = $('b24MemCore'); if (!el) return Promise.resolve(null);
+    var est = (navigator.storage && typeof navigator.storage.estimate === 'function') ? navigator.storage.estimate() : Promise.reject(new Error('unsupported'));
+    return Promise.resolve(est).then(function (r) {
+      var used = +r.usage || 0, quota = +r.quota || 0, pct = quota ? used * 100 / quota : 0, N = 30, lit = quota ? Math.min(N, Math.ceil(pct * N / 100)) : 0;
+      if (used > 0 && lit === 0) lit = 1;
+      var st = pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : 'ok', pips = '';
+      for (var i = 0; i < N; i++) pips += '<i class="' + (i < lit ? 'on ' + st : '') + '"></i>';
+      el.innerHTML = '<div class="b24-mc-row"><span class="b24-mc-k">USED</span><b>' + mb(used) + '</b><span class="b24-mc-k">CAPACITY</span><b>' + (quota ? mb(quota) : '\u2014') + '</b><span class="b24-mc-k">LOAD</span><b class="' + st + '">' + (quota ? (pct < 1 ? pct.toFixed(2) : pct.toFixed(1)) + '%' : '\u2014') + '</b></div>' +
+        '<div class="b24-mc-pips" role="img" aria-label="Storage ' + pct.toFixed(1) + '% used">' + pips + '</div>' +
+        (st !== 'ok' ? '<div class="b24-mc-warn">Storage is getting full. Export your saves and photos, then remove photos you no longer need.</div>' : '');
+      return { used: used, quota: quota, pct: pct };
+    }).catch(function () { el.innerHTML = '<div class="b24-mc-row"><span class="b24-mc-k">This browser does not report storage use.</span></div>'; return null; });
+  }
+  window.b24MemRender = memRender;
+
+  /* ---------------- (9) APP OPTIONS page ---------------- */
+  function appOptionsInit() {
+    var tab = $('impexpTab'); if (!tab || tab.getAttribute('data-b24')) return; tab.setAttribute('data-b24', '1');
+    var lab = tab.querySelector('.ie-label'); if (lab) lab.innerHTML = 'APP OPTIONS &mdash; Import / Export assets &middot; display, screen, sounds, storage and every backup / restore control';
+    var jump = tab.querySelector('.ie-jump');
+    var mc = document.createElement('div'); mc.className = 'card b24-mc-card'; mc.id = 'ieSecMemCore';
+    mc.innerHTML = '<h2>MEMORY CORE</h2><p class="ie-desc">How much of this browser\'s storage Hot Drops uses on this device (saves, photos and offline files). If a save ever fails, the lamp in the header turns red: export a backup straight away.</p><div id="b24MemCore" class="b24-mc" aria-live="polite">Reading\u2026</div><div class="ie-sp-row"><button type="button" class="btn-grey btn-sm" id="b24MemRefresh" onclick="b24MemRender()">RE-SCAN</button></div>';
+    if (jump && jump.nextSibling) tab.insertBefore(mc, jump.nextSibling); else tab.appendChild(mc);
+    // display card: keep screen on joins text size
+    var disp = $('ieSecDisplay');
+    if (disp && !disp.querySelector('.bt-wl')) {
+      var w = document.createElement('div'); w.className = 'bt-wl'; w.setAttribute('role', 'group'); w.setAttribute('aria-label', 'Keep screen on');
+      w.innerHTML = '<label><input type="checkbox" data-sfx="none" data-nosound onclick="event.stopPropagation()" onchange="BtWakeLock.set(this.checked)"><span>KEEP SCREEN ON</span></label><span class="bt-wl-st" aria-live="polite">Off</span>';
+      var ts = disp.querySelector('.bt-ts'); if (ts && ts.nextSibling) disp.insertBefore(w, ts.nextSibling); else disp.appendChild(w);
+      try { BtWakeLock.render(); } catch (e) {}
+    }
+    var h2 = disp && disp.querySelector('h2'); if (h2) h2.textContent = 'DISPLAY & SCREEN';
+    // Button Sounds: folding block, closed by default
+    var sfx = $('ieSecSfx');
+    if (sfx && !sfx.querySelector('.b24-fold-body')) {
+      var hd = sfx.querySelector('h2'); var body = document.createElement('div'); body.className = 'b24-fold-body'; body.id = 'b24SfxBody';
+      while (hd && hd.nextSibling) body.appendChild(hd.nextSibling);
+      sfx.appendChild(body); sfx.classList.add('b24-fold');
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'b24-fold-h'; btn.id = 'b24SfxFold'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'b24SfxBody'); btn.setAttribute('data-sfx', 'none');
+      btn.innerHTML = '<span>BUTTON SOUNDS</span><small>General / Confirm / Commit / Danger / Picker</small><i aria-hidden="true">\u25b8</i>';
+      btn.addEventListener('click', function () { var o = !sfx.classList.contains('open'); sfx.classList.toggle('open', o); btn.setAttribute('aria-expanded', String(o)); });
+      if (hd) sfx.replaceChild(btn, hd); else sfx.insertBefore(btn, body);
+    }
+  }
+  window.b24SfxFold = function (open) { var s = $('ieSecSfx'), b = $('b24SfxFold'); if (!s || !b) return; s.classList.toggle('open', !!open); b.setAttribute('aria-expanded', String(!!open)); };
+
+  /* ---------------- (7) MENU section colours ---------------- */
+  function menuTag() {
+    var dd = $('myDropdown'); if (!dd) return; var sec = '';
+    Array.prototype.forEach.call(dd.children, function (el) {
+      if (el.classList.contains('menu-sep')) { var t = el.textContent.toUpperCase(); sec = /ACES/.test(t) ? 'aces' : /HOT SPOTS/.test(t) ? 'hs' : /PICK-UP/.test(t) ? 'gb' : /BATTLEFIELD/.test(t) ? 'bsp' : 'misc'; el.setAttribute('data-m24', sec); return; }
+      if (el.tagName === 'BUTTON' && sec) el.classList.add('m24-' + sec);
+    });
+  }
+
+  /* ---------------- (6) TO&E tab in the BSP section + APP OPTIONS in the tab row ---------------- */
+  function secTabs() {
+    try {
+      if (typeof BT_SECTABS !== 'object') return;
+      var b = BT_SECTABS.bsp; if (b && !b.t.some(function (x) { return x[0] === 'hsForceTab'; })) b.t.push(['hsForceTab', 'TO&amp;E', 'Back to HS Force TO&amp;E']);
+      var n = BT_SECTABS.neutral; if (n) { n.t = n.t.filter(function (x) { return x[0] !== 'calcTab'; }); n.t.forEach(function (x) { if (x[0] === 'impexpTab') { x[1] = 'App Options'; x[2] = 'Import / Export assets'; } }); }
+      if (typeof btSecTabsRender === 'function') btSecTabsRender();
+    } catch (e) {}
+  }
+
+  /* ---------------- (8) COMBAT AIDS (Core Rulebook text, printed pages) ---------------- */
+  var HIT = {   // Core p.74 HIT LOCATION TABLE: [Left Side, Front / Rear, Right Side]
+    2: ['Left Torso [critical]', 'Center Torso [critical]', 'Right Torso [critical]'], 3: ['Left Leg', 'Right Arm', 'Right Leg'], 4: ['Left Arm', 'Right Arm', 'Right Arm'],
+    5: ['Left Arm', 'Right Leg', 'Right Arm'], 6: ['Left Leg', 'Right Torso', 'Right Leg'], 7: ['Left Torso', 'Center Torso', 'Right Torso'], 8: ['Center Torso', 'Left Torso', 'Center Torso'],
+    9: ['Right Torso', 'Left Leg', 'Left Torso'], 10: ['Right Arm', 'Left Arm', 'Left Arm'], 11: ['Right Leg', 'Left Arm', 'Left Leg'], 12: ['Head', 'Head', 'Head']
+  };
+  var SIDES = ['Left Side', 'Front / Rear', 'Right Side'];
+  var CL_COLS = [2, 3, 4, 5, 6, 7, 9, 10, 12, 15, 20, 30, 40];   // Core p.74 CLUSTER HITS TABLE, weapon size
+  var CL = {
+    2: [1, 1, 1, 1, 2, 2, 3, 3, 4, 5, 6, 10, 12], 3: [1, 1, 2, 2, 2, 2, 3, 3, 4, 5, 6, 10, 12], 4: [1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 9, 12, 18],
+    5: [1, 2, 2, 3, 3, 4, 5, 6, 8, 9, 12, 18, 24], 6: [1, 2, 2, 3, 4, 4, 5, 6, 8, 9, 12, 18, 24], 7: [1, 2, 3, 3, 4, 4, 5, 6, 8, 9, 12, 18, 24],
+    8: [2, 2, 3, 3, 4, 4, 5, 6, 8, 9, 12, 18, 24], 9: [2, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 24, 32], 10: [2, 3, 3, 4, 5, 6, 7, 8, 10, 12, 16, 24, 32],
+    11: [2, 3, 4, 5, 6, 7, 9, 10, 12, 15, 20, 30, 40], 12: [2, 3, 4, 5, 6, 7, 9, 10, 12, 15, 20, 30, 40]
+  };
+  /* pure helpers (tested) */
+  function hitLoc(roll, side) { roll = roll | 0; side = Math.max(0, Math.min(2, side | 0)); return HIT[roll] ? HIT[roll][side] : null; }
+  function clusterHits(roll, size, mod, ams) {
+    var ci = CL_COLS.indexOf(size | 0); if (ci < 0) return null;
+    var t = (roll | 0) + (mod | 0);
+    if (t > 12) t = 12;
+    if (t < 2) { if (ams) return { final: t, hits: 0, note: 'below 2 with AMS: treated as 0 (p.206)' }; t = 2; }
+    return { final: t, hits: CL[t][ci], note: '' };
+  }
+  function critCheck(roll, mods, torso) {   // Core p.91 DETERMINING CRITICAL HITS TABLE
+    var t = (roll | 0) + (mods | 0);
+    if (t <= 7) return { total: t, n: 0, txt: 'No Critical Hit' };
+    if (t <= 9) return { total: t, n: 1, txt: 'Roll 1 Critical Hit Location' };
+    if (t <= 11) return { total: t, n: 2, txt: 'Roll 2 Critical Hit Locations' };
+    return torso ? { total: t, n: 3, txt: 'Roll 3 Critical Hit Locations (torso)' } : { total: t, n: 0, blown: true, txt: 'Head / Limb Blown Off' };
+  }
+  window.b24Rules = { hitLoc: hitLoc, clusterHits: clusterHits, critCheck: critCheck, HIT: HIT, CL: CL, CL_COLS: CL_COLS };
+  function d6() { try { var a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + (a[0] % 6); } catch (e) { return 1 + Math.floor(Math.random() * 6); } }
+  var aid = { open: false, side: 1, hit: null, size: 6, cmod: 0, ams: false, cl: null, case2: false, hard: false, reinf: false, torso: false, cr: null, test: null };
+  function roll2() { if (aid.test && aid.test.length) { var r = aid.test.shift(); return { a: r[0], b: r[1] }; } return { a: d6(), b: d6() }; }
+  window.b24AidTestDice = function (pairs) { aid.test = pairs.slice(); };
+  function dice(r) { return '<span class="b24-dice"><i>' + r.a + '</i><i>' + r.b + '</i></span>'; }
+  function hitTable() {
+    var h = '<table class="b24-tbl"><thead><tr><th>2D6</th>' + SIDES.map(function (s, i) { return '<th class="' + (i === aid.side ? 'sel' : '') + '">' + s + '</th>'; }).join('') + '</tr></thead><tbody>';
+    for (var r = 2; r <= 12; r++) h += '<tr class="' + (aid.hit && aid.hit.t === r ? 'hit' : '') + '"><td>' + r + (r === 2 ? '*' : '') + '</td>' + HIT[r].map(function (x, i) { return '<td class="' + (i === aid.side ? 'sel' : '') + '">' + E(x.replace(' [critical]', '')) + '</td>'; }).join('') + '</tr>';
+    return h + '</tbody></table><div class="b24-fn">*A result of 2 might inflict a critical hit. Apply damage to the armor in that section as normal, but the attacking player also rolls once on the Determining Critical Hits Table, page 91. (Core p.74)</div>';
+  }
+  function aidsBody() {
+    var hr = aid.hit, cr = aid.cl, kr = aid.cr;
+    var hit = '<section class="b24-aid" id="b24AidHit"><h3>HIT LOCATION <small>Core p.74</small></h3>' +
+      '<div class="b24-seg" role="group" aria-label="Attack direction">' + SIDES.map(function (s, i) { return '<button type="button" class="' + (i === aid.side ? 'on' : '') + '" data-aid="side" data-v="' + i + '" aria-pressed="' + (i === aid.side) + '">' + s.toUpperCase() + '</button>'; }).join('') + '</div>' +
+      '<div class="b24-act"><button type="button" class="btn" data-aid="hit">ROLL 2D6</button><label>or my roll <select data-aid="hitman"><option value="">\u2014</option>' + [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return '<option>' + n + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="b24-out" id="b24HitOut" aria-live="polite">' + (hr ? (hr.d ? dice(hr.d) + ' = ' : 'Roll ') + '<b>' + hr.t + '</b> \u2192 <b class="b24-big">' + E(hitLoc(hr.t, aid.side).replace(' [critical]', '')) + '</b>' + (hr.t === 2 ? '<div class="b24-crit">\u26a0 Roll of 2: possible critical hit \u2014 roll once on the Determining Critical Hits Table (p.91). <button type="button" class="btn-grey btn-sm" data-aid="crit2">CRIT CHECK \u25b8</button></div>' : '') : 'Pick the side the attack comes from (Core p.74 visual reference) and roll.') + '</div>' +
+      hitTable() + '</section>';
+    var cl = '<section class="b24-aid" id="b24AidCl"><h3>CLUSTER HITS <small>Core p.74</small></h3>' +
+      '<div class="b24-act"><label>Weapon size <select data-aid="size">' + CL_COLS.map(function (c) { return '<option value="' + c + '"' + (c === aid.size ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label>' +
+      '<label>Modifiers <input type="number" data-aid="cmod" value="' + aid.cmod + '" min="-6" max="6" step="1"></label>' +
+      '<label class="b24-chk"><input type="checkbox" data-aid="ams"' + (aid.ams ? ' checked' : '') + '> AMS</label>' +
+      '<button type="button" class="btn" data-aid="cl">ROLL 2D6</button></div>' +
+      '<div class="b24-out" id="b24ClOut" aria-live="polite">' + (cr ? dice(cr.d) + (aid.cmod ? ' ' + (aid.cmod > 0 ? '+' : '\u2212') + Math.abs(aid.cmod) : '') + ' \u2192 <b>' + cr.r.final + '</b> on the ' + aid.size + ' column \u2192 <b class="b24-big">' + cr.r.hits + ' hit' + (cr.r.hits === 1 ? '' : 's') + '</b>' + (cr.r.note ? ' <small>(' + cr.r.note + ')</small>' : '') : 'Pick the weapon size (e.g. LRM 10 = 10, SRM 6 = 6) and roll.') + '</div>' +
+      '<div class="b24-fn">Any modifiers applied to the Cluster Hits Table are added together to achieve a final result. If the final result is higher than 12, treat it as 12. If the final result is less than 2, treat it as 2 (except with any kind of AMS, when it is treated as 0; see p. 206). (Core p.74)</div></section>';
+    var mods = (aid.case2 ? -1 : 0) + (aid.hard ? -2 : 0) + (aid.reinf ? -1 : 0);
+    var kc = '<section class="b24-aid" id="b24AidCrit"><h3>CRITICAL HIT CHECK <small>Core p.91</small></h3>' +
+      '<div class="b24-act b24-wrap"><label class="b24-chk"><input type="checkbox" data-aid="torso"' + (aid.torso ? ' checked' : '') + '> Torso location</label>' +
+      '<label class="b24-chk" title="Critical hit checks due to internal explosions in a location protected by CASE II (Core p.91)"><input type="checkbox" data-aid="case2"' + (aid.case2 ? ' checked' : '') + '> CASE II explosion \u22121</label>' +
+      '<label class="b24-chk" title="Location / facing with at least one point of hardened armor (Core p.91, p.202)"><input type="checkbox" data-aid="hard"' + (aid.hard ? ' checked' : '') + '> Hardened armor \u22122</label>' +
+      '<label class="b24-chk" title="\u2019Mech with reinforced structure (Core p.91, p.205)"><input type="checkbox" data-aid="reinf"' + (aid.reinf ? ' checked' : '') + '> Reinforced structure \u22121</label>' +
+      '<button type="button" class="btn" data-aid="crit">ROLL 2D6</button></div>' +
+      '<div class="b24-out" id="b24CritOut" aria-live="polite">' + (kr ? dice(kr.d) + (kr.m ? ' ' + (kr.m > 0 ? '+' : '\u2212') + Math.abs(kr.m) : '') + ' = <b>' + kr.r.total + '</b> \u2192 <b class="b24-big ' + (kr.r.n || kr.r.blown ? 'bad' : 'ok') + '">' + E(kr.r.txt) + '</b>' + (kr.r.blown ? '<div class="b24-fn">A head or limb that was destroyed or blown off via a result of 12 is simply destroyed, even if it has internal structure remaining. (Core p.91)</div>' : kr.r.n ? '<div class="b24-fn">Each critical hit destroys one slot. The attacker rolls for each critical hit to determine which slot takes that hit; a slot cannot be hit more than once. (Core p.91)</div>' : '') : 'Roll when internal structure is damaged, or on a hit location roll of 2. Modifiers now: ' + (mods ? (mods > 0 ? '+' : '\u2212') + Math.abs(mods) : 'none') + '.') + '</div>' +
+      '<table class="b24-tbl b24-crit-tbl"><thead><tr><th>2D6</th><th>Effect</th></tr></thead><tbody>' +
+      [['2\u20137', 'No Critical Hit', 0, 7], ['8\u20139', 'Roll 1 Critical Hit Location', 8, 9], ['10\u201311', 'Roll 2 Critical Hit Locations', 10, 11], ['12', 'Head/Limb Blown Off; Roll 3 Critical Hit Locations*', 12, 99]].map(function (r) { var on = kr && kr.r.total >= r[2] && kr.r.total <= r[3] || (kr && r[2] === 0 && kr.r.total < 2); return '<tr class="' + (on ? 'hit' : '') + '"><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') +
+      '</tbody></table><div class="b24-fn">*Roll 3 critical hit locations if the attack strikes a torso. (Core p.91)</div></section>';
+    var cc = '<section class="b24-aid b24-aid-wide" id="b24AidCalc"><h3>CHARGE / DEATH FROM ABOVE <small>Core pp.77\u201380</small></h3><div id="b24CalcHost"></div></section>';
+    return '<div class="b24-aids-grid">' + hit + cl + kc + '</div>' + cc;
+  }
+  function aidsRender(keepCalc) {
+    var host = $('b24AidsBody'); if (!host) return;
+    var calc = $('b24CalcInner');
+    if (calc) calc.parentNode.removeChild(calc);
+    host.innerHTML = aidsBody();
+    var ch = $('b24CalcHost'); if (calc && ch) ch.appendChild(calc);
+  }
+  function aidsInit() {
+    var nav = $('bspSubnav'); if (!nav || $('b24Aids')) return;
+    var w = document.createElement('div'); w.id = 'b24Aids'; w.className = 'b24-aids';
+    w.innerHTML = '<div class="b24-aids-bar"><button type="button" role="switch" aria-checked="false" id="b24AidsSw" class="b24-sw" data-sfx="none" aria-controls="b24AidsBody"><span class="b24-sw-track" aria-hidden="true"><span class="b24-sw-knob"></span></span><span class="b24-sw-lbl">COMBAT AIDS</span></button>' +
+      '<small>Hit location &middot; Cluster hits &middot; Critical check &middot; Charge / DFA &mdash; Core Rulebook pp.74, 77&ndash;80, 91</small></div><div class="b24-aids-body" id="b24AidsBody"></div>';
+    nav.parentNode.insertBefore(w, nav.nextSibling);
+    // move the existing Charge / DFA calculator (same inputs, same ccRender) out of #calcTab into the fold-out
+    var inner = document.createElement('div'); inner.id = 'b24CalcInner';
+    var ct = $('calcTab');
+    if (ct) Array.prototype.slice.call(ct.querySelectorAll(':scope > .hs-rule-cite, :scope > .card')).forEach(function (n) { inner.appendChild(n); });
+    var keep = document.createElement('div'); keep.id = 'b24CalcKeep'; keep.hidden = true; keep.appendChild(inner); document.body.appendChild(keep);
+    if (ct) { var lb = ct.querySelector('.hs-panel-label'); if (lb) lb.insertAdjacentHTML('afterend', '<p class="hs-rule-cite">The Charge / DFA calculator now lives in <b>Battlefield Support \u25b8 COMBAT AIDS</b>.</p>'); }
+    aidsRender();
+    $('b24AidsSw').addEventListener('click', function () { aidsOpen(!aid.open); });
+    w.addEventListener('click', aidsClick); w.addEventListener('change', aidsChange); w.addEventListener('input', aidsInput);
+  }
+  function aidsOpen(o) {
+    aid.open = !!o; var w = $('b24Aids'), sw = $('b24AidsSw'); if (!w || !sw) return;
+    w.classList.toggle('open', aid.open); sw.setAttribute('aria-checked', String(aid.open));
+    if (aid.open) try { ccRender(); } catch (e) {}
+  }
+  window.b24AidsOpen = aidsOpen;
+  function aidsClick(ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-aid]') : null; if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
+    var k = b.getAttribute('data-aid');
+    if (k === 'side') { aid.side = +b.getAttribute('data-v') || 0; }
+    else if (k === 'hit') { var r = roll2(); aid.hit = { d: r, t: r.a + r.b }; }
+    else if (k === 'cl') { var r2 = roll2(); aid.cl = { d: r2, r: clusterHits(r2.a + r2.b, aid.size, aid.cmod, aid.ams) }; }
+    else if (k === 'crit' || k === 'crit2') { if (k === 'crit2') aid.torso = /Torso/.test(hitLoc(2, aid.side)); var r3 = roll2(), m = (aid.case2 ? -1 : 0) + (aid.hard ? -2 : 0) + (aid.reinf ? -1 : 0); aid.cr = { d: r3, m: m, r: critCheck(r3.a + r3.b, m, aid.torso) }; }
+    else return;
+    aidsRender();
+    if (k === 'crit2') { var c = $('b24AidCrit'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); }
+  }
+  function aidsChange(ev) {
+    var t = ev.target, k = t && t.getAttribute && t.getAttribute('data-aid'); if (!k) return;
+    if (k === 'hitman') { var v = parseInt(t.value, 10); if (v >= 2 && v <= 12) { aid.hit = { d: null, t: v }; aidsRender(); } return; }
+    if (k === 'size') { aid.size = parseInt(t.value, 10) || 6; aid.cl = null; }
+    else if (k === 'ams' || k === 'torso' || k === 'case2' || k === 'hard' || k === 'reinf') { aid[k] = !!t.checked; if (k !== 'ams') aid.cr = null; else aid.cl = null; }
+    else if (k === 'cmod') { aid.cmod = parseInt(t.value, 10) || 0; aid.cl = null; }
+    else return;
+    aidsRender();
+  }
+  function aidsInput(ev) { var t = ev.target; if (t && t.getAttribute && t.getAttribute('data-aid') === 'cmod') aid.cmod = parseInt(t.value, 10) || 0; }
+
+  // ccRender: same maths; the CHARGE-only rows are now outside #calcTab
+  if (typeof window.ccRender === 'function') {
+    var _cc = window.ccRender;
+    window.ccRender = function () { var r = _cc.apply(this, arguments); try { var dfa = ($('ccMode') || {}).value === 'dfa'; document.querySelectorAll('#b24CalcInner .cc-charge').forEach(function (e) { e.style.display = dfa ? 'none' : ''; }); } catch (e) {} return r; };
+  }
+  // calcTab (old menu entry / last-tab memory) now opens BSP with COMBAT AIDS unfolded
+  var _sw = window.switchTab;
+  if (typeof _sw === 'function') {
+    window.switchTab = function (tabId) {
+      if (tabId === 'calcTab') {
+        var r = _sw.call(this, 'bspTab'); aidsOpen(true);
+        setTimeout(function () { var c = $('b24AidCalc'); if (c && c.scrollIntoView) try { c.scrollIntoView({ block: 'start' }); } catch (e) {} }, 60);
+        return r;
+      }
+      var out = _sw.apply(this, arguments);
+      if (tabId === 'impexpTab') { appOptionsInit(); memRender(); }
+      return out;
+    };
+  }
+
+  /* ---------------- (3) BSP card photos use the TO&E mini cropper ---------------- */
+  var BSP_FULL = 1000, BSP_THUMB = 240;
+  if (typeof window.hsCropWork === 'function') {
+    window.hsCropWork = function () {
+      var e = hsCrop, max = e.maxLong || 480, key = [e.rot, e.box.x, e.box.y, e.box.w, e.box.h, max].join(',');
+      if (!e.work || e.work.key !== key) { var c = hsCropOutCanvas(max), g = c.getContext('2d'); var id = g.getImageData(0, 0, c.width, c.height); e.work = { key: key, w: c.width, h: c.height, src: id.data, tap: new Uint8Array(c.width * c.height), auto: null }; e.undo = []; }
+      return e.work;
+    };
+  }
+  function bspCropOpen(cardId, file) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () { var D = hsCropDims(img.naturalWidth, img.naturalHeight, 0);
+      hsCrop = { uid: 'bsp:' + cardId, bsp: cardId, maxLong: BSP_FULL, img: img, url: url, rot: 0, aspect: 0, box: hsCropDefault(D.w, D.h, 0), stage: 'crop', black: false, tol: 48, tapMode: false, undo: [] }; hsCropRender(); };
+    img.onerror = function () { try { URL.revokeObjectURL(url); } catch (e) {} bspMsg('Could not read that image file.', 'bad'); };
+    img.src = url;
+  }
+  window.b24BspCropOpen = bspCropOpen;
+  if (typeof window.bspPhotoFileChosen === 'function' && typeof window.hsCropOpen === 'function') {
+    window.bspPhotoFileChosen = function (input) {
+      var file = input && input.files && input.files[0]; if (!file || !bspUi.photoFor) return;
+      if (typeof indexedDB === 'undefined' || !indexedDB) { bspMsg('This browser has no IndexedDB, so photos cannot be stored here.', 'bad'); return; }
+      var card = bspCard(bspUi.photoFor); if (!card) return;
+      bspCropOpen(card.id, file);
+    };
+  }
+  if (typeof window.hsCropRender === 'function') {
+    var _hcr = window.hsCropRender;
+    window.hsCropRender = function () {
+      var r = _hcr.apply(this, arguments), e = hsCrop; if (!e || !e.bsp) return r;
+      var m = $('hsCropModal'); if (!m) return r; m.setAttribute('aria-label', 'Crop card photo'); m.classList.add('b24-bspcrop');
+      var c = bspCard(e.bsp), b = m.querySelector('.hs-crop-h b'), s = m.querySelector('.hs-crop-h small');
+      if (e.stage === 'crop') { if (b) b.textContent = 'CROP CARD PHOTO \u2014 ' + (c ? c.name : e.bsp); }
+      else { var d = hsMiniFit(e.box.w, e.box.h, BSP_FULL); if (b) b.textContent = 'CARD PHOTO \u2014 ' + (c ? c.name : e.bsp); if (s) s.textContent = 'Step 2 of 2 \u00b7 saved as a ' + d.w + '\u00d7' + d.h + ' JPEG + ' + BSP_THUMB + ' px thumbnail on this device'; }
+      return r;
+    };
+  }
+  if (typeof window.hsCropSave === 'function') {
+    var _hcs = window.hsCropSave;
+    window.hsCropSave = function () {
+      var e = hsCrop; if (!e || !e.bsp) return _hcs.apply(this, arguments);
+      var cardId = e.bsp, full = hsCropFinal(), th = document.createElement('canvas'), k = Math.min(1, BSP_THUMB / Math.max(full.width, full.height));
+      th.width = Math.max(1, Math.round(full.width * k)); th.height = Math.max(1, Math.round(full.height * k));
+      var g = th.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(full, 0, 0, th.width, th.height);
+      return Promise.all([bspCanvasBlob(full, 0.85), bspCanvasBlob(th, 0.8)]).then(function (bl) { return Promise.all([bspBlobToBuf(bl[0]), bspBlobToBuf(bl[1])]); })
+        .then(function (bf) { return bspPhotoSaveRecords(cardId, { buf: bf[0], type: 'image/jpeg', w: full.width, h: full.height }, { buf: bf[1], type: 'image/jpeg' }); })
+        .then(function () { hsCropClose(); try { bspPhotoClose(); } catch (x) {} bspMsg('Photo saved on this device (' + full.width + '\u00d7' + full.height + (e.black ? ', black background' : '') + '). Back it up with EXPORT PHOTOS.', 'ok'); bspRender(); return true; })
+        .catch(function (err) { bspMsg('Photo save failed: ' + ((err && err.message) || err), 'bad'); return false; });
+    };
+  }
+
+  /* ---------------- (2) photo backup: + TO&E mini photos + Missions game photos ---------------- */
+  // keys-only listing + one record at a time (never getAll() over a blob store)
+  function idbReq(open, store, fn, dflt) { return open().then(function (db) { return new Promise(function (res, rej) { var rq; try { rq = fn(db.transaction(store, 'readonly').objectStore(store)); } catch (e) { res(dflt); return; } rq.onsuccess = function () { res(rq.result == null ? dflt : rq.result); }; rq.onerror = function () { rej(rq.error); }; }); }); }
+  function miniKeys() { return typeof hsMiniDb === 'function' ? idbReq(hsMiniDb, 'minis', function (st) { return st.getAllKeys(); }, []).catch(function () { return []; }) : Promise.resolve([]); }
+  function gameKeys() { return typeof mlPhDb === 'function' ? idbReq(mlPhDb, 'photos', function (st) { return st.getAllKeys(); }, []).catch(function () { return []; }) : Promise.resolve([]); }
+  function miniGet(id) { return idbReq(hsMiniDb, 'minis', function (st) { return st.get(id); }, null).catch(function () { return null; }); }
+  function gameGet(id) { return idbReq(mlPhDb, 'photos', function (st) { return st.get(id); }, null).catch(function () { return null; }); }
+  function miniCount() { return typeof hsMiniDb === 'function' ? idbReq(hsMiniDb, 'minis', function (st) { return st.count(); }, 0).catch(function () { return 0; }) : Promise.resolve(0); }
+  function gameCount() { return typeof mlPhDb === 'function' ? idbReq(mlPhDb, 'photos', function (st) { return st.count(); }, 0).catch(function () { return 0; }) : Promise.resolve(0); }
+  function extraCopy(rec, skip) { var x = {}; Object.keys(rec).forEach(function (k) { if (skip.indexOf(k) >= 0) return; try { var s = JSON.stringify(rec[k]); if (s !== undefined && s.length <= 2000) x[k] = JSON.parse(s); } catch (e) {} }); return x; }
+  var _exp = window.bspPhotosExportBuild;
+  window.bspPhotosExportBuild = function (onProg) {
+    return Promise.all([bspIdbKeys('photos').catch(function () { return []; }), miniKeys(), gameKeys()]).then(function (all) {
+      var keys = all[0].filter(function (k) { return typeof k === 'string'; }).sort();
+      var minis = all[1].filter(function (k) { return typeof k === 'string'; }).sort();
+      var games = all[2].filter(function (k) { return typeof k === 'string'; }).sort();
+      if (!keys.length && !minis.length && !games.length) return { empty: true, count: 0, skipped: 0 };
+      var zw = bspZipWriter(), metas = [], customs = [], i = 0, skipped = 0, bytes = 0, total = keys.length + minis.length + games.length, done = 0;
+      var step = function () {
+        if (i >= keys.length) return Promise.resolve();
+        var id = keys[i];
+        return Promise.all([bspIdbGet('photos', id), bspIdbGet('thumbs', id)]).then(function (rt) {
+          var full = rt[0], th = rt[1]; i++; done++;
+          if (!full || !full.buf) skipped++;
+          else {
+            var card = bspCard(id), fu8 = new Uint8Array(full.buf), ftype = bspSniffImage(fu8) || full.type || 'image/jpeg', base = bspPad(metas.length + 1, 4) + '_' + bspSafeName(id);
+            var m = { id: id, name: card ? card.name : '', category: card ? card.category : '', custom: !!(card && card.custom), w: bspInt(full.w, 0), h: bspInt(full.h, 0), type: ftype, bytes: fu8.length, full: 'photos/' + base + '.' + bspExtFor(ftype), thumb: null, thumbType: '', thumbBytes: 0, updated: (bspState.photoIndex[id] && bspState.photoIndex[id].updated) || '', extra: extraCopy(full, ['id', 'buf', 'type', 'w', 'h']) };
+            zw.add(m.full, fu8); bytes += fu8.length;
+            if (th && th.buf) { var tu8 = new Uint8Array(th.buf), ttype = bspSniffImage(tu8) || th.type || 'image/jpeg'; m.thumb = 'thumbs/' + base + '.' + bspExtFor(ttype); m.thumbType = ttype; m.thumbBytes = tu8.length; zw.add(m.thumb, tu8); bytes += tu8.length; }
+            if (card && card.custom) customs.push(JSON.parse(JSON.stringify(card)));
+            metas.push(m);
+          }
+          if (onProg) onProg(done, total); return bspYield();
+        }).then(step);
+      };
+      return step().then(function () {
+        var mm = [], gm = [], mi = 0, gi = 0;
+        var stepM = function () {
+          if (mi >= minis.length) return Promise.resolve();
+          var id = minis[mi++];
+          return miniGet(id).then(function (r) { done++;
+            var u8 = r && r.buf ? new Uint8Array(r.buf) : null, t = u8 && bspSniffImage(u8);
+            if (!t) skipped++;
+            else { var f = 'minis/' + bspPad(mm.length + 1, 4) + '_' + bspSafeName(id) + '.' + bspExtFor(t); zw.add(f, u8); bytes += u8.length;
+              mm.push({ id: id, file: f, type: t, w: bspInt(r.w, 0), h: bspInt(r.h, 0), bytes: u8.length, updated: typeof r.updated === 'string' ? r.updated : '', extra: extraCopy(r, ['id', 'buf', 'type', 'w', 'h', 'updated']) }); }
+            if (onProg) onProg(done, total); return bspYield(); }).then(stepM);
+        };
+        var stepG = function () {
+          if (gi >= games.length) return Promise.resolve();
+          var id = games[gi++];
+          return gameGet(id).then(function (r) { done++;
+            var u8 = r && r.buf ? new Uint8Array(r.buf) : null, t = u8 && bspSniffImage(u8);
+            if (!t || typeof r.gid !== 'string') skipped++;
+            else { var f = 'games/' + bspPad(gm.length + 1, 4) + '_' + bspSafeName(id) + '.' + bspExtFor(t); zw.add(f, u8); bytes += u8.length;
+              gm.push({ id: id, gid: r.gid, file: f, type: t, w: bspInt(r.w, 0), h: bspInt(r.h, 0), bytes: u8.length, added: typeof r.added === 'string' ? r.added : '' }); }
+            if (onProg) onProg(done, total); return bspYield(); }).then(stepG);
+        };
+        return stepM().then(stepG).then(function () {
+        if (onProg) onProg(total, total);
+        if (!metas.length && !mm.length && !gm.length) return { empty: true, count: 0, skipped: skipped };
+        var manifest = { format: BSP_PH_FORMAT, version: 1, app: 'Mercs Unplugged / Battlefield Support (BSP)', createdAt: new Date().toISOString(), count: metas.length,
+          note: 'Photo backup. photos[] = BSP card photos (full + thumb); minis[] = Hot Spots TO&E mini photos (bt_mini_photos_v1); games[] = Missions game photos (bt_ms_photos_v1). Restore with IMPORT PHOTOS (APP OPTIONS or BSP > Photos). Images are stored uncompressed; rotation/crop are baked into the saved pixels. Builds before 20261124 restore only photos[].',
+          photos: metas, customCards: customs, minis: mm, games: gm, minisCount: mm.length, gamesCount: gm.length };
+        zw.add('manifest.json', bspUtf8Enc(JSON.stringify(manifest, null, 1)));
+        return { empty: false, count: metas.length + mm.length + gm.length, bsp: metas.length, minis: mm.length, games: gm.length, skipped: skipped, bytes: bytes, blob: zw.finish(), manifest: manifest };
+        });
+      });
+    });
+  };
+  window.bspPhotosExportBuild.orig = _exp;
+  var _pexp = window.bspPhotosExport;
+  window.bspPhotosExport = function () {
+    return Promise.resolve(_pexp.apply(this, arguments)).then(function (r) {
+      if (r && !r.empty && bspPh.result && bspPh.result.kind === 'ok') {
+        bspPh.result.title = bspPh.result.title.replace(/^Exported \d+ photos?/, 'Exported ' + r.count + ' photo' + (r.count === 1 ? '' : 's'));
+        bspPh.result.lines[0] = r.bsp + ' BSP card photo(s) (full + thumbnail), ' + r.minis + ' TO&E mini photo(s), ' + r.games + ' Missions game photo(s), about ' + bspMb(r.blob.size) + '. Keep this file safe; it is the only copy outside this browser.';
+        bspPhPaint();
+      } else if (r && r.empty && bspPh.result) { bspPh.result.lines = ['There are no BSP card, TO&E mini or Missions game photos stored in this browser yet.']; bspPhPaint(); }
+      return r;
+    });
+  };
+  function cleanList(arr, kind) {
+    var out = [], seen = {};
+    (Array.isArray(arr) ? arr : []).slice(0, 5000).forEach(function (p) {
+      if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id.length || p.id.length > 160 || /[\u0000-\u001f]/.test(p.id) || p.id === '__proto__' || typeof p.file !== 'string') return;
+      if (kind === 'games' && (typeof p.gid !== 'string' || !p.gid.length || p.gid.length > 120)) return;
+      var dup = !!seen[p.id]; seen[p.id] = true;
+      out.push({ id: p.id, gid: kind === 'games' ? p.gid : undefined, file: p.file, w: Math.max(0, bspInt(p.w, 0)), h: Math.max(0, bspInt(p.h, 0)), updated: bspClean(p.updated, 40), added: bspClean(p.added, 40), dup: dup, extra: (p.extra && typeof p.extra === 'object' && !Array.isArray(p.extra)) ? p.extra : {} });
+    });
+    return out;
+  }
+  window.bspPhotosValidateManifest = function (m) {
+    if (!m || typeof m !== 'object' || m.format !== BSP_PH_FORMAT || m.version !== 1 || !Array.isArray(m.photos)) throw new Error('Not a BSP photo backup (manifest missing or wrong format).');
+    if (m.photos.length > 5000) throw new Error('Manifest lists too many photos.');
+    var seen = {}, photos = [];
+    m.photos.forEach(function (p) {
+      if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id.length || p.id.length > 120 || /[\u0000-\u001f]/.test(p.id) || p.id === '__proto__') return;
+      var dup = Object.prototype.hasOwnProperty.call(seen, p.id); seen[p.id] = true;
+      var extra = (p.extra && typeof p.extra === 'object' && !Array.isArray(p.extra)) ? p.extra : {};
+      photos.push({ id: p.id, dup: dup, name: bspClean(p.name, 80), custom: !!p.custom, w: Math.max(0, bspInt(p.w, 0)), h: Math.max(0, bspInt(p.h, 0)), full: typeof p.full === 'string' ? p.full : '', thumb: typeof p.thumb === 'string' ? p.thumb : '', updated: bspClean(p.updated, 40), extra: extra });
+    });
+    var customs = []; (Array.isArray(m.customCards) ? m.customCards : []).slice(0, 2000).forEach(function (c) { var cc = bspCleanCard(c); if (cc) customs.push(cc); });
+    var minis = cleanList(m.minis, 'minis'), games = cleanList(m.games, 'games');
+    if (!photos.length && !minis.length && !games.length) throw new Error('The backup lists no photos.');
+    return { photos: photos, customCards: customs, minis: minis, games: games, createdAt: bspClean(m.createdAt, 40), badRows: m.photos.length - photos.length };
+  };
+  function idbHas(open, store, id) { return open().then(function (db) { return new Promise(function (res) { try { var rq = db.transaction(store, 'readonly').objectStore(store).count(id); rq.onsuccess = function () { res(rq.result > 0); }; rq.onerror = function () { res(false); }; } catch (e) { res(false); } }); }); }
+  function idbPut(open, store, rec) { return open().then(function (db) { return new Promise(function (res, rej) { var tx; try { tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(rec); } catch (e) { rej(e); return; } tx.oncomplete = function () { res(); }; tx.onerror = function () { rej(tx.error || new Error('write failed')); }; tx.onabort = function () { rej(tx.error || new Error('write aborted')); }; }); }); }
+  function importExtras(zip, mf, overwrite, res, onProg, base, total) {
+    res.minis = { restored: 0, skipped: 0, failed: 0 }; res.games = { restored: 0, skipped: 0, failed: 0 };
+    var jobs = []; (mf.minis || []).forEach(function (p) { jobs.push(['minis', p]); }); (mf.games || []).forEach(function (p) { jobs.push(['games', p]); });
+    var i = 0, touchedMini = [], touchedGame = [];
+    var step = function () {
+      if (i >= jobs.length) return Promise.resolve();
+      var j = jobs[i++], kind = j[0], e = j[1], R = res[kind], open = kind === 'minis' ? hsMiniDb : mlPhDb, store = kind === 'minis' ? 'minis' : 'photos';
+      var fail = function (why) { R.failed++; res.failed++; if (res.failures.length < 30) res.failures.push({ id: (kind === 'minis' ? 'mini ' : 'game ') + e.id, why: why }); };
+      var p;
+      if (res.aborted) { fail('not attempted (storage full)'); p = Promise.resolve(); }
+      else if (e.dup) { fail('duplicate id in backup'); p = Promise.resolve(); }
+      else p = (overwrite ? Promise.resolve(false) : idbHas(open, store, e.id)).then(function (have) {
+        if (have) { R.skipped++; return; }
+        return bspZipRead(zip, e.file).then(function (u8) {
+          var t = bspSniffImage(u8); if (!t) throw new Error('not a JPEG/PNG/WebP image');
+          var rec = {}; Object.keys(e.extra || {}).forEach(function (k) { if (['id', 'buf', 'type', 'w', 'h', 'gid', '__proto__'].indexOf(k) < 0) rec[k] = e.extra[k]; });
+          rec.id = e.id; rec.buf = bspBufOf(u8); rec.type = t; rec.w = e.w; rec.h = e.h;
+          if (kind === 'minis') rec.updated = e.updated || new Date().toISOString(); else { rec.gid = e.gid; rec.added = e.added || new Date().toISOString(); }
+          return idbPut(open, store, rec).then(function () { R.restored++; (kind === 'minis' ? touchedMini : touchedGame).push(e); });
+        });
+      }).catch(function (err) { fail((err && err.message) || String(err)); if (err && err.name === 'QuotaExceededError') res.aborted = true; });
+      return p.then(function () { if (onProg) onProg(base + i, total); return bspYield(); }).then(step);
+    };
+    return step().then(function () {
+      try { touchedMini.forEach(function (e) { if (hsMini.url[e.id]) { try { URL.revokeObjectURL(hsMini.url[e.id]); } catch (x) {} delete hsMini.url[e.id]; } });
+        if (touchedMini.length) { hsMini.loaded = false; hsMini.loading = false; hsMiniLoadAll(); } } catch (x) {}
+      try { touchedGame.forEach(function (e) { mlPhDrop(e.gid, e.id); });
+        if (touchedGame.length) { mlPh.loaded = false; mlPh.loading = false; mlPhLoadAll(); } } catch (x) {}
+      return res;
+    });
+  }
+  var _run = window.bspPhotosImportRun;
+  window.bspPhotosImportRun = function (zip, mf, opts, onProg) {
+    var nb = mf.photos.length, total = nb + (mf.minis || []).length + (mf.games || []).length;
+    var prog = onProg ? function (d) { onProg(d, total); } : null;
+    return _run.call(this, zip, mf, opts, prog).then(function (res) { return importExtras(zip, mf, !!(opts && opts.mode === 'overwrite'), res, onProg, nb, total); });
+  };
+  window.bspPhotosImportFile = function (file) {
+    if (bspPh.busy) return Promise.resolve();
+    if (!bspHaveIdb()) { bspPhFail('Import rejected', 'This browser has no IndexedDB, so photos cannot be stored here.'); return Promise.resolve(); }
+    bspPh.busy = 'import'; bspPh.done = 0; bspPh.total = 0; bspPh.label = 'Checking backup file'; bspPh.result = null; bspPhPaint();
+    return bspPhotosInspect(file).then(function (ins) { return bspIdbKeys('photos').then(function (keys) {
+      var have = {}; keys.forEach(function (k) { have[k] = true; });
+      var mf = ins.mf, cust = {}; mf.customCards.forEach(function (c) { cust[c.id] = true; });
+      var exist = 0, unknown = 0, recreate = 0;
+      mf.photos.forEach(function (p) { if (have[p.id]) exist++; if (!bspCard(p.id)) { if (cust[p.id] && bspPh.recreate) recreate++; else unknown++; } });
+      var ow = bspPh.mode === 'overwrite', nm = mf.minis.length, ng = mf.games.length, all = mf.photos.length + nm + ng;
+      var msg = 'Restore ' + all + ' photo(s) from "' + file.name + '"' + (mf.createdAt ? ' (made ' + mf.createdAt.slice(0, 10) + ')' : '') + '?\n' +
+        mf.photos.length + ' BSP card \u00b7 ' + nm + ' TO&E mini \u00b7 ' + ng + ' Missions game\n\n' +
+        (ow ? 'OVERWRITE: photos already on this device with the same id (' + exist + ' BSP card photo(s)) will be REPLACED by the backup copies.' : 'MERGE: photos already on this device are kept and skipped (' + exist + ' BSP card photo(s)).') + '\n' +
+        (recreate ? recreate + ' missing custom card(s) will be re-created from the backup.\n' : '') +
+        (unknown ? unknown + ' photo(s) are for cards that are not in this catalog; they are kept and flagged.\n' : '') +
+        '\nSaves (Aces / Hot Spots / BSP decks / Missions) are not changed.';
+      if (!confirm(msg)) { bspPh.busy = null; bspPh.result = { kind: 'warn', title: 'Import cancelled', lines: ['Nothing was changed.'] }; bspPhPaint(); return null; }
+      bspPh.label = ow ? 'Restoring (overwrite)' : 'Restoring (merge)'; bspPh.total = all; bspPh.done = 0; bspPhPaint();
+      return bspPhotosImportRun(ins.zip, mf, { mode: bspPh.mode, recreate: bspPh.recreate }, function (d, t) { bspPh.done = d; bspPh.total = t; bspPhPaint(); }).then(function (r) {
+        bspPh.busy = null;
+        var bspFailed = r.failed - r.minis.failed - r.games.failed;
+        var lines = ['BSP card photos: restored ' + r.restored + ' \u00b7 skipped ' + r.skipped + (ow ? ' (duplicate ids)' : ' (already here)') + ' \u00b7 failed ' + bspFailed];
+        if (nm) lines.push('TO&E mini photos: restored ' + r.minis.restored + ' \u00b7 skipped ' + r.minis.skipped + ' \u00b7 failed ' + r.minis.failed);
+        if (ng) lines.push('Missions game photos: restored ' + r.games.restored + ' \u00b7 skipped ' + r.games.skipped + ' \u00b7 failed ' + r.games.failed);
+        if (r.customAdded) lines.push('Re-created ' + r.customAdded + ' custom card(s) from the backup.');
+        if (r.unmatched.length) lines.push(r.unmatched.length + ' restored photo(s) belong to cards that are not in this catalog. They are kept in this browser (see "Photos without a card" below).');
+        if (r.thumbFallback) lines.push(r.thumbFallback + ' photo(s) had no thumbnail in the backup; the full image is used as its thumbnail.');
+        r.failures.slice(0, 8).forEach(function (f) { lines.push('\u2717 ' + f.id + ': ' + f.why); });
+        if (r.failures.length > 8 || r.failed > r.failures.length) lines.push('\u2026 and ' + (r.failed - Math.min(8, r.failures.length)) + ' more failure(s).');
+        if (r.aborted) lines.push('Stopped early: browser storage is full. Free some space and import again (merge skips what is already restored).');
+        bspPh.result = { kind: r.failed ? 'warn' : 'ok', title: 'Import finished', lines: lines, counts: { restored: r.restored, skipped: r.skipped, failed: r.failed, minis: r.minis, games: r.games } };
+        bspRender(); try { if (typeof hsToeRender === 'function') hsToeRender(); } catch (x) {}
+        return r;
+      });
+    }); }).catch(function (err) { bspPhFail('Import rejected \u2014 nothing was changed', (err && err.message) || String(err)); });
+  };
+  var _rp = window.bspRenderPhotos;
+  window.bspRenderPhotos = function (onPage) {
+    var h = _rp.apply(this, arguments);
+    h = h.replace('<h2>PHOTO BACKUP (optional)</h2>', '<h2>PHOTO BACKUP (optional) \u2014 BSP cards, TO&amp;E minis, Missions games</h2>')
+      .replace(/<div class="bsp-note bsp-ph-note">[\s\S]*?<\/div>/, '<div class="bsp-note bsp-ph-note"><b>Photos live only in this browser</b> (IndexedDB on this device) <b>and in the backup file you export here.</b> One .zip holds your <b>BSP card photos</b>, <b>Hot Spots TO&amp;E mini photos</b> and <b>Missions game photos</b>. They are not part of Export BSP JSON or Export both. Clearing site data, switching browser/device or using a private window loses them, so export a backup after adding photos. Images are stored as-is, it works offline and nothing is uploaded. Zips from older builds still import here.</div>')
+      .replace('collected on the <b>Import / Export</b> page.', 'collected on the <b>App Options</b> page.').replace('>OPEN IMPORT / EXPORT<', '>OPEN APP OPTIONS<');
+    return h;
+  };
+  var _rs = window.bspPhRefreshStats;
+  window.bspPhRefreshStats = function () {
+    return Promise.resolve(_rs.apply(this, arguments)).then(function () {
+      return Promise.all([miniCount(), gameCount()]).then(function (a) {
+        var el = $('bspPhStats'); if (!el || bspPh.idbOk === false) return;
+        var x = el.querySelector('.b24-ph-more'); if (!x) { x = document.createElement('span'); x.className = 'b24-ph-more'; el.appendChild(x); }
+        x.textContent = ' Also ' + a[0] + ' TO\u0026E mini photo' + (a[0] === 1 ? '' : 's') + ' and ' + a[1] + ' Missions game photo' + (a[1] === 1 ? '' : 's') + ' (included in EXPORT PHOTOS).';
+      });
+    }).catch(function () {});
+  };
+
+  // the Aerospace BFS play area has its own rules: COMBAT AIDS steps aside there
+  if (typeof window.bspRenderSubnav === 'function') {
+    var _rsn = window.bspRenderSubnav;
+    window.bspRenderSubnav = function () { var r = _rsn.apply(this, arguments); var w = $('b24Aids'); if (w) w.hidden = (bspUi.sub === 'aero'); return r; };
+  }
+
+  /* ---------------- boot ---------------- */
+  function boot() { lampRender(); menuTag(); secTabs(); aidsInit(); appOptionsInit(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+</script>
+<style id="bt1124Css">
+/* ===== 20261124 layer ===== */
+/* SAVE STATUS lamp */
+.bt-save-lamp { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 10px; border: 1px solid var(--fl-line, #3a362e); background: var(--fl-panel, #1a1814); color: var(--fl-muted, #b9b1a1); font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: .78rem; letter-spacing: .08em; cursor: pointer; white-space: nowrap; border-radius: 3px; }
+.bt-save-lamp .bt-lamp-dot { width: 11px; height: 11px; border-radius: 50%; background: #4a463c; box-shadow: inset 0 0 0 1px #000; flex: 0 0 auto; }
+.bt-save-lamp[data-state="ok"] { color: var(--fl-bone, #f4efe4); border-color: #2f5a36; }
+.bt-save-lamp[data-state="ok"] .bt-lamp-dot { background: var(--fl-green, #4fbf6a); box-shadow: 0 0 6px var(--fl-green, #4fbf6a), inset 0 0 0 1px #0b2210; }
+.bt-save-lamp[data-state="bad"] { color: #fff; background: #5a1210; border-color: var(--fl-red, #d23a2f); animation: b24LampPulse 1.4s ease-in-out infinite; }
+.bt-save-lamp[data-state="bad"] .bt-lamp-dot { background: var(--fl-red, #d23a2f); box-shadow: 0 0 8px var(--fl-red, #d23a2f); }
+@keyframes b24LampPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(210, 58, 47, .0); } 50% { box-shadow: 0 0 0 3px rgba(210, 58, 47, .45); } }
+@media (prefers-reduced-motion: reduce) { .bt-save-lamp[data-state="bad"] { animation: none; } }
+@media (max-width: 640px) { .bt-save-lamp { font-size: .7rem; padding: 3px 7px; min-height: 30px; } }
+
+/* MEMORY CORE */
+.b24-mc { border: 2px solid var(--fl-line, #3a362e); background: #0f0e0b; padding: 10px 12px; margin: 8px 0; font-family: var(--fl-cond, 'Barlow Condensed', sans-serif); }
+.b24-mc-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; color: var(--fl-bone, #f4efe4); }
+.b24-mc-row b { font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: 1.05rem; letter-spacing: .04em; }
+.b24-mc-row b.warn { color: var(--fl-amber, #e0a22a); } .b24-mc-row b.bad { color: var(--fl-red, #d23a2f); } .b24-mc-row b.ok { color: var(--fl-green, #4fbf6a); }
+.b24-mc-k { color: var(--fl-muted, #b9b1a1); font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+.b24-mc-pips { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; margin-top: 10px; max-width: 620px; }
+.b24-mc-pips i { display: block; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid #6d675a; background: transparent; min-width: 6px; }
+.b24-mc-pips i.on.ok { background: var(--fl-green, #4fbf6a); border-color: var(--fl-green, #4fbf6a); }
+.b24-mc-pips i.on.warn { background: var(--fl-amber, #e0a22a); border-color: var(--fl-amber, #e0a22a); }
+.b24-mc-pips i.on.bad { background: var(--fl-red, #d23a2f); border-color: var(--fl-red, #d23a2f); }
+.b24-mc-warn { margin-top: 8px; color: var(--fl-amber, #e0a22a); }
+
+/* folding Button Sounds */
+.b24-fold-h { display: flex; width: 100%; align-items: center; gap: 12px; background: transparent; border: 0; color: var(--fl-bone, #f4efe4); padding: 2px 0; min-height: 44px; cursor: pointer; text-align: left; }
+.b24-fold-h span { font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: 1.15rem; letter-spacing: .06em; }
+.b24-fold-h small { color: var(--fl-muted, #b9b1a1); flex: 1 1 auto; font-size: .82rem; }
+.b24-fold-h i { font-style: normal; transition: transform .18s ease; color: var(--fl-amber, #e0a22a); font-size: 1.1rem; }
+.b24-fold .b24-fold-body { display: none; margin-top: 8px; }
+.b24-fold.open .b24-fold-body { display: block; }
+.b24-fold.open .b24-fold-h i { transform: rotate(90deg); }
+
+/* MENU dropdown: flat section colours (Save/Backup + Tools stay charcoal) */
+html body .dropdown-content > button.m24-aces { background: #9b1d18; color: #f4efe4; border-bottom-color: #5e100d; }
+html body .dropdown-content > button.m24-hs { background: #d8b23a; color: #15120a; border-bottom-color: #8f7420; }
+html body .dropdown-content > button.m24-gb { background: #2e8b6e; color: #f2fffa; border-bottom-color: #1b5a47; }
+html body .dropdown-content > button.m24-bsp { background: linear-gradient(135deg, #1f5aa8 0%, #1f5aa8 46%, #d8b23a 54%, #d8b23a 100%); color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 1px #000; box-shadow: inset 0 0 0 2px #c8261d; border-bottom-color: #c8261d; }
+html body .dropdown-content > button.m24-aces:hover, html body .dropdown-content > button.m24-aces:focus-visible,
+html body .dropdown-content > button.m24-hs:hover, html body .dropdown-content > button.m24-hs:focus-visible,
+html body .dropdown-content > button.m24-gb:hover, html body .dropdown-content > button.m24-gb:focus-visible { filter: brightness(1.12); box-shadow: inset 4px 0 0 var(--fl-bone, #f4efe4); }
+html body .dropdown-content > button.m24-aces:hover { background: #9b1d18; } html body .dropdown-content > button.m24-hs:hover { background: #d8b23a; } html body .dropdown-content > button.m24-gb:hover { background: #2e8b6e; }
+html body .dropdown-content > button.m24-bsp:hover, html body .dropdown-content > button.m24-bsp:focus-visible { filter: brightness(1.12); box-shadow: inset 0 0 0 3px #e0352a; }
+
+/* COMBAT AIDS fold-out (BSP window) */
+.b24-aids { margin: 8px 0 12px; border: 1px solid var(--fl-line, #3a362e); background: var(--fl-panel, #1a1814); }
+.b24-aids-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 10px; }
+.b24-aids-bar small { color: var(--fl-muted, #b9b1a1); font-size: .82rem; }
+.b24-sw { display: inline-flex; align-items: center; gap: 10px; background: transparent; border: 0; color: var(--fl-bone, #f4efe4); min-height: 44px; cursor: pointer; padding: 0; }
+.b24-sw-track { position: relative; width: 52px; height: 26px; border-radius: 13px; background: #2b2822; border: 2px solid #5c574b; transition: background .2s ease, border-color .2s ease; flex: 0 0 auto; }
+.b24-sw-knob { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--fl-muted, #b9b1a1); transition: left .2s ease, background .2s ease; }
+.b24-sw[aria-checked="true"] .b24-sw-track { background: #3d2f0c; border-color: var(--fl-amber, #e0a22a); }
+.b24-sw[aria-checked="true"] .b24-sw-knob { left: 28px; background: var(--fl-amber, #e0a22a); }
+.b24-sw-lbl { font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: 1.05rem; letter-spacing: .1em; }
+.b24-aids-body { display: none; padding: 0 10px 10px; }
+.b24-aids.open .b24-aids-body { display: block; animation: b24Unfold .25s ease-out; transform-origin: top; }
+@keyframes b24Unfold { from { opacity: 0; transform: scaleY(.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .b24-sw-track, .b24-sw-knob { transition: none; } .b24-aids.open .b24-aids-body { animation: none; } }
+.b24-aids-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.b24-aid { border: 1px solid var(--fl-line, #3a362e); background: #12110d; padding: 10px; min-width: 0; }
+.b24-aid-wide { margin-top: 10px; }
+.b24-aid h3 { font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: 1rem; letter-spacing: .08em; color: var(--fl-bone, #f4efe4); margin: 0 0 8px; }
+.b24-aid h3 small { color: var(--fl-amber, #e0a22a); font-family: var(--fl-cond, sans-serif); font-size: .8rem; letter-spacing: .04em; margin-left: 6px; }
+.b24-seg { display: flex; gap: 0; margin-bottom: 8px; }
+.b24-seg button { flex: 1 1 0; min-height: 40px; background: #24211b; color: var(--fl-muted, #b9b1a1); border: 1px solid #4a463c; font-family: var(--fl-cond, sans-serif); font-weight: 700; letter-spacing: .06em; cursor: pointer; }
+.b24-seg button.on { background: var(--fl-bone, #f4efe4); color: #15120a; }
+.b24-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 8px; }
+.b24-act label { display: flex; flex-direction: column; gap: 2px; font-size: .82rem; color: var(--fl-muted, #b9b1a1); }
+.b24-act select, .b24-act input[type="number"] { min-height: 40px; min-width: 70px; }
+.b24-act label.b24-chk { flex-direction: row; align-items: center; gap: 6px; min-height: 40px; color: var(--fl-bone, #f4efe4); }
+.b24-act label.b24-chk input { width: 20px; height: 20px; }
+.b24-out { min-height: 46px; padding: 8px 10px; background: #0b0a08; border-left: 4px solid var(--fl-amber, #e0a22a); color: var(--fl-bone, #f4efe4); margin-bottom: 8px; line-height: 1.5; }
+.b24-out .b24-big { font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: 1.25rem; letter-spacing: .04em; }
+.b24-out .b24-big.bad { color: var(--fl-red, #d23a2f); } .b24-out .b24-big.ok { color: var(--fl-green, #4fbf6a); }
+.b24-dice { display: inline-flex; gap: 4px; vertical-align: middle; }
+.b24-dice i { font-style: normal; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 4px; background: var(--fl-bone, #f4efe4); color: #15120a; font-weight: 800; }
+.b24-crit { margin-top: 6px; color: var(--fl-amber, #e0a22a); }
+.b24-tbl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.b24-tbl th, .b24-tbl td { border: 1px solid #39352d; padding: 3px 5px; text-align: center; color: #d9d2c3; }
+.b24-tbl th { background: #24211b; color: var(--fl-bone, #f4efe4); font-weight: 700; }
+.b24-tbl .sel { background: rgba(244, 239, 228, .07); color: var(--fl-bone, #f4efe4); }
+.b24-tbl tr.hit td { background: #4a3a10; color: #fff; font-weight: 700; }
+.b24-tbl tr.hit td.sel { background: var(--fl-amber, #e0a22a); color: #15120a; }
+.b24-crit-tbl td:last-child { text-align: left; }
+.b24-fn { font-size: .78rem; color: var(--fl-muted, #b9b1a1); margin-top: 6px; line-height: 1.4; }
+#b24CalcInner .cc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; } #b24CalcInner label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; } #b24CalcInner input, #b24CalcInner select { min-height: 40px; font-size: 1rem; }
+#b24CalcInner label.cc-chk { flex-direction: row; align-items: center; } #b24CalcInner label.cc-chk input { min-height: 0; width: 22px; height: 22px; }
+#b24CalcInner .cc-tn { font-size: 1.4rem; margin: 12px 0 6px; color: #e5c65f; } #b24CalcInner .cc-tn b { font-size: 2rem; } #b24CalcInner .cc-f, #b24CalcInner .cc-d { margin: 6px 0; line-height: 1.45; }
+html body .dropdown-content > button .m24-sub { display: block; font-family: var(--fl-cond, 'Barlow Condensed', sans-serif); font-size: .74rem; letter-spacing: .05em; text-transform: none; color: var(--fl-muted, #b9b1a1); margin-top: 1px; }
 </style>
 <script>/* HDPWA only: service worker (relative path, works under any subfolder) */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
