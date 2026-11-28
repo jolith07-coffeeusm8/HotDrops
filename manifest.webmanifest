@@ -28,5 +28,67 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Hot Spots Checklist",
+      "short_name": "Checklist",
+      "url": "./index.html?go=checklist",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Aces Roster",
+      "short_name": "Aces",
+      "url": "./index.html?go=aces",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Battlefield Support",
+      "short_name": "BSP",
+      "url": "./index.html?go=bsp",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Campaign Map",
+      "short_name": "Map",
+      "url": "./index.html?go=map",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Artillery (BSP strike cards)",
+      "short_name": "Artillery",
+      "url": "./index.html?go=artillery",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

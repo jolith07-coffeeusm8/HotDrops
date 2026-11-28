@@ -1,4 +1,4 @@
-HDPWA - Hot Drops as an installable web app (PWA)   build 20261124-4681f44c
+HDPWA - Hot Drops as an installable web app (PWA)   build 20261127-a107d65a
 ====================================================================
 This is an EXTRA package. Your normal ASHD_HotDrops HTML file keeps working exactly as before.
 
@@ -11,8 +11,11 @@ HOSTING
 INSTALL
 - Android (Chrome / Samsung Internet): open the URL, then menu > "Install app" or "Add to Home screen".
 - PC (Chrome / Edge): open the URL, click the install icon in the address bar (or menu > Apps > Install).
-- After the first load it works offline. When a new build is uploaded, the app updates itself the next
-  time it is opened online (it reloads once when the new version takes over).
+- After the first load it works offline. When a new build is uploaded, the app checks for it when you
+  come back to it and every 30 minutes; a "new build is ready" bar shows RELOAD (or LATER: the next
+  start uses the new build).
+- QUICK JUMP: long-press the installed app icon for shortcuts to the Hot Spots Checklist, Aces Roster,
+  Battlefield Support, Campaign Map and Artillery (BSP strike cards). Some launchers show only 4.
 
 SAVES ARE SEPARATE
 - Browser saves belong to each web address (origin). The installed app does NOT see the saves in your
