@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261127-a107d65a">
+  <meta name="hdpwa-version" content="20261129-330b2ca6">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -2415,7 +2415,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
     </div>
 
     <div class="card">
-      <h2>UNITS <button class="btn btn-sm" onclick="hsAddUnit()">+ UNIT</button><button type="button" class="btn-grey btn-sm b27-mul-btn" onclick="b27MulHs()" title="Save the Active units as a MegaMek force file (.mul)">MEGAMEK .MUL</button></h2>
+      <h2>UNITS <button class="btn btn-sm" onclick="hsAddUnit()">+ UNIT</button><button type="button" class="btn-grey btn-sm b27-mul-btn" onclick="b27MulHs()" title="Save the Active units as a MegaMek force file (.mul)">MEGAMEK .MUL</button><button type="button" class="btn-grey btn-sm b29-imp-btn" onclick="b29Import('hs')" title="Read a MekBay force (.mul, CSV / Excel, or roster link) into this TO&amp;E or a new force">IMPORT MEKBAY</button></h2>
       <div class="table-responsive">
         <table id="hsUnitsTable">
           <thead><tr>
@@ -23461,8 +23461,9 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261127', date: '2026-11-27' };
+var BT_BUILD = { id: '20261129', date: '2026-11-29' };
 var BT_WHATSNEW = [
+  'IMPORT MEKBAY next to MEGAMEK .MUL (Hot Spots TO\u0026E and the Aces SitRep): choose a MekBay Share Force .mul, a force CSV / Excel export, or paste a roster link. See the units, pilots, skills, BV / PV and damage first, then ADD TO CURRENT FORCE or NEW FORCE. Read on this device only; nothing is sent to MekBay.',
   'QUICK CALC in Battlefield Support \u25b8 COMBAT AIDS: one small card with three tabs. BSP (Scale, BSP on / off, BV fielded \u2192 base + leftover BSP, Reach pp.18, 30), RANGE (pick a weapon, tap the hexes \u2192 bracket, modifier and minimum-range penalty, Core p.67) and DAMAGE (punch, kick, club or fall with actuator hits and water, Core pp.79\u201382, 115).',
   'SALVAGE CLAIM, RANSOM and NEGOTIATED PAYOUT now use the touch panel too (pick 1\u20134, keypad for the BV or SP, a note box). Same rules and texts as before. MEGAMEK .MUL next to + UNIT and on the Aces SitRep saves the force for MegaMek (Load Force).',
   'HALL OF FAME: RETIRE CO next to DEL CO hangs an Aces company on the Wall of Fame or Shame (nothing is deleted, UNRETIRE brings it back), and a PICK-UP RECORD builds itself from your Missions results. The Force Battle Log is grouped by game type, hides zero salvage and shows plain dates.',
@@ -26241,7 +26242,7 @@ hsToeUnitTok = function (f, u, opts) {
   return '<div class="' + cls + '" data-uid="' + hsToeE(u.id) + '"' + (shelf ? '' : ' data-toe-drag="unit" data-no-swipe') + ' role="button" tabindex="0" aria-label="' + hsToeE(u.name) + ' - ' + st + '. Tap to open the unit record' + (shelf ? '' : ', drag to move or reorder') + '">' +
     '<div class="bar"></div>' + (shelf ? '<span class="toe-grip off" aria-hidden="true">\u283f</span>' : '<span class="toe-grip" data-toe-grip title="Drag to another lane, or onto a unit to reorder">\u283f</span>') +
     (hsMiniUrl(u.id) ? hsMiniThumb(u.id) : '') +
-    '<div class="main"><div class="t1"><b>' + hsToeE(u.name || 'Unit') + '</b><span>' + hsToeE(meta) + '</span></div><div class="t2">' + chips + '</div></div>' +
+    '<div class="main"><div class="t1"><b>' + hsToeE(u.name || 'Unit') + '</b><span>' + hsToeE(meta) + '</span></div><div class="t2">' + chips + (u.importNote ? '<span class="toe-chip dim b29-unote b29-inote">' + hsToeE(u.importNote) + '<button type="button" aria-label="Clear import note" title="Clear this note" onclick="event.stopPropagation(); b29ClearNote(\'hs\', \'' + hsToeE(u.id) + '\')">\u2715</button></span>' : '') + '</div></div>' +   // 20261129 import note
     '<div class="bv"><small>' + hsVL(f) + '</small><b>' + hsToeN(hsToeVal(f, u)) + '</b></div>' +
     (shelf ? '<div class="ord"></div>' : '<div class="ord"><button type="button" data-toe-mv="-1" aria-label="Move up in this lane" title="Move up">\u25b2</button><button type="button" data-toe-mv="1" aria-label="Move down in this lane" title="Move down">\u25bc</button></div>') +
     '<button type="button" class="toe-xrm" data-toe-rm aria-label="Remove unit" title="Remove unit (asks first)">X</button></div>';
@@ -26252,6 +26253,8 @@ hsToeBoardHtml = function (f) {
   var h = '<div class="toe-board toe-merged">';
   h += '<div class="toe-sec"><b>FORMATION</b><span>Status lanes \u00b7 drag a unit to another lane, or onto a unit to reorder \u00b7 tap a unit for its record</span>' +
     '<button type="button" class="btn btn-sm toe-add" data-toe-addunit>+ UNIT</button>' +
+    '<button type="button" class="btn-grey btn-sm b27-mul-btn toe-mul" onclick="b27MulHs()" title="Save the Active units as a MegaMek force file (.mul)">MEGAMEK .MUL</button>' +
+    '<button type="button" class="btn-grey btn-sm b29-imp-btn toe-imp" onclick="b29Import(\'hs\')" title="Read a MekBay force (.mul, CSV / Excel, or roster link) into this TO&amp;E or a new force">IMPORT MEKBAY</button>' +   // 20261129
     '<span class="toe-legend"><i class="g"></i>Ready <i class="a"></i>Damaged <i class="r"></i>Critical / destroyed <i class="m"></i>Mothballed</span></div>';
   if (others.length) h += '<div class="toe-others"><small>OTHER PILOTS</small>' + others.map(function (p) { return hsToePilotChip(f, p, { drag: true }); }).join('') + '<span class="note">drag onto a unit to assign</span></div>';
   h += '<div class="toe-lanes">';
@@ -27011,6 +27014,7 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
           '<button class="btn-grey btn-sm" style="padding:4px 6px;" title="Roll New Name" onclick="randomizeCallsign(\'' + safeLid + '\', ' + idx + ')">\ud83c\udfb2</button>' +
         '</div>' +
         '<input list="mul-search-results" class="table-input ar-chassis" aria-label="Chassis" placeholder="Chassis" value="' + E(item.mech) + '" title="Type 2+ chars; pick MUL variant to autofill PV" oninput="handleMechInput(this, \'' + safeLid + '\', ' + idx + ')" onchange="handleMechInput(this, \'' + safeLid + '\', ' + idx + '); updateUnit(\'' + safeLid + '\', ' + idx + ', \'mech\', this.value)">' +
+        (item.importNote ? '<div class="b29-unote ar-unote"><span>' + E(item.importNote) + '</span><button type="button" aria-label="Clear import note" title="Clear this note" onclick="b29ClearNote(\'aces\', \'' + safeLid + '\', ' + idx + ')">\u2715</button></div>' : '') +   // 20261129 import note
         '<label class="ar-f ar-pv"><span>PV</span><input id="pv_' + sid + '_' + idx + '" class="table-input table-input-num" type="number" value="' + E(item.pv) + '" onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'pv\', this.value)"></label>' +
         '<span class="ar-f ar-sk"><span>SKILL</span><b>' + E(item.skill) + '</b><span>EDGE</span><span class="badge-edge">' + E(item.edgeCurrent) + '/' + E(item.edgeMax) + '</span></span>' +
       '</div>' +
@@ -27345,7 +27349,7 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
       h += '</tbody></table></div></div>';
     });
     h += '<div class="ie-sp-row ar-sr-btns"><button type="button" class="btn" onclick="acesSitrepCopy()">COPY SITREP</button>' +
-      '<button type="button" class="btn-grey" onclick="acesSitrepExport()">EXPORT .TXT</button><button type="button" class="btn-grey b27-mul-btn" onclick="b27MulAces()" title="Save this company as a MegaMek force file (.mul)">MEGAMEK .MUL</button></div>' +
+      '<button type="button" class="btn-grey" onclick="acesSitrepExport()">EXPORT .TXT</button><button type="button" class="btn-grey b27-mul-btn" onclick="b27MulAces()" title="Save this company as a MegaMek force file (.mul)">MEGAMEK .MUL</button><button type="button" class="btn-grey b29-imp-btn" onclick="b29Import(\'aces\')" title="Read a MekBay force (.mul, CSV / Excel, or roster link) into this company or a new one">IMPORT MEKBAY</button></div>' +
       '<details class="ar-sr-txt"><summary>SHOW TEXT</summary><pre id="acesSitrepPre"></pre></details>' +
       '<p class="ar-sr-note">MVP = most kill marks; a tie goes to more post-sortie MVP awards, then it is shared. Kill marks are a tracker tally, not a book rule. Aces has no per-unit damage track, so repairs show as logged sortie expenses.</p>';
     card.innerHTML = h;
@@ -29147,6 +29151,329 @@ html body .b26-ac .b26-ac-chk { text-transform: none; letter-spacing: 0; font-we
 .b26-alt { flex: 1.2 1 0; min-height: 52px; font-family: var(--fl-disp); font-size: .78rem; letter-spacing: .06em; background: transparent; color: var(--fl-bone); border: 1px dashed var(--fl-steel2, #5e6166); border-radius: 0; cursor: pointer; }
 @media (max-width: 420px) { .b27-tick { flex-basis: 100%; } }
 #hsBspEnabled { padding-left: 4px; padding-right: 0; letter-spacing: 0; }   /* 20261127: "No (Mech Cmdr)" fits at 1280 px */
+</style>
+<script id="bt1129Batch">
+/* ===== BATCH 20261129 (additive) =====
+   IMPORT MEKBAY: read a MekBay force (Share Force .mul, Force CSV / Excel, or a roster link) into the Hot Spots TO&E or an Aces
+   company. Everything is parsed on this device; nothing is sent to MekBay. Formats follow MekBay's own exporters
+   (github.com/MegaMek/mekbay src/app/utils: mul-file.util.ts, excel-export.util.ts, force-url.util.ts @2db5f14).
+   New optional fields only: unit.importNote (Hot Spots + Aces). Saves load unchanged. */
+(function () {
+  'use strict';
+  var E = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var $ = function (id) { return document.getElementById(id); };
+  function toast(html, ms) { var t = $('b26Toast'); if (!t) { t = document.createElement('div'); t.id = 'b26Toast'; t.className = 'b26-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.innerHTML = html; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('on'); }, ms || 7000); }
+  function int(v, d) { var m = /-?\d+/.exec(String(v == null ? '' : v)); return m ? parseInt(m[0], 10) : d; }
+  function truthy(v) { return /^(true|1|yes|y)$/i.test(String(v == null ? '' : v).trim()); }
+  function cpt(s) { var t = String(s == null ? '' : s).toLowerCase(); try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {} return t.replace(/[^a-z0-9]+/g, ''); }
+
+  /* ---------- Master Unit List matching (embedded list only) ---------- */
+  var IX = null;
+  function index() {
+    if (IX) return IX;
+    try { if (typeof mulDbEnsureSync === 'function') mulDbEnsureSync(); } catch (e) {}
+    var db = (typeof mulDb !== 'undefined' && mulDb) ? mulDb : null; if (!db || !db.units || !db.units.length) return null;
+    var full = {}, model = {};
+    db.units.forEach(function (u) { var k = cpt(u.name); if (k && !full[k]) full[k] = u; var mk = cpt(u.m); if (mk) (model[mk] = model[mk] || []).push(u); });
+    IX = { full: full, model: model }; return IX;
+  }
+  /** chassis + model (MekBay / MegaMek names) -> embedded MUL entry or null. */
+  function matchCM(chassis, mdl) {
+    var ix = index(); if (!ix) return null;
+    var name = (String(chassis || '') + ' ' + String(mdl || '')).trim();
+    try { var h = mulDb.byNameLower[name.toLowerCase()]; if (h) return h; } catch (e) {}
+    var k = cpt(name); if (ix.full[k]) return ix.full[k];
+    var c = cpt(chassis), list = ix.model[cpt(mdl)] || [];
+    if (c) { var hit = list.filter(function (u) { var n = cpt(u.n); return n === c || n.indexOf(c) === 0 || (c.length > 3 && n.indexOf(c) >= 0); }); if (hit.length) return hit[0]; }
+    return null;
+  }
+  /** Legacy MekBay catalog name (e.g. BMAtlas_AS7D) or a plain "Atlas AS7-D". */
+  function matchName(tok) {
+    var ix = index(); if (!ix) return null; tok = String(tok || '').trim(); if (!tok) return null;
+    try { var h = mulDb.byNameLower[tok.toLowerCase()]; if (h) return h; } catch (e) {}
+    var k = cpt(tok); if (ix.full[k]) return ix.full[k];
+    var m = /^([A-Z]{2,3})(?=[A-Z0-9])/.exec(tok);
+    if (m) for (var n = 2; n <= 3; n++) { var k2 = cpt(tok.slice(n)); if (k2 && ix.full[k2]) return ix.full[k2]; }
+    return null;
+  }
+  function isUuid(t) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t) || /^custom[:%]/i.test(t); }
+
+  /* ---------- parsers ---------- */
+  /** MegaMek / MekBay .mul (MULParser layout: <unit> or <record><survivors|salvage>, <entity chassis model>, <pilot> or <crew><crewMember>). */
+  function parseMul(text) {
+    var doc = new DOMParser().parseFromString(String(text).replace(/^\uFEFF/, ''), 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('This .mul file is not valid XML.');
+    var root = doc.documentElement; if (!root || (root.tagName !== 'unit' && root.tagName !== 'record')) throw new Error('Not a .mul force file (no <unit> root).');
+    var kids = function (el, tag) { return Array.prototype.filter.call(el.children || [], function (c) { return c.tagName === tag; }); };
+    var ents = root.tagName === 'record' ? ['survivors', 'salvage'].reduce(function (a, s) { kids(root, s).forEach(function (x) { a = a.concat(kids(x, 'entity')); }); return a; }, []) : kids(root, 'entity');
+    var ver = root.getAttribute('version') || '';
+    var units = ents.filter(function (e) { return e.getAttribute('chassis') !== 'Pilot'; }).map(function (e) {
+      var u = { chassis: e.getAttribute('chassis') || '', model: e.getAttribute('model') || '', commander: truthy(e.getAttribute('commander')) };
+      var p = kids(e, 'pilot')[0], crew = kids(e, 'crew')[0]; if (!p && crew) p = kids(crew, 'crewMember')[0];
+      if (p) { u.pilot = (p.getAttribute('name') || '').trim(); u.gunnery = int(p.getAttribute('gunnery'), 4); u.piloting = int(p.getAttribute('piloting'), 5); u.wounds = int(p.getAttribute('hits'), 0); }
+      var arm = 0, intl = 0, dead = [], crit = 0;
+      kids(e, 'location').forEach(function (l) {
+        var txt = ''; Array.prototype.forEach.call(l.childNodes, function (n) { if (n.nodeType === 3) txt += n.nodeValue; });
+        var nm = txt.replace(/\s+/g, ' ').trim() || ('loc ' + l.getAttribute('index'));
+        if (truthy(l.getAttribute('isDestroyed'))) dead.push(nm);
+        kids(l, 'armor').forEach(function (a) { if ((a.getAttribute('type') || '') === 'Internal') intl++; else arm++; });
+        kids(l, 'slot').forEach(function (s) { if (truthy(s.getAttribute('isHit')) || truthy(s.getAttribute('isDestroyed'))) crit++; });
+      });
+      u.dmg = { armorLocs: arm, structLocs: intl, deadLocs: dead, crits: crit };
+      return u; });
+    return { src: 'mul', srcLabel: ver.indexOf('mekbay') === 0 ? 'MekBay .mul' : 'MegaMek .mul', gs: 'cbt', units: units };
+  }
+  /** RFC 4180 CSV (SheetJS writes this for MekBay's Force CSV). */
+  function csvRows(text) {
+    var rows = [], row = [], f = '', q = false, s = String(text).replace(/^\uFEFF/, '');
+    for (var i = 0; i < s.length; i++) { var c = s[i];
+      if (q) { if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; continue; }
+      if (c === '"' && f === '') q = true; else if (c === ',') { row.push(f); f = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && s[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += c; }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return String(x).trim() !== ''; }); });
+  }
+  /** Rows (first = headers) from MekBay Force CSV / Excel: group, chassis, model, pilot, gunnery, piloting, wounds, BV, ... (CBT)
+      or group, chassis, model, pilot, skill, adjustedPV, armorDamage, structureDamage, destroyed, ... PV (Alpha Strike). */
+  function parseRows(rows, label) {
+    if (!rows.length) throw new Error('The sheet is empty.');
+    var H = rows[0].map(function (h) { return String(h).trim().toLowerCase(); }), col = function (n) { return H.indexOf(n.toLowerCase()); };
+    if (col('chassis') < 0) throw new Error('No "chassis" column: this does not look like a MekBay force export.');
+    var as = col('skill') >= 0 && (col('adjustedpv') >= 0 || col('pv') >= 0) && col('gunnery') < 0;
+    var g = function (r, n) { var i = col(n); return i < 0 ? '' : String(r[i] == null ? '' : r[i]).trim(); };
+    var units = rows.slice(1).map(function (r) {
+      var u = { chassis: g(r, 'chassis'), model: g(r, 'model'), group: g(r, 'group').replace(/\s+\(Invalid Formation\)$/, ''), pilot: g(r, 'pilot') };
+      if (as) { u.skill = int(g(r, 'skill'), 4); u.pvFile = int(g(r, 'PV'), 0); }
+      else { u.gunnery = int(g(r, 'gunnery'), 4); u.piloting = int(g(r, 'piloting'), 5); u.wounds = int(g(r, 'wounds'), 0); u.bvFile = int(g(r, 'BV'), 0); u.tonsFile = int(g(r, 'tonnage'), 0); }
+      u.dmg = { armorPts: int(g(r, 'armorDamage'), 0), structPts: int(g(r, as ? 'structureDamage' : 'internalDamage'), 0), destroyed: truthy(g(r, 'destroyed')) };
+      return u; }).filter(function (u) { return u.chassis; });
+    return { src: 'csv', srcLabel: label + (as ? ' (Alpha Strike)' : ''), gs: as ? 'as' : 'cbt', units: units };
+  }
+  /** MekBay roster link: ?gs=cbt|as&units=group;formation~token:g:p,token|...&name=... (force-url.util.ts). Parsed here; never opened. */
+  function parseLink(text) {
+    var s = String(text).trim(), qi = s.indexOf('?'), qs = qi >= 0 ? s.slice(qi + 1) : s; qs = qs.split('#')[0];
+    var P = new URLSearchParams(qs), unitsP = P.get('units');
+    if (!unitsP) { if (P.get('instance')) throw new Error('This is a saved / live MekBay force link (instance=). It only works on MekBay\u2019s server, so Hot Drops cannot read it. In MekBay use Share Force \u25b8 .mul, or export CSV, and import that file.'); throw new Error('No units= in this link.'); }
+    var gs = P.get('gs') === 'as' ? 'as' : 'cbt', units = [];
+    var groups = (unitsP.indexOf('|') >= 0 || unitsP.indexOf('~') >= 0) ? unitsP.split('|') : [unitsP];
+    groups.forEach(function (gp) { if (!gp.trim()) return; var grp = '', us = gp;
+      if (gp.indexOf('~') >= 0) { var cut = gp.indexOf('~'); grp = gp.slice(0, cut).split(';')[0]; us = gp.slice(cut + 1); }
+      us.split(',').forEach(function (t) { if (!t.trim()) return; var parts = t.split(':'), id = parts[0]; try { id = decodeURIComponent(id); } catch (e) {}
+        var u = { token: id, group: grp, pilot: '' };
+        if (gs === 'as') u.skill = parts.length > 1 && !isNaN(parseInt(parts[1], 10)) ? parseInt(parts[1], 10) : 4;
+        else { u.gunnery = parts.length > 2 && !isNaN(parseInt(parts[1], 10)) ? parseInt(parts[1], 10) : 4; u.piloting = parts.length > 2 && !isNaN(parseInt(parts[2], 10)) ? parseInt(parts[2], 10) : 5; }
+        units.push(u); }); });
+    return { src: 'link', srcLabel: 'MekBay roster link', gs: gs, name: P.get('name') || '', units: units };
+  }
+  /* .xlsx (MekBay Excel export): read the first sheet with the browser's own unzip (DecompressionStream). */
+  function xlsxRows(buf) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf), eocd = -1;
+    for (var i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) return Promise.reject(new Error('Not an .xlsx file.'));
+    var n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true), files = {}, td = new TextDecoder();
+    for (var k = 0; k < n; k++) { var meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      files[td.decode(u8.subarray(p + 46, p + 46 + nl))] = { meth: meth, csz: csz, off: off }; p += 46 + nl + xl + cl; }
+    var read = function (name) { var f = files[name]; if (!f) return Promise.resolve(null);
+      var lo = f.off, start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = u8.subarray(start, start + f.csz);
+      if (f.meth === 0) return Promise.resolve(td.decode(data));
+      if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('This browser cannot open .xlsx here. In MekBay export CSV instead.'));
+      return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+    var sheet = Object.keys(files).filter(function (f) { return /^xl\/worksheets\/sheet\d+\.xml$/.test(f); }).sort()[0];
+    if (!sheet) return Promise.reject(new Error('No worksheet in this .xlsx file.'));
+    return Promise.all([read('xl/sharedStrings.xml'), read(sheet)]).then(function (r) {
+      var dp = new DOMParser(), ss = [];
+      if (r[0]) Array.prototype.forEach.call(dp.parseFromString(r[0], 'application/xml').getElementsByTagName('si'), function (si) { ss.push(Array.prototype.map.call(si.getElementsByTagName('t'), function (t) { return t.textContent; }).join('')); });
+      var rows = [], colN = function (ref) { var m = /^([A-Z]+)/.exec(ref || 'A'), c = 0; for (var j = 0; j < m[1].length; j++) c = c * 26 + m[1].charCodeAt(j) - 64; return c - 1; };
+      Array.prototype.forEach.call(dp.parseFromString(r[1], 'application/xml').getElementsByTagName('row'), function (row) { var out = [];
+        Array.prototype.forEach.call(row.getElementsByTagName('c'), function (c) { var t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], val = v ? v.textContent : '';
+          if (t === 's') val = ss[parseInt(val, 10)] || ''; else if (t === 'inlineStr') val = Array.prototype.map.call(c.getElementsByTagName('t'), function (x) { return x.textContent; }).join(''); else if (t === 'b') val = val === '1' ? 'TRUE' : 'FALSE';
+          out[colN(c.getAttribute('r'))] = val; });
+        for (var j = 0; j < out.length; j++) if (out[j] == null) out[j] = ''; rows.push(out); });
+      return rows; });
+  }
+
+  /** Any text: .mul XML, CSV, or a link. fileName only helps pick the name. Returns a resolved import (see resolve). */
+  function read(text, fileName) {
+    var s = String(text == null ? '' : text).trim(), fn = String(fileName || ''), r;
+    if (!s) throw new Error('Nothing to read: choose a file or paste a link.');
+    if (/^(<\?xml|<unit|<record)/i.test(s) || /\.mul$/i.test(fn)) r = parseMul(s);
+    else if (/units=|instance=|mekbay/i.test(s.split('\n')[0]) && s.indexOf('\n') < 0) r = parseLink(s);
+    else r = parseRows(csvRows(s), 'MekBay CSV');
+    if (!r.name) r.name = fn.replace(/\.[a-z0-9]+$/i, '').replace(/^mekbay-(cbt|as)-/i, '').replace(/-\d{4}-\d\d-\d\d$/, '').replace(/[-_]+/g, ' ').trim();
+    return resolve(r);
+  }
+  function readXlsx(buf, fileName) { return xlsxRows(buf).then(function (rows) { var r = parseRows(rows, 'MekBay Excel'); r.src = 'xlsx'; r.name = String(fileName || '').replace(/\.xlsx$/i, '').replace(/^mekbay-(cbt|as)-/i, '').replace(/-\d{4}-\d\d-\d\d$/, '').replace(/[-_]+/g, ' ').trim(); return resolve(r); }); }
+
+  /** Match every unit against the embedded Master Unit List; build the damage text. */
+  function resolve(r) {
+    r.units.forEach(function (u) {
+      var hit = u.token != null ? (isUuid(u.token) ? null : matchName(u.token)) : matchCM(u.chassis, u.model);
+      u.uuid = u.token != null && isUuid(u.token);
+      u.hit = hit || null;
+      u.name = hit ? hit.name : (u.token != null ? (u.uuid ? '' : u.token) : (u.chassis + ' ' + u.model).trim());
+      var d = u.dmg || {}, bits = [], rs = 'operational';
+      if (d.destroyed) { bits.push('destroyed in MekBay'); rs = 'destroyed'; }
+      if (d.armorPts) bits.push(d.armorPts + ' armor dmg'); if (d.structPts) bits.push(d.structPts + ' structure dmg');
+      if (d.armorLocs) bits.push('armor hit in ' + d.armorLocs + ' loc'); if (d.structLocs) bits.push('structure hit in ' + d.structLocs + ' loc');
+      if (d.deadLocs && d.deadLocs.length) bits.push(d.deadLocs.join(', ') + ' destroyed'); if (d.crits) bits.push(d.crits + ' crit' + (d.crits === 1 ? '' : 's'));
+      if (rs === 'operational') { if (d.structPts || d.structLocs || (d.deadLocs && d.deadLocs.length) || d.crits) rs = 'struct'; else if (d.armorPts || d.armorLocs) rs = 'armor'; }
+      if (u.wounds) bits.push('pilot ' + u.wounds + ' hit' + (u.wounds === 1 ? '' : 's'));
+      u.repairState = rs; u.note = bits.length ? 'MekBay: ' + bits.join(', ') : '';
+    });
+    r.ok = r.units.filter(function (u) { return u.name; }); r.skipped = r.units.filter(function (u) { return !u.name; }); r.unmatched = r.ok.filter(function (u) { return !u.hit; });
+    return r;
+  }
+
+  /* ---------- apply ---------- */
+  function hsAsSz(hit, type) { if (hit && hit.size > 0) return hit.size; try { return hit && hit.tons > 0 ? hsAsSizeFromTons(hit.tons, type) : 2; } catch (e) { return 2; } }
+  /** target 'hs' | 'aces'; mode 'add' | 'new'; o: { name, skill (AS Skill when the file has only Gunnery / Piloting), pilots (Hot Spots: add named pilots) }. */
+  function apply(r, target, mode, o) {
+    o = o || {}; var list = r.ok, out = { units: 0, pilots: 0, noPilot: [], target: target, mode: mode };
+    var skillOf = function (u) { return r.gs === 'as' ? (u.skill != null ? u.skill : 4) : (o.skill != null ? +o.skill : 4); };
+    if (target === 'hs') {
+      var f;
+      if (mode === 'new') { f = hsDefaultForce(String(o.name || r.name || 'MekBay force').trim() || 'MekBay force'); if (r.gs === 'as') f.rulesSystem = 'as'; hsState.forces.push(f); hsState.activeForceId = f.id; }
+      else f = hsForce();
+      if (!f) return null; f.units = f.units || []; f.pilots = f.pilots || [];
+      var as = hsIsAS(f), wantP = o.pilots !== false;
+      list.forEach(function (u) {
+        var nu = as ? hsDefaultUnitAS(u.name) : hsDefaultUnit(u.name), h = u.hit;
+        if (h) { nu.tech = h.tech || nu.tech; nu.type = h.type || nu.type; }
+        if (as) { nu.pv = h && h.pv > 0 ? h.pv : (u.pvFile || 0); nu.size = hsAsSz(h, nu.type); }
+        else { nu.bv = h && h.bv > 0 ? h.bv : (u.bvFile || 0); nu.tons = h && h.tons > 0 ? h.tons : (u.tonsFile || 0); }
+        if (u.repairState !== 'operational') nu.repairState = u.repairState;
+        if (u.note) nu.importNote = u.note;
+        if (wantP && u.pilot && !/^mechwarrior$/i.test(u.pilot)) {
+          var named = f.pilots.filter(function (p) { return p.isNamed !== false; }).length;
+          if (named >= 4) out.noPilot.push(u.pilot);
+          else { var p = hsDefaultPilot(u.pilot, named < HS_INITIAL_NAMED_COUNT ? HS_INITIAL_NAMED_BANK : 0);
+            if (as) { var s = Math.max(0, Math.min(4, skillOf(u))); p.asSkill = s; p.asSpSpent = HS_AS_SP[s] || 0; }
+            else { var g = Math.max(0, Math.min(4, u.gunnery != null ? u.gunnery : 4)), pl = Math.max(1, Math.min(5, u.piloting != null ? u.piloting : 5)); p.gunnery = g; p.piloting = pl; p.gunSpSpent = HS_GUN_SP[g] || 0; p.pilSpSpent = HS_PIL_SP[pl] || 0; }
+            if (u.wounds) p.wounds = Math.min(5, u.wounds);
+            p.notes = 'Imported from ' + r.srcLabel + (u.gunnery != null && !as ? ' (' + u.gunnery + '/' + u.piloting + ')' : '');
+            f.pilots.push(p); nu.assignedPilotId = p.id; out.pilots++; } }
+        f.units.push(nu); out.units++; });
+      hsSave();
+    } else {
+      var c;
+      if (mode === 'new') { c = { id: uid('c'), name: String(o.name || r.name || 'MekBay company').trim() || 'MekBay company', sp: 400, lances: [] }; state.companies.push(c); state.activeCompanyId = c.id; }
+      else c = getActiveCompany();
+      if (!c) return null; c.lances = c.lances || [];
+      var lanceFor = function (gname) { var n = String(gname || '').trim(), l = null;
+        if (n) l = c.lances.filter(function (x) { return String(x.name || '').toLowerCase() === n.toLowerCase(); })[0];
+        else l = c.lances[0];
+        if (!l) { l = { id: uid('l'), name: n || 'Alpha', units: [] }; c.lances.push(l); } l.units = l.units || []; return l; };
+      list.forEach(function (u) { var h = u.hit, nu = { id: uid('p'), isNamed: false, pilot: u.pilot || 'Recruit', mech: u.name, pv: h && h.pv > 0 ? h.pv : (u.pvFile || 0), skill: Math.max(0, Math.min(4, skillOf(u))),
+          gunnery: u.gunnery != null ? u.gunnery : 4, piloting: u.piloting != null ? u.piloting : 5, edgeMax: 1, edgeCurrent: 1, edgeAbilitiesCount: 0, role: 'Trooper', abilities: 'None', spBank: 0,
+          status: u.wounds > 0 ? 'Wounded' : 'OK', participated: true };
+        if (u.note) nu.importNote = u.note;
+        lanceFor(u.group).units.push(nu); out.units++; });
+      saveState();
+    }
+    return out;
+  }
+
+  /* ---------- touch panel ---------- */
+  var CUR = null;
+  function close() { var b = $('b29Imp'); if (b) b.remove(); document.removeEventListener('keydown', onKey, true); CUR = null; }
+  function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
+  function shell(inner) {
+    var b = $('b29Imp'); if (!b) { b = document.createElement('div'); b.className = 'bt-pick-back b26-tde-back'; b.id = 'b29Imp'; document.body.appendChild(b); document.addEventListener('keydown', onKey, true);
+      b.addEventListener('click', onClick); b.addEventListener('change', onChange); }
+    b.innerHTML = '<div class="b26-tde b29-imp" role="dialog" aria-modal="true" aria-labelledby="b29T"><div class="b26-tde-k">IMPORT MEKBAY FORCE \u2014 ' + (CUR.target === 'hs' ? 'HOT SPOTS' : 'ALPHA STRIKE ACES') + '</div>' + inner + '</div>';
+  }
+  function step1(err) {
+    shell('<h3 id="b29T">CHOOSE A FILE OR PASTE A LINK</h3>' +
+      '<p class="b26-intro">In MekBay: Share Force \u25b8 .mul (pilots, skills, damage), or the force CSV / Excel export, or copy the roster link. Read on this device only; nothing is sent to MekBay.</p>' +
+      (err ? '<p class="b29-err" role="alert">' + E(err) + '</p>' : '') +
+      '<label class="b29-file"><input type="file" id="b29File" accept=".mul,.xml,.csv,.xlsx,.txt"><span>CHOOSE FILE (.mul, .csv, .xlsx)</span></label>' +
+      '<textarea class="b26-ltxt b29-paste" id="b29Paste" rows="3" placeholder="or paste a MekBay roster link (https://mekbay.com/?gs=cbt&units=\u2026)"></textarea>' +
+      '<div class="b26-foot"><button type="button" class="b26-cancel" data-b29="x">CANCEL</button><button type="button" class="b26-ok" data-b29="read">READ</button></div>');
+  }
+  function skillRow() { return '<div class="b29-skill"><span>AS SKILL FOR ALL</span><button type="button" data-b29="sk-">\u2212</button><b id="b29Sk">' + CUR.skill + '</b><button type="button" data-b29="sk+">+</button>' +
+    '<small>The file has Gunnery / Piloting only. There is no printed conversion to Alpha Strike Skill, so pick one (default 4).</small></div>'; }
+  function preview() {
+    var r = CUR.r, t = CUR.target, hsAS = t === 'hs' && hsIsAS(hsForce()), asT = t === 'aces' || hsAS, VL = asT ? 'PV' : 'BV';
+    var rows = r.ok.map(function (u) { var h = u.hit, v = asT ? (h && h.pv > 0 ? h.pv : (u.pvFile || 0)) : (h && h.bv > 0 ? h.bv : (u.bvFile || 0));
+      var sk = r.gs === 'as' ? 'Skill ' + (u.skill != null ? u.skill : 4) : (u.gunnery != null ? u.gunnery + '/' + u.piloting : '4/5');
+      return '<tr class="' + (h ? '' : 'b29-un') + '"><td>' + E(u.name) + (h ? '' : ' <em>\u26a0 not in the Master Unit List</em>') + (u.group ? '<small>' + E(u.group) + '</small>' : '') + '</td><td>' + E(u.pilot || '\u2014') + '</td><td>' + E(sk) + '</td><td class="n">' + (v || '\u2014') + '</td><td class="d">' + E(u.note ? u.note.replace(/^MekBay: /, '') : '') + '</td></tr>'; }).join('');
+    var tot = r.ok.reduce(function (s, u) { var h = u.hit; return s + (asT ? (h && h.pv > 0 ? h.pv : (u.pvFile || 0)) : (h && h.bv > 0 ? h.bv : (u.bvFile || 0))); }, 0);
+    var warn = [];
+    if (r.unmatched.length) warn.push(r.unmatched.length + ' name(s) not found in the Master Unit List: they come in with the file\u2019s ' + VL + ' (or 0). Fix the name on the ' + (t === 'hs' ? 'TO&E' : 'roster') + ' to fill ' + VL + '.');
+    if (r.skipped.length) warn.push(r.skipped.length + ' unit(s) in this link use MekBay unit IDs that only MekBay\u2019s server can turn into names, so they are skipped (' + r.skipped.slice(0, 3).map(function (u) { return String(u.token).slice(0, 13) + '\u2026'; }).join(', ') + '). Use Share Force \u25b8 .mul or CSV for these.');
+    var notes = t === 'hs' ? 'Named pilots: up to 4 (first two get the 150 SP starting Bank, Reach p.34). Skills set from the file; no hire SP is charged. Damage sets the Repair state (armor / structure; destroyed \u2192 Destroyed (repairable)); details show on the unit card. Units join the Active lane, same as + UNIT.'
+      : 'Units join as Recruits in lances named after MekBay groups. No SP is charged (use the Ledger if this is a purchase). Pilot hits \u2192 Wounded. Damage details show on the unit.';
+    shell('<h3 id="b29T">' + E(r.ok.length) + ' UNIT' + (r.ok.length === 1 ? '' : 'S') + ' \u00b7 ' + E(r.srcLabel) + '</h3>' +
+      '<label class="b29-name"><span>FORCE NAME (NEW FORCE)</span><input type="text" class="b26-ltxt" id="b29Name" maxlength="60" value="' + E(r.name || '') + '"></label>' +
+      '<div class="b29-tw"><table class="b29-t"><thead><tr><th>Unit</th><th>Pilot</th><th>Skill</th><th>' + VL + '</th><th>Damage</th></tr></thead><tbody>' + rows + '</tbody><tfoot><tr><td colspan="3">Total</td><td class="n">' + tot.toLocaleString('en-US') + '</td><td></td></tr></tfoot></table></div>' +
+      (r.gs !== 'as' && asT ? skillRow() : '') +
+      (t === 'hs' ? '<label class="b29-chk"><input type="checkbox" id="b29Pil"' + (CUR.pilots ? ' checked' : '') + '><span>Add pilots as named pilots</span></label>' : '') +
+      (warn.length ? '<p class="b29-warn" role="status">' + warn.map(E).join('<br>') + '</p>' : '') + '<p class="b29-note">' + E(notes) + '</p>' +
+      '<div class="b26-foot b29-foot"><button type="button" class="b26-cancel" data-b29="back">BACK</button><button type="button" class="b29-new" data-b29="new"' + (r.ok.length ? '' : ' disabled') + '>NEW FORCE</button><button type="button" class="b26-ok" data-b29="add"' + (r.ok.length ? '' : ' disabled') + '>ADD TO CURRENT FORCE</button></div>');
+  }
+  function got(r) { if (!r.units.length) return step1('No units found in that file or link.'); CUR.r = r; preview(); }
+  function onChange(e) { var f = e.target; if (f.id === 'b29Pil') { CUR.pilots = f.checked; return; } if (f.id !== 'b29File' || !f.files || !f.files[0]) return; var file = f.files[0], fr = new FileReader();
+    if (/\.xlsx$/i.test(file.name)) { fr.onload = function () { readXlsx(fr.result, file.name).then(got, function (er) { step1(er.message); }); }; fr.readAsArrayBuffer(file); return; }
+    fr.onload = function () { try { got(read(fr.result, file.name)); } catch (er) { step1(er.message); } }; fr.readAsText(file); }
+  function onClick(e) { var b = e.target.closest('[data-b29]'); if (!b) { if (e.target === $('b29Imp')) close(); return; } var a = b.getAttribute('data-b29');
+    if (a === 'x') return close();
+    if (a === 'back') return step1();
+    if (a === 'read') { try { got(read(($('b29Paste') || {}).value || '', '')); } catch (er) { step1(er.message); } return; }
+    if (a === 'sk-' || a === 'sk+') { CUR.skill = Math.max(0, Math.min(7, CUR.skill + (a === 'sk+' ? 1 : -1))); var s = $('b29Sk'); if (s) s.textContent = CUR.skill; return; }
+    if (a === 'add' || a === 'new') { var r = CUR.r, t = CUR.target, nm = ($('b29Name') || {}).value;
+      var res = apply(r, t, a, { name: nm, skill: CUR.skill, pilots: CUR.pilots }); close(); if (!res) return;
+      toast('Imported <b>' + res.units + '</b> unit(s)' + (t === 'hs' && res.pilots ? ' and ' + res.pilots + ' named pilot(s)' : '') + (a === 'new' ? ' into the new ' + (t === 'hs' ? 'force' : 'company') + ' <b>' + E(nm || r.name || '') + '</b>' : '') + '.' +
+        (r.unmatched.length ? ' ' + r.unmatched.length + ' name(s) need fixing.' : '') + (res.noPilot.length ? ' Pilot(s) not added (4 named max): ' + E(res.noPilot.join(', ')) + '.' : '') + (r.skipped.length ? ' ' + r.skipped.length + ' MekBay ID(s) skipped.' : ''), 10000);
+      return; } }
+  function open(target) { close(); CUR = { target: target === 'aces' ? 'aces' : 'hs', skill: 4, pilots: true }; step1(); try { $('b29File').focus(); } catch (e) {} }
+
+  window.b29Import = open;
+  window.b29Read = read;
+  window.b29ReadXlsx = readXlsx;
+  window.b29Apply = apply;
+  window.b29Preview = function (target, r) { close(); CUR = { target: target === 'aces' ? 'aces' : 'hs', skill: 4, pilots: true }; step1(); got(r); };
+  /** Clear the import note under a unit (Hot Spots or Aces). */
+  window.b29ClearNote = function (kind, a, b) {
+    if (kind === 'hs') { var f = hsForce(), u = f && (f.units || []).filter(function (x) { return x.id === a; })[0]; if (u) { delete u.importNote; hsSave(); } return; }
+    var c = getActiveCompany(), l = c && (c.lances || []).filter(function (x) { return x.id === a; })[0], p = l && l.units[b]; if (p) { delete p.importNote; saveState(); } };
+})();
+
+</script>
+<style id="bt1129Css">
+/* ===== BATCH 20261129: IMPORT MEKBAY ===== */
+.b29-imp-btn { margin-left: 6px; }
+.b26-tde.b29-imp { width: min(760px, 96vw); }
+.b29-file { display: flex; align-items: center; justify-content: center; min-height: 56px; border: 1px dashed var(--fl-line2, #555248); cursor: pointer; font-family: var(--fl-disp); letter-spacing: .1em; font-size: .85rem; color: var(--fl-bone); margin: 4px 0 8px; position: relative; }
+.b29-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.b29-paste { min-height: 70px; resize: vertical; font-family: var(--fl-body); font-size: .9rem; }
+.b29-err { border-left: 4px solid var(--fl-red2, #e09088); padding: 6px 10px; background: var(--fl-ink, #12110e); font-size: .85rem; margin: 0 0 8px; }
+.b29-name { display: block; margin: 0 0 8px; }
+.b29-name span, .b29-skill > span { font-family: var(--fl-disp); font-size: .66rem; letter-spacing: .14em; color: var(--fl-muted, #9a9486); }
+.b29-tw { max-height: 46vh; overflow: auto; border: 1px solid var(--fl-line, #3c3a34); }
+.b29-t { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.b29-t th { position: sticky; top: 0; background: var(--fl-panel, #1c1a15); font-family: var(--fl-disp); font-weight: normal; font-size: .64rem; letter-spacing: .12em; color: var(--fl-muted); text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--fl-line, #3c3a34); }
+.b29-t td { padding: 5px 6px; border-bottom: 1px solid #2a2822; vertical-align: top; }
+.b29-t td small { display: block; color: var(--fl-muted); font-size: .72rem; }
+.b29-t td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.b29-t td.d { color: var(--fl-bone2, #cfc6b4); font-size: .76rem; }
+.b29-t tr.b29-un td:first-child em { display: block; font-style: normal; color: var(--fl-amber, #c9a227); font-size: .74rem; }
+.b29-t tfoot td { font-family: var(--fl-disp); font-size: .78rem; letter-spacing: .06em; border-bottom: 0; }
+.b29-skill { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.b29-skill button { min-width: 48px; min-height: 44px; font-family: var(--fl-disp); font-size: 1.1rem; background: transparent; color: var(--fl-bone); border: 1px solid var(--fl-line2); border-radius: 0; cursor: pointer; }
+.b29-skill b { font-family: var(--fl-disp); font-weight: normal; font-size: 1.3rem; min-width: 22px; text-align: center; }
+.b29-skill small { flex-basis: 100%; color: var(--fl-muted); font-size: .74rem; }
+.b29-chk { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; font-size: .88rem; }
+.b29-chk input { width: 22px; height: 22px; }
+.b29-warn { border-left: 4px solid var(--fl-amber, #c9a227); padding: 6px 10px; background: var(--fl-ink, #12110e); font-size: .8rem; margin: 10px 0 0; line-height: 1.35; }
+.b29-note { font-size: .74rem; color: var(--fl-muted); margin: 8px 0 0; line-height: 1.35; }
+.b29-foot .b26-cancel { flex: .8 1 0; }
+.b29-new { flex: 1 1 0; min-height: 52px; font-family: var(--fl-disp); letter-spacing: .1em; background: transparent; color: var(--fl-bone); border: 1px solid var(--fl-bone2, #cfc6b4); border-radius: 0; cursor: pointer; }
+.b29-foot button[disabled] { opacity: .4; cursor: default; }
+.b29-unote { font-size: .72rem; color: var(--fl-bone2, #cfc6b4); margin-top: 3px; line-height: 1.25; display: flex; gap: 6px; align-items: flex-start; }
+.b29-unote button { background: transparent; border: 0; color: var(--fl-muted); cursor: pointer; font-size: .9rem; padding: 0 4px; min-height: 0; }
+.toe-chip.b29-inote { display: inline-flex; align-items: center; gap: 4px; white-space: normal; text-transform: none; letter-spacing: 0; font-family: var(--fl-body, inherit); line-height: 1.2; max-width: 100%; margin-top: 0; }
+.toe-chip.b29-inote button { font-size: .8rem; padding: 0 2px; }
+.toe-sec .b27-mul-btn, .toe-sec .b29-imp-btn { margin-left: 6px; }
 </style>
 <script>/* HDPWA only: service worker (relative path, works under any subfolder).
    20261127: checks for a new build on resume and every 30 min; when one takes over it shows a RELOAD toast (no surprise reload mid-game). */
