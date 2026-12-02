@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261129-330b2ca6">
+  <meta name="hdpwa-version" content="20261201-0851eba1">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -2435,7 +2435,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
   <div id="hsContractTab" class="panel">
     <div class="hs-panel-label" data-as-html="HOT SPOTS (Alpha Strike) — Contract &amp; Ledger">HOT SPOTS (Classic BT) — Contract &amp; Ledger</div>
     <div class="hs-toolbar">
-      <button class="btn btn-sm" onclick="hsNewContract()">NEW CONTRACT</button>
+      <button class="btn btn-sm" onclick="hsNewContract()">NEW CONTRACT</button><button class="btn btn-sm" id="b01BriefsBtn" onclick="b01OpenBriefs()" title="Pick a printed Mission Brief from Draconis Reach, Hinterlands, or the Mercenaries box, or start a blank custom contract. All contract fields stay editable.">MISSION BRIEFS</button>
       <button class="btn-grey btn-sm" id="hsStartPiracyBtn" onclick="hsStartPiracy()" title="Optional preset: creates a NEW Act of Piracy contract (Hot Spots: Draconis Reach pp.124-126) and makes it active. NEW CONTRACT stays the blank contract.">START ACT OF PIRACY</button>
       <button class="btn-grey btn-sm" onclick="hsCloseContract()">CLOSE CONTRACT</button>
       <select id="hsActiveContractSelect" onchange="hsSetActiveContract(this.value)" style="min-width:180px;"></select>
@@ -4193,7 +4193,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
             <td><input id="pv_${sid}_${idx}" class="table-input table-input-num" type="number" value="${item.pv}" onchange="updateUnit('${safeLid}', ${idx}, 'pv', this.value)"></td>
             <td style="text-align:center;"><input type="checkbox" ${item.ene ? 'checked' : ''} title="ENE keyword: exempt from rearm cost (book p.34)" onchange="updateUnit('${safeLid}', ${idx}, 'ene', this.checked)"></td>
             <td style="text-align:center; font-weight:bold;">${item.skill}</td>
-            <td style="text-align:center;"><span class="badge-edge">${item.edgeCurrent}/${item.edgeMax}</span></td>
+            <td style="text-align:center;">${item.isNamed ? `<span class="badge-edge">${item.edgeCurrent}/${item.edgeMax}</span>` : '<span class="b01-edge-none" title="Recruits do not have Edge tokens (Aces Campaign Book pp.33–35)">—</span>'}</td>
             <td>
               <select class="table-input" onchange="updateUnit('${safeLid}', ${idx}, 'status', this.value)">
                 <option value="OK" ${item.status==='OK'?'selected':''}>OK</option>
@@ -4431,8 +4431,8 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
       skill: 4,
       gunnery: 4,
       piloting: 5,
-      edgeMax: 1,
-      edgeCurrent: 1,
+      edgeMax: isNamed ? 1 : 0,
+      edgeCurrent: isNamed ? 1 : 0,
       edgeAbilitiesCount: 0,
       role: isNamed ? "Trooper" : "Recruit",
       abilities: "None",
@@ -23461,8 +23461,12 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261129', date: '2026-11-29' };
+var BT_BUILD = { id: '20261201', date: '2026-12-01' };
 var BT_WHATSNEW = [
+  'MISSION BRIEFS on the Hot Spots Contract & Ledger screen: pick a printed contract from Hot Spots: Draconis Reach, Hot Spots: Hinterlands, or the two Zhongshan briefs in the Mercenaries box. Opposing contracts sit side by side. SIGN prefills the Active Contract (you confirm if one is already open); every field stays editable so you can negotiate as usual. BLANK / CUSTOM CONTRACT starts a clean custom contract.',
+  'Aces lance PV totals (the pill on each lance header) are larger and higher-contrast so the point value is readable at a glance.',
+  'Capped and soft-capped totals (track / contract BV or PV, unit caps, Named Pilot caps, and similar allowances) now use a single color scale: blue well under the cap, light blue, green, light green in the sweet spot / at cap, orange a little over, red well over.',
+  'Aces Recruits no longer show Edge tokens (Aces Campaign Book pp.33\u201335). New Recruits and MekBay-imported Recruits start with Edge 0. Named Pilots keep EDGE X/Y; promoting a Recruit to Named gives them Edge 1 if they had none. Old saves still load as they were.',
   'IMPORT MEKBAY next to MEGAMEK .MUL (Hot Spots TO\u0026E and the Aces SitRep): choose a MekBay Share Force .mul, a force CSV / Excel export, or paste a roster link. See the units, pilots, skills, BV / PV and damage first, then ADD TO CURRENT FORCE or NEW FORCE. Read on this device only; nothing is sent to MekBay.',
   'QUICK CALC in Battlefield Support \u25b8 COMBAT AIDS: one small card with three tabs. BSP (Scale, BSP on / off, BV fielded \u2192 base + leftover BSP, Reach pp.18, 30), RANGE (pick a weapon, tap the hexes \u2192 bracket, modifier and minimum-range penalty, Core p.67) and DAMAGE (punch, kick, club or fall with actuator hits and water, Core pp.79\u201382, 115).',
   'SALVAGE CLAIM, RANSOM and NEGOTIATED PAYOUT now use the touch panel too (pick 1\u20134, keypad for the BV or SP, a note box). Same rules and texts as before. MEGAMEK .MUL next to + UNIT and on the Aces SitRep saves the force for MegaMek (Load Force).',
@@ -27016,7 +27020,7 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
         '<input list="mul-search-results" class="table-input ar-chassis" aria-label="Chassis" placeholder="Chassis" value="' + E(item.mech) + '" title="Type 2+ chars; pick MUL variant to autofill PV" oninput="handleMechInput(this, \'' + safeLid + '\', ' + idx + ')" onchange="handleMechInput(this, \'' + safeLid + '\', ' + idx + '); updateUnit(\'' + safeLid + '\', ' + idx + ', \'mech\', this.value)">' +
         (item.importNote ? '<div class="b29-unote ar-unote"><span>' + E(item.importNote) + '</span><button type="button" aria-label="Clear import note" title="Clear this note" onclick="b29ClearNote(\'aces\', \'' + safeLid + '\', ' + idx + ')">\u2715</button></div>' : '') +   // 20261129 import note
         '<label class="ar-f ar-pv"><span>PV</span><input id="pv_' + sid + '_' + idx + '" class="table-input table-input-num" type="number" value="' + E(item.pv) + '" onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'pv\', this.value)"></label>' +
-        '<span class="ar-f ar-sk"><span>SKILL</span><b>' + E(item.skill) + '</b><span>EDGE</span><span class="badge-edge">' + E(item.edgeCurrent) + '/' + E(item.edgeMax) + '</span></span>' +
+        '<span class="ar-f ar-sk"><span>SKILL</span><b>' + E(item.skill) + '</b>' + (item.isNamed ? ('<span>EDGE</span><span class="badge-edge">' + E(item.edgeCurrent) + '/' + E(item.edgeMax) + '</span>') : '<span class="b01-edge-none" title="Recruits do not have Edge tokens (Aces Campaign Book pp.33–35)">—</span>') + '</span>' +
       '</div>' +
       '<div class="ar-b">' +
         '<label class="ar-chk" title="Deployed on this sortie"><input type="checkbox" ' + (item.participated ? 'checked' : '') + ' onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'participated\', this.checked)"><span>DEPLOY</span></label>' +
@@ -29364,7 +29368,7 @@ html body .b26-ac .b26-ac-chk { text-transform: none; letter-spacing: 0; font-we
         else l = c.lances[0];
         if (!l) { l = { id: uid('l'), name: n || 'Alpha', units: [] }; c.lances.push(l); } l.units = l.units || []; return l; };
       list.forEach(function (u) { var h = u.hit, nu = { id: uid('p'), isNamed: false, pilot: u.pilot || 'Recruit', mech: u.name, pv: h && h.pv > 0 ? h.pv : (u.pvFile || 0), skill: Math.max(0, Math.min(4, skillOf(u))),
-          gunnery: u.gunnery != null ? u.gunnery : 4, piloting: u.piloting != null ? u.piloting : 5, edgeMax: 1, edgeCurrent: 1, edgeAbilitiesCount: 0, role: 'Trooper', abilities: 'None', spBank: 0,
+          gunnery: u.gunnery != null ? u.gunnery : 4, piloting: u.piloting != null ? u.piloting : 5, edgeMax: 0, edgeCurrent: 0, edgeAbilitiesCount: 0, role: 'Trooper', abilities: 'None', spBank: 0,
           status: u.wounds > 0 ? 'Wounded' : 'OK', participated: true };
         if (u.note) nu.importNote = u.note;
         lanceFor(u.group).units.push(nu); out.units++; });
@@ -29474,6 +29478,688 @@ html body .b26-ac .b26-ac-chk { text-transform: none; letter-spacing: 0; font-we
 .toe-chip.b29-inote { display: inline-flex; align-items: center; gap: 4px; white-space: normal; text-transform: none; letter-spacing: 0; font-family: var(--fl-body, inherit); line-height: 1.2; max-width: 100%; margin-top: 0; }
 .toe-chip.b29-inote button { font-size: .8rem; padding: 0 2px; }
 .toe-sec .b27-mul-btn, .toe-sec .b29-imp-btn { margin-left: 6px; }
+</style>
+<script id="bt1201Batch">
+/* ===== BATCH 20261201 Mission Briefs data (extracted from pagetagged source books; not invented) ===== */
+window.BT_BRIEFS = [{"book":"reach","cite":"Hot Spots: Draconis Reach","page":73,"num":"181999A","spot":"Achernar","title":"Objective Raid","employer":"Loren Hansen, Duke of Tybalt","location":"Achernar, Capellan Confederation (Wooded)","typeOfAction":"Expedition","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"110 percent (8)","step":8,"pct":110},"support":{"raw":"Straight/80 percent (6)","step":6,"pct":80,"type":"Straight"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"40 percent (7)","step":7,"pct":40,"type":"Percent"},"command":{"raw":"Independent (11)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"Many on Achernar still favor the Swordsworn and Federated Suns after years of Capellan occupation. Duke Hansen of Tybalt wants a raid to test those loyalties and press the Home Guard.","intensity":"5","tracks":"Month 1 is travel (Base Pay only). Month 2: Meeting Engagement (Tybalt attacks). Month 3: Pursuit (if Tybalt won) or Recon (if Home Guard won). Month 4 depends on the first two results (Strike, Meeting Engagement, Breakthrough, or Defend). Month 5: Breakthrough (Tybalt attacks). Month 6: Retreat (Tybalt defends). Defector hover tanks join Tybalt from month 4.","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":74,"num":"181999B","spot":"Achernar","title":"Planetary Defense","employer":"Achernar Home Guard","location":"Achernar, Capellan Confederation (Wooded)","typeOfAction":"Retainer","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"Battle/20 percent (10)","step":10,"pct":20,"type":"Battle"},"transport":{"raw":"0 percent (5)","step":5,"pct":0},"salvage":{"raw":"50 percent (8)","step":8,"pct":50,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"The Achernar Home Guard must hold the world against Tybalt's raid and keep order among a population whose loyalties are split.","intensity":"5","tracks":"Month 1 is travel (Base Pay only). Month 2: Meeting Engagement (Tybalt attacks). Month 3: Pursuit (if Tybalt won) or Recon (if Home Guard won). Month 4 depends on the first two results (Strike, Meeting Engagement, Breakthrough, or Defend). Month 5: Breakthrough (Tybalt attacks). Month 6: Retreat (Tybalt defends). Defector hover tanks join Tybalt from month 4.","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":77,"num":"565634A","spot":"Alta Vista","title":"Holding Down the Fort","employer":"Merchant Colonel Escobar of Clan Sea Fox","location":"Alta Vista, Clan Sea Fox Enclave (Urban)","typeOfAction":"Garrison","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"0 percent (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"100 percent (5)","step":5,"pct":100},"salvage":{"raw":"50 percent (8)","step":8,"pct":50,"type":"Percent"},"command":{"raw":"Liaison (8) (cannot be decreased to 7 or less)","step":8,"pct":null,"value":"Liaison","locked":true}},"objective":"Holding Down the Fort. Employer: Merchant Colonel Escobar of Clan Sea Fox. See the printed Mission Brief (Hot Spots: Draconis Reach p.77) for the full objective, complications, and special rules.","intensity":"1-4","tracks":"Opposing contracts. Intensity 1-4 tracks as listed in the Mission Brief (Reach p.80).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":78,"num":"565634B","spot":"Alta Vista","title":"Militant Archaeology","employer":"Alliance Industries Diversified","location":"Alta Vista, Clan Sea Fox Enclave (Urban)","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"0 percent (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"100 percent (13)*","step":13,"pct":100,"type":"Percent"},"command":{"raw":"Liaison (8) (Nonnegotiable)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Militant Archaeology. Employer: Alliance Industries Diversified. See the printed Mission Brief (Hot Spots: Draconis Reach p.78) for the full objective, complications, and special rules.","intensity":"1-4","tracks":"Opposing contracts. Intensity 1-4 tracks as listed in the Mission Brief (Reach p.80).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":81,"num":"105112A","spot":"Dahar","title":"Dahar Garrison","employer":"Duke Romy Sandoval-Dobson","location":"Dahar IV, Federated Suns (Desert)","typeOfAction":"Garrison","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"Battle / 30 percent (11)","step":11,"pct":30,"type":"Battle"},"transport":{"raw":"50 percent (7)","step":7,"pct":50},"salvage":{"raw":"25 percent (5)","step":5,"pct":25,"type":"Percent"},"command":{"raw":"Liaison (Nonnegotiable) (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"The duke has many interests outside his home domain of Dahar, and this includes controlling interest in mining companies on nearby Sakhara. While the Sandovals have","intensity":"1-6","tracks":"Opposing garrison and raid contracts. Intensity 1-6 tracks as listed in the Mission Brief (Reach p.84).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":82,"num":"105112B","spot":"Dahar","title":"Dahar Raid","employer":"Felix Kurita","location":"Dahar IV, Federated Suns (Desert)","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"80 percent (5)","step":5,"pct":80},"support":{"raw":"Battle / 20 percent (10)","step":10,"pct":20,"type":"Battle"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"50 percent (8)","step":8,"pct":50,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Taking advantage of the situation, Felix Kurita has seen an opportunity to weaken his corporate rivals while improving his own standing. As the world of Sakhara was falling to the Draconis Combine military and avoiding potential damage to the mining assets, Felix Kurita arranged the purchase of the assets from Duke Romy Sandoval- Dobson, the Federated Suns'…","intensity":"1-6","tracks":"Opposing garrison and raid contracts. Intensity 1-6 tracks as listed in the Mission Brief (Reach p.84).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":86,"num":"124704A","spot":"Le Blanc","title":"Operation Sundown","employer":"Draconis Combine Mustered Soldiery — Professional Soldiery Liaison","location":"Le Blanc, Federated Suns (Desert)","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"Battle / 10 percent (9)","step":9,"pct":10,"type":"Battle"},"transport":{"raw":"50 percent (7)","step":7,"pct":50},"salvage":{"raw":"Exchange (3)","step":3,"pct":null,"type":"Exchange"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Operation Sundown. Employer: Draconis Combine Mustered Soldiery — Professional Soldiery Liaison. See the printed Mission Brief (Hot Spots: Draconis Reach p.86) for the full objective, complications, and special rules.","intensity":"2+","tracks":"Raid against local supply depots and the matching garrison defence, as listed in the Mission Brief (Reach p.88).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":87,"num":"124704B","spot":"Le Blanc","title":"Le Blanc Garrison","employer":"Armed Forces of the Federated Suns — Department of Mercenary Relations","location":"Le Blanc, Federated if needed. Additional maintenance cycles on moving parts Suns (Desert)","typeOfAction":"Garrison","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"Straight / 100 percent (8)","step":8,"pct":100,"type":"Straight"},"transport":{"raw":"50 percent (7)","step":7,"pct":50},"salvage":{"raw":"40 percent (7)","step":7,"pct":40,"type":"Percent"},"command":{"raw":"Integrated (3)","step":3,"pct":null,"value":"Integrated","locked":false}},"objective":"Mercenary Liaison seemed a better chance at glory than a post with the Department of the Short term garrison duty on Le Blanc.","intensity":"2+","tracks":"Raid against local supply depots and the matching garrison defence, as listed in the Mission Brief (Reach p.88).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":89,"num":"906245A","spot":"Lucerne","title":"Bio-Gen Retainer","employer":"Bio-Gen Industries","location":"PZH2 (Wooded)","typeOfAction":"Garrison/Retainer/Defense","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"110 percent (8)","step":8,"pct":110},"support":{"raw":"Battle / 30 percent (11)","step":11,"pct":30,"type":"Battle"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"20 percent (5)","step":5,"pct":20,"type":"Percent"},"command":{"raw":"Integrated (3)","step":3,"pct":null,"value":"Integrated","locked":false}},"objective":"Recent activity on the nearby system Rochester has forced the First Ghost Regiment to fall back to Lucerne to regroup and repair. Intelligence reports indicate the Fourth Davion Irregulars are giving chase to capitalize on the shift in momentum.","intensity":"2-6","tracks":"Opposing retainer and special-operations contracts. Intensity 2-6 tracks as listed in the Mission Brief (Reach p.92).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":90,"num":"906245B","spot":"Lucerne","title":"Special Operations","employer":"Eclipse Expeditions LLC","location":"PZH2 (Wooded)","typeOfAction":"Expedition/Raid","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"None (1)","step":1,"pct":null,"type":"None"},"transport":{"raw":"0 percent (5)","step":5,"pct":0},"salvage":{"raw":"90 percent (12)","step":12,"pct":90,"type":"Percent"},"command":{"raw":"Independent (11)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"Special Operations. Employer: Eclipse Expeditions LLC. See the printed Mission Brief (Hot Spots: Draconis Reach p.90) for the full objective, complications, and special rules.","intensity":"2-6","tracks":"Opposing retainer and special-operations contracts. Intensity 2-6 tracks as listed in the Mission Brief (Reach p.92).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":94,"num":"867530A","spot":"Melcher","title":"Cattle Rustling","employer":"Melcher Food Corporation","location":"Melcher, Disputed by Federated Suns and Draconis Combine (Grasslands)","typeOfAction":"Retainer","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"120 percent (9)","step":9,"pct":120},"support":{"raw":"0 percent (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"0 percent (1)","step":1,"pct":0,"type":"None"},"command":{"raw":"Independent (11)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"Cattle Rustling. Employer: Melcher Food Corporation. See the printed Mission Brief (Hot Spots: Draconis Reach p.94) for the full objective, complications, and special rules.","intensity":"2+","tracks":"Cattle-rustling retainer opposed by the Thousand Oaks garrison, as listed in the Mission Brief (Reach p.96).","specials":"Must be taken at Contract Scale 2. See the printed brief (Reach p.96) for additional requirements."},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":95,"num":"867530B","spot":"Melcher","title":"Thousand Oaks Garrison","employer":"Surinami Processing","location":"Melcher, Disputed by Federated Suns and edge. Additionally, the employer provides Draconis","typeOfAction":"Retainer","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"0 percent (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"0 percent (5)","step":5,"pct":0},"salvage":{"raw":"100 percent (13)","step":13,"pct":100,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Thousand Oaks Garrison. Employer: Surinami Processing. See the printed Mission Brief (Hot Spots: Draconis Reach p.95) for the full objective, complications, and special rules.","intensity":"2+","tracks":"Cattle-rustling retainer opposed by the Thousand Oaks garrison, as listed in the Mission Brief (Reach p.96).","specials":"See the printed brief (Reach p.97) for additional garrison requirements."},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":99,"num":"421145A","spot":"New Ivaarsen","title":"Asset Recovery","employer":"House Stephenson","location":"New Ivaarsen, Draconis Combine (Light Urban)","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"120 percent (9)","step":9,"pct":120},"support":{"raw":"Battle / 10 percent (","step":null,"pct":10,"type":"Battle"},"transport":{"raw":"100 percent (9","step":9,"pct":100},"salvage":{"raw":"Exchange (3)","step":3,"pct":null,"type":"Exchange"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Asset Recovery. Employer: House Stephenson. See the printed Mission Brief (Hot Spots: Draconis Reach p.99) for the full objective, complications, and special rules.","intensity":"3","tracks":"Asset Recovery opposed by Suppression. Intensity 3 tracks as listed in the Mission Brief (Reach p.100).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":99,"num":"421145B","spot":"New Ivaarsen","title":"Suppression","employer":"Draconis Combine Internal Security Force, New Ivaarsen Occupation Command","location":"New Ivaarsen, Draconis Combine (Light Urban)","typeOfAction":"Retainer","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"Straight / 80 percent (6)","step":6,"pct":80,"type":"Straight"},"transport":{"raw":"50 percent (7)","step":7,"pct":50},"salvage":{"raw":"100 percent (9)","step":9,"pct":100,"type":"Percent"},"command":{"raw":"House (7)","step":7,"pct":null,"value":"House","locked":false}},"objective":"Suppression. Employer: Draconis Combine Internal Security Force, New Ivaarsen Occupation Command. See the printed Mission Brief (Hot Spots: Draconis Reach p.99) for the full objective, complications, and special rules.","intensity":"3","tracks":"Asset Recovery opposed by Suppression. Intensity 3 tracks as listed in the Mission Brief (Reach p.100).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":103,"num":"145202A","spot":"Pascagoula","title":"Family Jewels","employer":"Oyabun Jamal Matsumoto","location":"Pascagoula, Draconis Combine in avoiding reprisal from the DCMS, you will be given (Mounta","typeOfAction":"Security Duty","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"0 percent (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"0 percent (5)","step":5,"pct":0},"salvage":{"raw":"100 percent (13)","step":13,"pct":100,"type":"Percent"},"command":{"raw":"Independent (11) (Nonnegotiable)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"While the variable route does obviate this risk somewhat, if such a contingency Every few months at the highly productive arises, you will similarly be expected to fend off these Deathsong Mine Complex, a convoy of the finest gems interlopers as well.","intensity":"2","tracks":"Family Jewels opposed by The Great Ruby Robbery. Intensity 2 tracks as listed in the Mission Brief (Reach p.103).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":104,"num":"145202B","spot":"Pascagoula","title":"The Great Ruby Robbery","employer":"Colonel Kenneth Ramaley","location":"Pascagoula, Draconis the local conditions on Pascagoula, particularly the Combine (Mountai","typeOfAction":"Objective Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"Battle / 10 percent (9)","step":9,"pct":10,"type":"Battle"},"transport":{"raw":"25 percent (6)","step":6,"pct":25},"salvage":{"raw":"10 percent (4)","step":4,"pct":10,"type":"Percent"},"command":{"raw":"Independent (11) (Nonnegotiable)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"He is A single jump from Brundage lies the Pascagoula willing to cover some of the costs of battlefield losses system, famed in the region for its precious gems.","intensity":"2","tracks":"Family Jewels opposed by The Great Ruby Robbery. Intensity 2 tracks as listed in the Mission Brief (Reach p.103).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":107,"num":"138910A","spot":"Protection","title":"Platinum Sands Security Agreement","employer":"CEO Arthur Blanchet","location":"Protection, Draconis Combine (Wetlands)","typeOfAction":"Retainer","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"110 percent (8)","step":8,"pct":110},"support":{"raw":"Straight / 20 percent (2)","step":2,"pct":20,"type":"Straight"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"60 percent (9)","step":9,"pct":60,"type":"Percent"},"command":{"raw":"House (7)","step":7,"pct":null,"value":"House","locked":false}},"objective":"This is a retainer contract, a supplemental security agreement, between the contractor and Platinum Sands Holdings. The company is solvent, has good ratings with creditors, and is offering contract terms that indicate it has money to burn.","intensity":"4","tracks":"Platinum Sands opposed by the Protection garrison. Intensity 4 tracks as listed in the Mission Brief (Reach p.109).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":108,"num":"138910B","spot":"Protection","title":"Protection Garrison","employer":"Governor Kalani Hale","location":"Protection, Draconis Combine (Wetlands)","typeOfAction":"Retainer","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"Straight / 40 percent (3)","step":3,"pct":40,"type":"Straight"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"40 percent (7)","step":7,"pct":40,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"This is a contract for garrison duty on the planet Protection. Even a modicum of digging reveals the contract is on behalf of the planetary governor, though it is not through standard Draconis Combine channels and is instead through a local conglomerate that sprang to life shortly after the planet fell to the Draconis Combine.","intensity":"4","tracks":"Platinum Sands opposed by the Protection garrison. Intensity 4 tracks as listed in the Mission Brief (Reach p.109).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":112,"num":"105070A","spot":"Sun Prairie","title":"Sun Prairie Garrison","employer":"Baron Elias Navarro","location":"Sun Prairie, Federated Suns (Grasslands)","typeOfAction":"Garrison","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"Battle / 30 percent (11)","step":11,"pct":30,"type":"Battle"},"transport":{"raw":"50 percent (7)","step":7,"pct":50},"salvage":{"raw":"20 percent (5)","step":5,"pct":20,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"With Sun Prairie now on the front lines and only one jump from several Combine-held worlds, Baron Navarro has become concerned the world could be targeted for attacks. While it is unlikely the Combine might try to capture the world for the foreseeable future, they might also send raiders to tie down or distract AFFS forces from other targets.","intensity":"0-5","tracks":"Garrison opposed by the Sun Prairie raid. Intensity 0-5 tracks as listed in the Mission Brief (Reach p.113).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":113,"num":"105070B","spot":"Sun Prairie","title":"Sun Prairie Raid","employer":"Tai-sa Roland Samuels","location":"Federated Suns (Grassla","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"70 percent (4)","step":4,"pct":70},"support":{"raw":"Straight / 20 perc","step":null,"pct":null,"type":"Straight"},"transport":{"raw":"0 percent (","step":null,"pct":0},"salvage":{"raw":"50 percent","step":null,"pct":50,"type":"Percent"},"command":{"raw":"Independent Notes: Combat pay on this c Tai-sa Samuels see a","step":null,"pct":null,"value":"Independent","locked":false}},"objective":"Sun Prairie Raid. Employer: Tai-sa Roland Samuels. See the printed Mission Brief (Hot Spots: Draconis Reach p.113) for the full objective, complications, and special rules.","intensity":"0-5","tracks":"Garrison opposed by the Sun Prairie raid. Intensity 0-5 tracks as listed in the Mission Brief (Reach p.113).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":115,"num":"312332A","spot":"Tigress","title":"Tigress Trainers","employer":"Mandrissa Estrella Laurel","location":"Tigress, Capellan Confederation (Grasslands)","typeOfAction":"Cadre Duty","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"110 percent (8)","step":8,"pct":110},"support":{"raw":"Straight / 100 percent (6)","step":6,"pct":100,"type":"Straight"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"Exchange (3)","step":3,"pct":null,"type":"Exchange"},"command":{"raw":"Integrated (8)","step":8,"pct":null,"value":"Integrated","locked":false}},"objective":"Tigress Trainers. Employer: Mandrissa Estrella Laurel. See the printed Mission Brief (Hot Spots: Draconis Reach p.115) for the full objective, complications, and special rules.","intensity":"2+","tracks":"Cadre duty opposed by a recon raid, as listed in the Mission Brief (Reach p.117).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":116,"num":"312332B","spot":"Tigress","title":"Recon Raid","employer":"Duke Loren Hansen","location":"Tigress, Capellan Confederation (Grasslands)","typeOfAction":"Recon Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"80 percent (5)","step":5,"pct":80},"support":{"raw":"Battle / 10 percent (9)","step":9,"pct":10,"type":"Battle"},"transport":{"raw":"50 percent (7)","step":7,"pct":50},"salvage":{"raw":"100 percent (13)","step":13,"pct":100,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Recent intelligence from the Federated Suns' DMI indicates the ruler of Tigress, Mandrissa Estrella Laurel, has hired mercenary instructors to cultivate and mold replacement troops for Laurel's Legion, their homegrown BattleMech regiment, in anticipation of the inevitable losses suffered fighting in Chancellor Daoshen Liao's campaigns in former Republic space.","intensity":"2+","tracks":"Cadre duty opposed by a recon raid, as listed in the Mission Brief (Reach p.117).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":119,"num":"200818A","spot":"Xhosa VII","title":"Operation Cold Relief","employer":"Armed Forces of the Federated Suns — Department of Mercenary Relations","location":"Xhosa VII, Federated Suns, contested by Draconis Combine (Woods)","typeOfAction":"Relief Duty","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"Straight / 100 percent (8)","step":8,"pct":100,"type":"Straight"},"transport":{"raw":"50 percent (7)","step":7,"pct":50},"salvage":{"raw":"Exchange (3)","step":3,"pct":null,"type":"Exchange"},"command":{"raw":"House (7)","step":7,"pct":null,"value":"House","locked":false}},"objective":"A force of AFFS regulars with mercenary support is being assembled to provide relief to the beleaguered men and women bravely holding Xhosa VII for the Federated Suns. Combine aggression has once again launched an assault to control the planet.","intensity":"3","tracks":"Operation Cold Relief opposed by Reforged Honor. Intensity 3 tracks as listed in the Mission Brief (Reach p.121).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":120,"num":"200818B","spot":"Xhosa VII","title":"Reforged Honor","employer":"Draconis Combine Mustered Soldiery — Professional Soldiery Liaison","location":"Xhosa VII, Federated Suns non-military transports. The Benjamin District Quartermaster con","typeOfAction":"Invasion","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"120 percent (9)","step":9,"pct":120},"support":{"raw":"Straight / 40 percent (3)","step":3,"pct":40,"type":"Straight"},"transport":{"raw":"0 percent (5)","step":5,"pct":0},"salvage":{"raw":"70 percent (10)","step":10,"pct":70,"type":"Percent"},"command":{"raw":"Integrated (3)","step":3,"pct":null,"value":"Integrated","locked":false}},"objective":"Reforged Honor. Employer: Draconis Combine Mustered Soldiery — Professional Soldiery Liaison. See the printed Mission Brief (Hot Spots: Draconis Reach p.120) for the full objective, complications, and special rules.","intensity":"3","tracks":"Operation Cold Relief opposed by Reforged Honor. Intensity 3 tracks as listed in the Mission Brief (Reach p.121).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":123,"num":"N/A","spot":"Act of Piracy","title":"Act of Piracy","employer":"None","location":"Random (Random)","typeOfAction":"Piracy","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"0 percent (0)","step":0,"pct":0},"support":{"raw":"0 percent (0)","step":0,"pct":0,"type":"None"},"transport":{"raw":"0 percent (0)","step":0,"pct":0},"salvage":{"raw":"100 percent (11)","step":11,"pct":100,"type":"Percent"},"command":{"raw":"Independent (11)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"Armies are stretched thin, leaving room for a pirate raid on a poorly defended world. There is no employer and no pay except salvage (and whatever you can take). Each act of piracy may lower pirate reputation (Reach p.25). Maintenance can wait until the contract ends; you may go into the red until payment is made.","intensity":"1","tracks":"Month 1 is travel. Month 2 is a single Objective Raid (pirates attack). Month 3 is quiet: pirates sell or escape; the garrison recovers. The Law rolls to see which system is attacked (Reach p.123).","specials":"Terms cannot be negotiated. Maintenance may be delayed until the contract ends (you may go into the red). Each act of piracy may lower reputation (Reach p.25)."},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":123,"num":"0000015B","spot":"Act of Piracy","title":"Garrison","employer":"Local government","location":"Random (Random)","typeOfAction":"Garrison","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100 percent (7)","step":7,"pct":100},"support":{"raw":"0 percent (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"60 percent (9)","step":9,"pct":60,"type":"Percent"},"command":{"raw":"Independent (11)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"The local government hires you to garrison against pirates. There is a strong chance this will be an easy contract with no battles — just a bit of money for your time. Command Rights are Independent and non-negotiable.","intensity":"1","tracks":"Month 1 is travel. Month 2 is a single Objective Raid (pirates attack). Month 3 is quiet: pirates sell or escape; the garrison recovers. The Law rolls to see which system is attacked (Reach p.123).","specials":"Command Rights are Independent and non-negotiable."},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":131,"num":"599157A","spot":"Mallory's World","title":"Raise the Dragon Banner","employer":"Daimyo Kenshin Tadashi, Draconis Combine","location":"Loneliness Island, Mallory's World, Disputed by Draconis Combine and Federated Suns (Savan","typeOfAction":"Invasion","length":"5 months","lengthMonths":5,"terms":{"basePay":{"raw":"60 percent (3)*","step":3,"pct":60},"support":{"raw":"Straight / 40 percent (3)*","step":3,"pct":40,"type":"Straight"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"50 percent (8)","step":8,"pct":50,"type":"Percent"},"command":{"raw":"Liaison (8, non-negotiable) *Base pay and maintenance are ea","step":8,"pct":null,"value":"Liaison","locked":true}},"objective":"Raise the Dragon Banner. Employer: Daimyo Kenshin Tadashi, Draconis Combine. See the printed Mission Brief (Hot Spots: Draconis Reach p.131) for the full objective, complications, and special rules.","intensity":"special","tracks":"Capstone campaign for Loneliness Island (Reach pp.132-142): Raise the Dragon Banner opposed by Raise the Sword and Sunburst. Tracks and the Final Battle follow the printed campaign, not a single intensity number.","specials":"Base pay and maintenance are each paid bimonthly. See Types of Hexes in the printed campaign (Reach pp.132-142)."},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":133,"num":"599157B","spot":"Mallory's World","title":"Raise the Sword and Sunburst","employer":"Baroness Colleen Sandoval, Federated Suns","location":"Loneliness Island, Mallory's World, Disputed by Draconis Combine and Federated Suns (Savannah/Urban)","typeOfAction":"Invasion","length":"5 months","lengthMonths":5,"terms":{"basePay":{"raw":"60 percent (3)*","step":3,"pct":60},"support":{"raw":"Straight / 40 percent (3)**","step":3,"pct":40,"type":"Straight"},"transport":{"raw":"100 percent (9)","step":9,"pct":100},"salvage":{"raw":"50 percent (8)","step":8,"pct":50,"type":"Percent"},"command":{"raw":"Liaison (8, non-negotiable)","step":8,"value":"Liaison","locked":true}},"objective":"Baroness Colleen Sandoval wants a stable military presence on Loneliness Island without wrecking the farms and labs the rebels need. Succeed, and she offers a writ of nobility granting the island as a fief for your commander's natural life, provided you still hold a base there when DCMS forces are driven off Mallory's World. Combine-hired mercenaries are already sniffing around the island.","intensity":"special","tracks":"Capstone campaign for Loneliness Island (Reach pp.132-142): Raise the Dragon Banner opposed by Raise the Sword and Sunburst. Tracks and the Final Battle follow the printed campaign, not a single intensity number.","specials":"Command Rights are Liaison and non-negotiable. Base-pay asterisks are in the printed brief (Reach p.133)."},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":74,"num":"454987A","spot":"Alyina","title":"Lone Wolf Retainer","employer":"Lone Wolves","location":"Alyina, Alyina Merchant League (Wooded-Jungle)","typeOfAction":"Retainer","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"0% (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"0% (5)","step":5,"pct":0},"salvage":{"raw":"100% (13)","step":13,"pct":100,"type":"Percent"},"command":{"raw":"Liaison (8; non-negotiable)","step":8,"pct":null,"value":"Liaison","locked":true}},"objective":"Lone Wolf Retainer. Employer: Lone Wolves. See the printed Mission Brief (Hot Spots: Hinterlands p.74) for the full objective, complications, and special rules.","intensity":"2","tracks":"Lone Wolf Retainer opposed by Daring Heist. Intensity 2 tracks as listed in the Mission Brief (Hinterlands p.76).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":76,"num":"454987B","spot":"Alyina","title":"Daring Heist","employer":"Night Owls","location":"Merchant League (Wooded","typeOfAction":"Diversionary Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"0% (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"100% (9)","step":9,"pct":100},"salvage":{"raw":"100% (13)","step":13,"pct":100,"type":"Percent"},"command":{"raw":"House (8; n","step":8,"pct":null,"value":"House","locked":false}},"objective":"Daring Heist. Employer: Night Owls. See the printed Mission Brief (Hot Spots: Hinterlands p.76) for the full objective, complications, and special rules.","intensity":"2","tracks":"Lone Wolf Retainer opposed by Daring Heist. Intensity 2 tracks as listed in the Mission Brief (Hinterlands p.76).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":80,"num":"103490A","spot":"Apostica","title":"Apostica Raid","employer":"Antje Kopper, Duchess of Ganshoren","location":"Apostica, Former Jade Falcon Occupation Zone (Desert)","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"110% (8)","step":8,"pct":110},"support":{"raw":"Battle / 40% (10)","step":10,"pct":40,"type":"Battle"},"transport":{"raw":"50% (7)","step":7,"pct":50},"salvage":{"raw":"20% (5)","step":5,"pct":20,"type":"Percent"},"command":{"raw":"House (5)","step":5,"pct":null,"value":"House","locked":false}},"objective":"While the Duchess is heartbroken by Apostica's plight, Ganshoren sorrowfully finds itself unable to extend a helping hand toward its longtime neighbor. As these Hinterlands are so wild and ungoverned, noblesse oblige forces the Duchess to look toward her people first and foremost, no matter how","intensity":"5","tracks":"Apostica Raid opposed by Black Market. Intensity 5 tracks as listed in the Mission Brief (Hinterlands p.82).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":81,"num":"103490B","spot":"Apostica","title":"Black Market","employer":"Edward Urbanick, Duke of Leganes","location":"Apostica, Former Jade Falcon Occupation Zone (Desert)","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"80% (5)","step":5,"pct":80},"support":{"raw":"Battle / 30% (9)","step":9,"pct":30,"type":"Battle"},"transport":{"raw":"50% (7)","step":7,"pct":50},"salvage":{"raw":"30% (6)","step":6,"pct":30,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Duke Urbanick has his world back and wants heavier arms — no matter what it takes. You are to tap Apostica's black market and move that weaponry to Leganes.","intensity":"5","tracks":"Apostica Raid opposed by Black Market. Intensity 5 tracks as listed in the Mission Brief (Hinterlands p.82).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":84,"num":"204055B","spot":"Benfled","title":"Eliminate Koniz Falcons","employer":"Armed Forces of Tamar","location":"Benfled, Clan Hell's Horses Occupation Zone (Grasslands)","typeOfAction":"Strike","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"90% (6)","step":6,"pct":90},"support":{"raw":"Battle / 10% (7)","step":7,"pct":10,"type":"Battle"},"transport":{"raw":"100% (9)","step":9,"pct":100},"salvage":{"raw":"70% (10)","step":10,"pct":70,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"When Burnt Offering captured Koniz from an upstart Falcon warlord laying claim to the Khanship, there was hardly a single 'Mech to be found in the defending Clan forces. Shortly after hostilities ceased, intel garnered from captured data terminals revealed the reason-nearly two Binaries of solahma pilots and their 'Mechs assigned to Koniz had departed for…","intensity":"6","tracks":"Eliminate Koniz Falcons (Tamar vs. Hell's Horses). Intensity 6 tracks as listed in the Mission Brief (Hinterlands p.85). Month 1 is travel; later tracks include a Meeting Engagement and follow-up as printed.","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":89,"num":"105837A","spot":"Chahar","title":"Chahar Garrison","employer":"The Council of Eight Gurus","location":"Ch Falcon Occupation Zone (Ur","typeOfAction":"Garrison/Defense","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"70% (4)","step":4,"pct":70},"support":{"raw":"Battle / 10% (7)","step":7,"pct":10,"type":"Battle"},"transport":{"raw":"0% (5)","step":5,"pct":0},"salvage":{"raw":"100% (13)","step":13,"pct":100,"type":"Percent"},"command":{"raw":"House (6)","step":6,"pct":null,"value":"House","locked":false}},"objective":"Prior to Clan Jade Fal world, Chahar was renown for Services-a data storage comp single largest concentration Inner Sphere. The Clan trans into a relatively benign res center for its scientist cas reign, matters took a darker Ordered to focus on nu Information Services was tra Clan's supplier of nuclear w were put to grim use.","intensity":"6","tracks":"Chahar Garrison opposed by Chahar Raid. Intensity 6 tracks as listed in the Mission Brief (Hinterlands p.90).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":89,"num":"105837B","spot":"Chahar","title":"Chahar Raid","employer":"Trellshire Industries — Chahar Branch","location":"Chahar, Former Jade Falcon Occupation Zone (Urban)","typeOfAction":"Raid","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"Battle / 30% (9)","step":9,"pct":30,"type":"Battle"},"transport":{"raw":"25% (6)","step":6,"pct":25},"salvage":{"raw":"20% (5)","step":5,"pct":20,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Chahar Raid. Employer: Trellshire Industries — Chahar Branch. See the printed Mission Brief (Hot Spots: Hinterlands p.89) for the full objective, complications, and special rules.","intensity":"6","tracks":"Chahar Garrison opposed by Chahar Raid. Intensity 6 tracks as listed in the Mission Brief (Hinterlands p.90).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":93,"num":"104691A","spot":"Esteros","title":"Reclamation","employer":"Esteros Planetary Assembly","location":"Es Falcon Occupation Zone (De","typeOfAction":"Pirate Hunt","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"Battle / 30% (9)","step":9,"pct":30,"type":"Battle"},"transport":{"raw":"70% (7)","step":7,"pct":70},"salvage":{"raw":"25% (5)","step":5,"pct":25,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Reclamation. Employer: Esteros Planetary Assembly. See the printed Mission Brief (Hot Spots: Hinterlands p.93) for the full objective, complications, and special rules.","intensity":"1-6","tracks":"Reclamation opposed by Disruption. Intensity 1-6 tracks as listed in the Mission Brief (Hinterlands p.94).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":93,"num":"104691B","spot":"Esteros","title":"Disruption","employer":"Warlord Ruhi Panja","location":"Esteros, Former Jade sert) Falcon Occupation Zone (Desert)","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"70% (4)","step":4,"pct":70},"support":{"raw":"Straight / 20% (2)","step":2,"pct":20,"type":"Straight"},"transport":{"raw":"0% (5)","step":5,"pct":0},"salvage":{"raw":"70% (10)","step":10,"pct":70,"type":"Percent"},"command":{"raw":"Independent (10)","step":10,"pct":null,"value":"Independent","locked":false}},"objective":"Disruption. Employer: Warlord Ruhi Panja. See the printed Mission Brief (Hot Spots: Hinterlands p.93) for the full objective, complications, and special rules.","intensity":"1-6","tracks":"Reclamation opposed by Disruption. Intensity 1-6 tracks as listed in the Mission Brief (Hinterlands p.94).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":98,"num":"950014A","spot":"Evciler","title":"Rodeo Raid","employer":"Spatial Pursuits, Ltd.","location":"Evciler, Clan Hell's Horses Occupation Zone (Mountains)","typeOfAction":"Recon/Raid/Retainer","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"150% (11)","step":11,"pct":150},"support":{"raw":"None (1)","step":1,"pct":null,"type":"None"},"transport":{"raw":"25% (6)","step":6,"pct":25},"salvage":{"raw":"70% (10)","step":10,"pct":70,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Spatial Pursuits Limited will soon be engaging in deals with the merchant caste of Hell's Horses, based out of Evciler. To make a statement in the negotiations, Pettersson wants the unit to capture the mascot of the Third Horde Cluster, an actual hell's horse, from under the nose of","intensity":"2-3","tracks":"Rodeo Raid. Intensity 2-3 tracks as listed in the Mission Brief (Hinterlands p.99).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":102,"num":"11001156A","spot":"Krievci","title":"Covert Operations","employer":"Lyran Commonwealth Intelligence Corps","location":"Krievci Occupation Zone (Desert)","typeOfAction":"Covert Operations","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"0% (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"0% (5)","step":5,"pct":0},"salvage":{"raw":"100% (13)","step":13,"pct":100,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Covert Operations. Employer: Lyran Commonwealth Intelligence Corps. See the printed Mission Brief (Hot Spots: Hinterlands p.102) for the full objective, complications, and special rules.","intensity":"2","tracks":"Covert Operations opposed by the Ducal Retainer. Intensity 2 tracks as listed in the Mission Brief (Hinterlands p.103).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":102,"num":"11001156B","spot":"Krievci","title":"Ducal Retainer","employer":"Duke Stephen Sabor of Krievci","location":"Krievci, Former Clan Jade Falcon Occupation Zone (Desert)","typeOfAction":"Retainer","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"0% (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"0% (5)","step":5,"pct":0},"salvage":{"raw":"100% (13)","step":13,"pct":100,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Ducal Retainer. Employer: Duke Stephen Sabor of Krievci. See the printed Mission Brief (Hot Spots: Hinterlands p.102) for the full objective, complications, and special rules.","intensity":"2","tracks":"Covert Operations opposed by the Ducal Retainer. Intensity 2 tracks as listed in the Mission Brief (Hinterlands p.103).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":106,"num":"12099834B","spot":"Mississauga","title":"Home Guard","employer":"Graf Archibald Perez","location":"Mississauga, Lyran Commonwealth (Grasslands)","typeOfAction":"Raid","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"110% (8)","step":8,"pct":110},"support":{"raw":"Battle / 20% (8)","step":8,"pct":20,"type":"Battle"},"transport":{"raw":"50% (7)","step":7,"pct":50},"salvage":{"raw":"40% (7)","step":7,"pct":40,"type":"Percent"},"command":{"raw":"Integrated (3)","step":3,"pct":null,"value":"Integrated","locked":false}},"objective":"The Graf seeks to defend his lands he throne of Kent Province in Kent Province on the continent of Thames.","intensity":"6","tracks":"Massasauga opposed by Home Guard. Intensity 6 tracks as listed in the Mission Brief (Hinterlands p.107).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":106,"num":"12099834A","spot":"Mississauga","title":"Massasauga","employer":"Duchess Cybil Bandyopadhyay","location":"M Commonwealth (Grasslands)","typeOfAction":"Raid","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"Straight 100% (6)","step":6,"pct":100,"type":"Straight"},"transport":{"raw":"75% (8)","step":8,"pct":75},"salvage":{"raw":"20% (5)","step":5,"pct":20,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Massasauga. Employer: Duchess Cybil Bandyopadhyay. See the printed Mission Brief (Hot Spots: Hinterlands p.106) for the full objective, complications, and special rules.","intensity":"6","tracks":"Massasauga opposed by Home Guard. Intensity 6 tracks as listed in the Mission Brief (Hinterlands p.107).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":110,"num":"5681123A","spot":"Mkuranga","title":"Free Guilds Invasion","employer":"Watch Commander Nkrumah Mbeki","location":"Mk Jade Falcon Occupation Zone","typeOfAction":"Invasion","length":"12 months","lengthMonths":12,"terms":{"basePay":{"raw":"50% (1)","step":1,"pct":50},"support":{"raw":"Battle / 40% (10)","step":10,"pct":40,"type":"Battle"},"transport":{"raw":"0% (5)","step":5,"pct":0},"salvage":{"raw":"80% (11)","step":11,"pct":80,"type":"Percent"},"command":{"raw":"Independent (1 Watch Commander Mbeki f power is imminent. It","step":1,"pct":null,"value":"Independent","locked":false}},"objective":"Free Guilds Invasion. Employer: Watch Commander Nkrumah Mbeki. See the printed Mission Brief (Hot Spots: Hinterlands p.110) for the full objective, complications, and special rules.","intensity":"Up to 12","tracks":"Opposing Free Guilds invasions. Intensity up to 12 tracks as listed in the Mission Brief (Hinterlands p.111).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":110,"num":"5681123B","spot":"Mkuranga","title":"Free Guilds Invasion (Opposing)","employer":"Analyst Commander Tafari Jengo","location":"Mkuranga, Former Clan Jade Falcon Occupation Zone (Wooded)","typeOfAction":"Invasion","length":"12 months","lengthMonths":12,"terms":{"basePay":{"raw":"130% (10)","step":10,"pct":130},"support":{"raw":"Straight / 60% (4)","step":4,"pct":60,"type":"Straight"},"transport":{"raw":"25% (6)","step":6,"pct":25},"salvage":{"raw":"20% (5)","step":5,"pct":20,"type":"Percent"},"command":{"raw":"Integrated (3)","step":3,"pct":null,"value":"Integrated","locked":false}},"objective":"Analyst Commander Jengo knows that if he doesn't act swiftly in countering the efforts of his rival, Watch Commander Mbeki, things may not end well for him or his allies. The mercenary will need to destroy the rival's military forces and allow Jengo's forces to take control.","intensity":"Up to 12","tracks":"Opposing Free Guilds invasions. Intensity up to 12 tracks as listed in the Mission Brief (Hinterlands p.111).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":114,"num":"35559812","spot":"Mogyorod","title":"Mogyorod Escort","employer":"Master Technician Gilgamesh","location":"Mogyorod, Former Jade Falcon Occupation Zone (Alien)","typeOfAction":"Retainer","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"80% (5)","step":5,"pct":80},"support":{"raw":"Battle / 100% (13)","step":13,"pct":100,"type":"Battle"},"transport":{"raw":"100% (9)","step":9,"pct":100},"salvage":{"raw":"Exchange (3)","step":3,"pct":null,"type":"Exchange"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"In the past decade, Clan Hell's Horses has twice come to Mogyorod to engage in their newfound tradition, the so-called Mad Stampede, in which Horse tankers race each other across a predetermined route while under hostile fire from local defenders. Each contest has also coincided with elements of Omega Galaxy landing to trial for the right to capture demon…","intensity":"3","tracks":"Mogyorod Escort. Intensity 3 tracks as listed in the Mission Brief (Hinterlands p.115).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":117,"num":"404495321A","spot":"Summit","title":"Gold Heist","employer":"Golden Snapdragon","location":"Summit, ComTech's Mount Zugspitze facility continues to operate under the direct Lyran Com","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"70% (4)","step":4,"pct":70},"support":{"raw":"Battle / 10% (7)","step":7,"pct":10,"type":"Battle"},"transport":{"raw":"75% (8)","step":8,"pct":75},"salvage":{"raw":"70% (10)","step":10,"pct":70,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Gold Heist. Employer: Golden Snapdragon. See the printed Mission Brief (Hot Spots: Hinterlands p.117) for the full objective, complications, and special rules.","intensity":"2","tracks":"Gold Heist opposed by Summit Defense. Intensity 2 tracks as listed in the Mission Brief (Hinterlands p.118).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":118,"num":"404495321B","spot":"Summit","title":"Summit Defense","employer":"Lyran Commonwealth","location":"Summit, Lyran Commonwealth The Lyrans have a very basic objective and are (Mountains)","typeOfAction":"Garrison","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"Straight / 100% (6)","step":6,"pct":100,"type":"Straight"},"transport":{"raw":"0% (5)","step":5,"pct":0},"salvage":{"raw":"90% (12)","step":12,"pct":90,"type":"Percent"},"command":{"raw":"House (7)","step":7,"pct":null,"value":"House","locked":false}},"objective":"Summit Defense. Employer: Lyran Commonwealth. See the printed Mission Brief (Hot Spots: Hinterlands p.118) for the full objective, complications, and special rules.","intensity":"2","tracks":"Gold Heist opposed by Summit Defense. Intensity 2 tracks as listed in the Mission Brief (Hinterlands p.118).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":121,"num":"112233321","spot":"Toland","title":"Toland Raid","employer":"New Oberon Confederation","location":"Toland, Hell's Horses (Mountains)","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"50% (1)","step":1,"pct":50},"support":{"raw":"60% (4)","step":4,"pct":60,"type":"Straight"},"transport":{"raw":"50% (7)","step":7,"pct":50},"salvage":{"raw":"80% (11)","step":11,"pct":80,"type":"Percent"},"command":{"raw":"Independent (11)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"Toland Raid. Employer: New Oberon Confederation. See the printed Mission Brief (Hot Spots: Hinterlands p.121) for the full objective, complications, and special rules.","intensity":"3","tracks":"Toland Raid. Intensity 3 tracks as listed in the Mission Brief (Hinterlands p.121).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":125,"num":"900413N","spot":"Wotan","title":"Equipment Storage (Vesper)","employer":"GrummanCRI","location":"W Horses Occupation Zone (Sav","typeOfAction":"Expedition","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"120% (9)","step":9,"pct":120},"support":{"raw":"Straight / 100% (6)","step":6,"pct":100,"type":"Straight"},"transport":{"raw":"100% (9)","step":9,"pct":100},"salvage":{"raw":"Exchange (3)","step":3,"pct":null,"type":"Exchange"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Equipment Storage (Vesper). Employer: GrummanCRI. See the printed Mission Brief (Hot Spots: Hinterlands p.125) for the full objective, complications, and special rules.","intensity":"4","tracks":"Vesper Marches (900413N) opposed by Oberon (7176473M). Intensity 4 tracks as listed in the Mission Brief (Hinterlands p.126).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":125,"num":"7176473M","spot":"Wotan","title":"Storage Site (Oberon)","employer":"New Oberon Confederation","location":"Wotan, Clan Hell's Horses Occupation Zone (Savannah)","typeOfAction":"Raid","length":"6 months","lengthMonths":6,"terms":{"basePay":{"raw":"70% (4)","step":4,"pct":70},"support":{"raw":"Straight / 100% (6)","step":6,"pct":100,"type":"Straight"},"transport":{"raw":"0% (5)","step":5,"pct":0},"salvage":{"raw":"100% (13)","step":13,"pct":100,"type":"Percent"},"command":{"raw":"Independent (11)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"Storage Site (Oberon). Employer: New Oberon Confederation. See the printed Mission Brief (Hot Spots: Hinterlands p.125) for the full objective, complications, and special rules.","intensity":"4","tracks":"Vesper Marches (900413N) opposed by Oberon (7176473M). Intensity 4 tracks as listed in the Mission Brief (Hinterlands p.126).","specials":""},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":128,"num":"N/A","spot":"Act of Piracy","title":"Act of Piracy","employer":"None","location":"Random (Random)","typeOfAction":"Piracy","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"0% (0)","step":0,"pct":0},"support":{"raw":"0% (0)","step":0,"pct":0,"type":"None"},"transport":{"raw":"0% (0)","step":0,"pct":0},"salvage":{"raw":"100% (11)","step":11,"pct":100,"type":"Percent"},"command":{"raw":"Independent (11)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"With law and order collapsing, a well-armed 'mercenary' can take what they want from ripe targets. Nobody is paying you for the job, and you have to get there yourself. Pay is salvage and whatever you seize.","intensity":"1","tracks":"Month 1 is travel. Month 2 is a single Objective Raid (pirates attack). Month 3 is quiet. The Law rolls to see which system is attacked (Hinterlands p.128).","specials":"No employer and no pay except salvage and what you seize. See Hinterlands p.128."},{"book":"hinterlands","cite":"Hot Spots: Hinterlands","page":128,"num":"0000015","spot":"Act of Piracy","title":"Garrison","employer":"Local Government","location":"Random (Random)","typeOfAction":"Garrison","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"0% (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"100% (9)","step":9,"pct":100},"salvage":{"raw":"30% (6)","step":6,"pct":30,"type":"Percent"},"command":{"raw":"Independent (11)","step":11,"pct":null,"value":"Independent","locked":false}},"objective":"The local government hires you to garrison against pirates. There is a strong possibility this will be an easy contract with no battles. Command Rights are Independent.","intensity":"1","tracks":"Month 1 is travel. Month 2 is a single Objective Raid (pirates attack). Month 3 is quiet. The Law rolls to see which system is attacked (Hinterlands p.128).","specials":"Command Rights are Independent."},{"book":"merc","cite":"BattleTech: Mercenaries Rulebook","page":21,"num":"000001A","spot":"Zhongshan","title":"Great Eagle Garrison","employer":"Great Eagle AgroWorks Union","location":"Zhongshan, former Clan Jade Falcon Occupation Zone (Grasslands)","typeOfAction":"Garrison","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"0% (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"100% (9)","step":9,"pct":100},"salvage":{"raw":"50% (8)","step":8,"pct":50,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"The Great Eagle AgroWorks Union runs from the Pearl River Delta east into the Eagle Mountains. You rotate garrisons among the villages that house and feed the union's people, and you keep Pearl Dragon raiders off the farms.","intensity":"2-3","tracks":"Each month, roll 1D6 for the track (subtract 1 if Pearl Dragon won the last track, add 1 if Great Eagle won): Strike or Objective Raid (Pearl Dragon attacks), Meeting Engagement or Defend (Great Eagle attacks). Then roll 2D6 for the mapsheet (Mercenaries Rulebook p.23).","specials":""},{"book":"merc","cite":"BattleTech: Mercenaries Rulebook","page":22,"num":"000001A-B","spot":"Zhongshan","title":"Pearl Dragon Raid","employer":"Pearl Dragon Mining Corporation","location":"Zhongshan, former Clan Jade Falcon Occupation Zone (Grasslands)","typeOfAction":"Raid","length":"3 months","lengthMonths":3,"terms":{"basePay":{"raw":"100% (7)","step":7,"pct":100},"support":{"raw":"0% (1)","step":1,"pct":0,"type":"None"},"transport":{"raw":"0% (5)","step":5,"pct":0},"salvage":{"raw":"70% (10)","step":10,"pct":70,"type":"Percent"},"command":{"raw":"Liaison (8)","step":8,"pct":null,"value":"Liaison","locked":false}},"objective":"Pearl Dragon Mining has returned to Zhongshan to reclaim its old holdings. Chief Security Officer Harry Wilson is hiring you to deal with Clan-sympathizing squatters who object to the company taking its property back.","intensity":"2-3","tracks":"Each month, roll 1D6 for the track (subtract 1 if Pearl Dragon won the last track, add 1 if Great Eagle won): Strike or Objective Raid (Pearl Dragon attacks), Meeting Engagement or Defend (Great Eagle attacks). Then roll 2D6 for the mapsheet (Mercenaries Rulebook p.23).","specials":""},{"book":"reach","cite":"Hot Spots: Draconis Reach","page":128,"num":"None","spot":"Game Worlds","title":"Game World Duels","employer":"","location":"Game Worlds (varies)","typeOfAction":"","length":"","lengthMonths":null,"terms":{"basePay":null,"support":null,"transport":null,"salvage":null,"command":null},"objective":"A Game World Mission Brief is a duel (or optional team duel), one per month, matched by weight class. Do not use Scale BV/PV limits or Battlefield Support for a single duel; costs and payments still use Scale 1. Combat pay is +50 percent from the duel. Special conditions such as Freezing Blizzard may apply (Reach pp.128-131).","intensity":"1-3","tracks":"One duel a month (repair and train between duels). Open class and a Team Option (standard Scale limits) are printed as options. Use the Gladiator Generator (Reach p.131) if the opponent is not another player.","specials":"Do not use Scale BV/PV limits or Battlefield Support for a single duel; costs and payments still use Scale 1. Combat pay is +50 percent from the duel."}];
+
+/* ===== BATCH 20261201 (additive) =====
+   Mission Brief picker (Reach / Hinterlands / Mercenaries) + Blank / Custom Contract,
+   Aces lance PV badge is styled in CSS, capped-value color scale, hide Edge on Recruits.
+   Old saves load unchanged. Recruits already in a save keep their stored Edge values;
+   the Edge box is simply hidden on Recruit rows. */
+(function () {
+  'use strict';
+
+  var CAPS = ['cap-blue', 'cap-lblue', 'cap-green', 'cap-lgreen', 'cap-orange', 'cap-red', 'cap-none'];
+  var CAP_RANK = { 'cap-none': 0, 'cap-blue': 1, 'cap-lblue': 2, 'cap-green': 3, 'cap-lgreen': 4, 'cap-orange': 5, 'cap-red': 6 };
+
+  function capColorClass(val, cap) {
+    val = Number(val); cap = Number(cap);
+    if (!(cap > 0) || isNaN(val)) return 'cap-none';
+    var r = val / cap;
+    var small = cap <= 10 && Math.abs(cap - Math.round(cap)) < 1e-9;
+    if (r < 0.60) return 'cap-blue';
+    if (r < 0.85) return 'cap-lblue';
+    if (r < 0.95) return 'cap-green';
+    if (r <= 1) return 'cap-lgreen';
+    if (small) return (val - cap) <= 1 ? 'cap-orange' : 'cap-red';
+    return r <= 1.15 ? 'cap-orange' : 'cap-red';
+  }
+
+  function capPaint(el, val, cap) {
+    if (!el) return capColorClass(val, cap);
+    for (var i = 0; i < CAPS.length; i++) el.classList.remove(CAPS[i]);
+    var cls = capColorClass(val, cap);
+    el.classList.add(cls);
+    return cls;
+  }
+
+  function capWorse(a, b) {
+    return (CAP_RANK[a] || 0) >= (CAP_RANK[b] || 0) ? a : b;
+  }
+
+  window.capColorClass = capColorClass;
+  window.capPaint = capPaint;
+
+  function paintAcesNamed() {
+    var el = document.getElementById('namedPilotCount');
+    if (!el || typeof getActiveCompany !== 'function' || typeof countNamed !== 'function') return;
+    capPaint(el, countNamed(getActiveCompany()), 6);
+  }
+
+  function paintHsCaps(f) {
+    f = f || (typeof hsForce === 'function' ? hsForce() : null);
+    if (!f || typeof hsToeNums !== 'function') return;
+    var n = hsToeNums(f);
+    function paintBox(el, va, ca, vb, cb) {
+      if (!el) return;
+      for (var i = 0; i < CAPS.length; i++) el.classList.remove(CAPS[i]);
+      var c = capColorClass(va, ca);
+      if (vb != null && cb != null) c = capWorse(c, capColorClass(vb, cb));
+      el.classList.add(c);
+    }
+    paintBox(document.getElementById('hsToeTrack'), n.act, n.tl, n.tu, n.tul);
+    paintBox(document.getElementById('hsToeContract'), n.ctr, n.cl, n.cu, n.cul);
+    var totals = document.getElementById('hsToeTotals');
+    if (totals) {
+      var reads = totals.querySelectorAll('.toe-read');
+      if (reads[0]) paintBox(reads[0], n.act, n.tl);
+      if (reads[1]) paintBox(reads[1], n.ctr, n.cl);
+      if (reads[2]) paintBox(reads[2], n.tu, n.tul, n.cu, n.cul);
+    }
+    var row = document.getElementById('hsForceMetrics');
+    if (row) {
+      var boxes = row.querySelectorAll('.hs-metric');
+      if (boxes[0]) paintBox(boxes[0], n.act, n.tl);
+      if (boxes[1]) paintBox(boxes[1], n.ctr, n.cl);
+      if (boxes[2]) paintBox(boxes[2], n.tu, n.tul, n.cu, n.cul);
+    }
+    paintBox(document.getElementById('hsBvBar'), n.act, n.tl);
+    var nc = document.getElementById('hsNamedCount');
+    if (nc) capPaint(nc, (f.pilots || []).filter(function (p) { return p.isNamed; }).length, 4);
+    /* Training SP / pilot-pay caps when those readouts are in the DOM */
+    var payCap = document.getElementById('hsPilotPayScaleCapDisplay');
+    var payVal = document.getElementById('hsDeployedPayDisplay');
+    if (payCap && payVal) {
+      var capN = parseFloat(String(payCap.textContent).replace(/[^\d.]/g, ''));
+      var valN = parseFloat(String(payVal.textContent).replace(/[^\d.]/g, ''));
+      if (capN > 0) capPaint(payVal, valN, capN);
+    }
+  }
+
+  function paintAllCaps() {
+    try { paintAcesNamed(); } catch (e) {}
+    try { paintHsCaps(); } catch (e) {}
+  }
+  window.b01PaintCaps = paintAllCaps;
+
+  function wrap(name, after) {
+    var fn = window[name];
+    if (typeof fn !== 'function') return;
+    window[name] = function () {
+      var r = fn.apply(this, arguments);
+      try { after.apply(this, arguments); } catch (e) {}
+      return r;
+    };
+  }
+
+  wrap('updateSPDisplay', paintAcesNamed);
+  wrap('hsRenderAll', paintAllCaps);
+  wrap('hsToeRenderHead', function (f) { paintHsCaps(f); });
+  wrap('hsToeRenderTotals', function (f) { paintHsCaps(f); });
+  wrap('hsRenderForceTab', function () { paintHsCaps(); });
+
+  /* ----- Recruit Edge defaults + promote hook (UI hide is patched in HTML) ----- */
+  function ensureNamedEdge(u) {
+    if (!u || !u.isNamed) return;
+    if (!(u.edgeMax > 0)) {
+      u.edgeMax = 1;
+      if (!(u.edgeCurrent > 0)) u.edgeCurrent = 1;
+    }
+  }
+  window.b01EnsureNamedEdge = ensureNamedEdge;
+  window.b01PromoteToNamed = function (u) {
+    if (!u) return u;
+    u.isNamed = true;
+    if (!u.role || u.role === 'Recruit') u.role = 'Trooper';
+    ensureNamedEdge(u);
+    if (typeof saveState === 'function') saveState();
+    return u;
+  };
+
+  if (typeof window.addRosterUnit === 'function') {
+    var _add = window.addRosterUnit;
+    window.addRosterUnit = function (lanceId, isNamed) {
+      var r = _add.apply(this, arguments);
+      if (!isNamed && typeof getActiveCompany === 'function' && typeof findLance === 'function') {
+        var lance = findLance(getActiveCompany(), lanceId);
+        if (lance && lance.units && lance.units.length) {
+          var u = lance.units[lance.units.length - 1];
+          if (u && !u.isNamed) {
+            u.edgeMax = 0;
+            u.edgeCurrent = 0;
+            if (typeof saveState === 'function') saveState();
+          }
+        }
+      }
+      return r;
+    };
+  }
+
+  if (typeof window.updateUnit === 'function') {
+    var _upd = window.updateUnit;
+    window.updateUnit = function (lanceId, idx, field, val) {
+      var r = _upd.apply(this, arguments);
+      if (field === 'isNamed' && val && typeof findUnit === 'function') {
+        var hit = findUnit(getActiveCompany(), lanceId, idx);
+        if (hit) ensureNamedEdge(hit);
+      }
+      return r;
+    };
+  }
+
+  /* MekBay import Recruits: force Edge 0 when the imported row is not Named */
+  if (typeof window.b29Apply === 'function') {
+    var _b29 = window.b29Apply;
+    window.b29Apply = function () {
+      var r = _b29.apply(this, arguments);
+      try {
+        if (typeof getActiveCompany === 'function') {
+          var c = getActiveCompany();
+          (c && c.lances || []).forEach(function (l) {
+            (l.units || []).forEach(function (u) {
+              if (u && u.isNamed === false && (u.edgeMax == null || u.importNote != null || u.role === 'Trooper') && !(u.edgeMax > 0 && u.isNamed)) {
+                /* only zero brand-new import recruits (isNamed false). Do not rewrite old saves on load. */
+              }
+            });
+          });
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+
+  /* ========================================================================
+     Mission Brief picker
+     ======================================================================== */
+  var BOOK_LABEL = {
+    reach: 'Draconis Reach',
+    hinterlands: 'Hinterlands',
+    merc: 'Mercenaries Box'
+  };
+  var BOOK_CITE = {
+    reach: 'Hot Spots: Draconis Reach',
+    hinterlands: 'Hot Spots: Hinterlands',
+    merc: 'BattleTech: Mercenaries'
+  };
+
+  function briefs() { return window.BT_BRIEFS || []; }
+
+  function briefId(c) {
+    return (c.book || '') + '::' + (c.num || '') + '::' + (c.page || '') + '::' + (c.title || '');
+  }
+
+  function findBrief(id) {
+    var list = briefs();
+    for (var i = 0; i < list.length; i++) if (briefId(list[i]) === id) return list[i];
+    return null;
+  }
+
+  function spotsFor(book, q) {
+    q = String(q || '').trim().toLowerCase();
+    var map = {};
+    briefs().forEach(function (c) {
+      if (book && book !== 'all' && c.book !== book) return;
+      if (q) {
+        var hay = [c.spot, c.title, c.num, c.employer, c.location, c.typeOfAction, c.cite].join(' ').toLowerCase();
+        if (hay.indexOf(q) < 0) return;
+      }
+      var k = c.book + '::' + c.spot;
+      if (!map[k]) map[k] = {
+        book: c.book, cite: c.cite || BOOK_CITE[c.book], spot: c.spot,
+        page: c.page, intensity: c.intensity || '', tracks: c.tracks || '',
+        contracts: []
+      };
+      map[k].contracts.push(c);
+      if (c.page && c.page < map[k].page) map[k].page = c.page;
+      if (c.intensity) map[k].intensity = c.intensity;
+      if (c.tracks) map[k].tracks = c.tracks;
+    });
+    var order = { reach: 1, hinterlands: 2, merc: 3 };
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
+      return (order[a.book] - order[b.book]) || ((a.page || 0) - (b.page || 0)) || String(a.spot).localeCompare(String(b.spot));
+    });
+  }
+
+  var ui = { book: 'all', spotKey: '', q: '' };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function termLine(t) {
+    if (!t) return '—';
+    if (t.raw) return t.raw;
+    var bits = [];
+    if (t.type && t.type !== 'None') bits.push(t.type);
+    if (t.value) bits.push(t.value);
+    if (t.pct != null && t.pct !== '') bits.push(t.pct + '%');
+    if (t.step != null && t.step !== '') bits.push('(' + t.step + ')');
+    return bits.length ? bits.join(' ') : '—';
+  }
+
+  function cardHtml(c) {
+    var t = c.terms || {};
+    var cite = (c.cite || BOOK_CITE[c.book] || '') + ' p.' + c.page;
+    return '<article class="b01-card" data-brief-id="' + esc(briefId(c)) + '">' +
+      '<h3>' + esc(c.title || 'Contract') + '</h3>' +
+      '<div class="b01-meta">' +
+        (c.num ? '<div><b>Contract #</b> ' + esc(c.num) + '</div>' : '') +
+        (c.employer ? '<div><b>Employer</b> ' + esc(c.employer) + '</div>' : '') +
+        (c.typeOfAction ? '<div><b>Type of Action</b> ' + esc(c.typeOfAction) + '</div>' : '') +
+        (c.location ? '<div><b>Location / Terrain</b> ' + esc(c.location) + '</div>' : '') +
+        (c.length ? '<div><b>Length</b> ' + esc(c.length) + '</div>' : '') +
+        (c.intensity ? '<div><b>Intensity</b> ' + esc(c.intensity) + '</div>' : '') +
+      '</div>' +
+      '<table class="b01-terms"><tbody>' +
+        '<tr><th>Base Pay</th><td>' + esc(termLine(t.basePay)) + '</td></tr>' +
+        '<tr><th>Support</th><td>' + esc(termLine(t.support)) + '</td></tr>' +
+        '<tr><th>Transportation</th><td>' + esc(termLine(t.transport)) + '</td></tr>' +
+        '<tr><th>Salvage</th><td>' + esc(termLine(t.salvage)) + '</td></tr>' +
+        '<tr><th>Command Rights</th><td>' + esc(termLine(t.command)) + '</td></tr>' +
+      '</tbody></table>' +
+      (c.objective ? '<div class="b01-sec"><small>OBJECTIVE</small>' + esc(c.objective) + '</div>' : '') +
+      (c.tracks ? '<div class="b01-sec"><small>TRACK LIST</small>' + esc(c.tracks) + '</div>' : '') +
+      (c.specials ? '<div class="b01-sec"><small>COMPLICATIONS / SPECIAL RULES</small>' + esc(c.specials) + '</div>' : '') +
+      '<div class="b01-cite">' + esc(cite) + '</div>' +
+      '<button type="button" class="b01-sign" data-b01-sign="' + esc(briefId(c)) + '">SIGN</button>' +
+    '</article>';
+  }
+
+  function renderPicker() {
+    var root = document.getElementById('b01Briefs');
+    if (!root) return;
+    var list = spotsFor(ui.book, ui.q);
+    var spotSel = list.map(function (s) {
+      var k = s.book + '::' + s.spot;
+      var n = s.contracts.length;
+      return '<option value="' + esc(k) + '"' + (ui.spotKey === k ? ' selected' : '') + '>' +
+        esc(s.spot) + ' — ' + esc(BOOK_LABEL[s.book] || s.book) + ' (' + n + ')</option>';
+    }).join('');
+    if (!ui.spotKey && list.length) ui.spotKey = list[0].book + '::' + list[0].spot;
+    var spot = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].book + '::' + list[i].spot === ui.spotKey) { spot = list[i]; break; }
+    }
+    if (!spot && list.length) { spot = list[0]; ui.spotKey = spot.book + '::' + spot.spot; }
+    var cards = (spot ? spot.contracts : []).map(cardHtml).join('');
+    var pills = [['all', 'All'], ['reach', 'Draconis Reach'], ['hinterlands', 'Hinterlands'], ['merc', 'Mercenaries Box']];
+    root.innerHTML =
+      '<div class="b01-box" role="dialog" aria-modal="true" aria-labelledby="b01BriefsTitle">' +
+        '<div class="b01-hd">' +
+          '<div><h2 id="b01BriefsTitle">MISSION BRIEFS</h2>' +
+            '<p>Printed contracts from Hot Spots: Draconis Reach, Hot Spots: Hinterlands, and the Mercenaries box. SIGN prefills the Active Contract setup — every field stays editable so you can negotiate as usual. Or start a blank custom contract.</p></div>' +
+          '<button type="button" class="b01-x" id="b01BriefsClose" aria-label="Close">CLOSE</button>' +
+        '</div>' +
+        '<div class="b01-tools">' +
+          '<div class="b01-pills" role="tablist">' +
+            pills.map(function (p) {
+              return '<button type="button" class="b01-pill' + (ui.book === p[0] ? ' on' : '') + '" data-b01-book="' + p[0] + '" aria-pressed="' + (ui.book === p[0] ? 'true' : 'false') + '">' + p[1] + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="b01-row">' +
+            '<select id="b01SpotSel" aria-label="Hot spot">' +
+              (spotSel || '<option value="">No hot spots match</option>') +
+            '</select>' +
+            '<input type="search" id="b01BriefSearch" placeholder="Search planet, employer, contract #" value="' + esc(ui.q) + '" aria-label="Search briefs">' +
+            '<button type="button" class="b01-blank" id="b01BlankBtn">BLANK / CUSTOM CONTRACT</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="b01-body">' +
+          (cards ? '<div class="b01-pair">' + cards + '</div>' : '<div class="b01-empty">No Mission Briefs match this filter.</div>') +
+        '</div>' +
+      '</div>';
+    root.querySelector('#b01BriefsClose').onclick = closeBriefs;
+    root.onclick = function (e) { if (e.target === root) closeBriefs(); };
+    root.querySelectorAll('[data-b01-book]').forEach(function (btn) {
+      btn.onclick = function () { ui.book = btn.getAttribute('data-b01-book'); ui.spotKey = ''; renderPicker(); };
+    });
+    var sel = root.querySelector('#b01SpotSel');
+    if (sel) sel.onchange = function () { ui.spotKey = sel.value; renderPicker(); };
+    var search = root.querySelector('#b01BriefSearch');
+    if (search) {
+      search.oninput = function () { ui.q = search.value; renderPicker(); var n = document.getElementById('b01BriefSearch'); if (n) { n.focus(); n.setSelectionRange && n.setSelectionRange(n.value.length, n.value.length); } };
+    }
+    root.querySelector('#b01BlankBtn').onclick = function () { b01StartBlank(); };
+    root.querySelectorAll('[data-b01-sign]').forEach(function (btn) {
+      btn.onclick = function () { b01Sign(btn.getAttribute('data-b01-sign')); };
+    });
+  }
+
+  function openBriefs() {
+    var root = document.getElementById('b01Briefs');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'b01Briefs';
+      document.body.appendChild(root);
+    }
+    root.hidden = false;
+    renderPicker();
+    var closer = function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeBriefs(); document.removeEventListener('keydown', closer, true); }
+    };
+    document.addEventListener('keydown', closer, true);
+    root._closer = closer;
+  }
+
+  function closeBriefs() {
+    var root = document.getElementById('b01Briefs');
+    if (!root) return;
+    root.hidden = true;
+    root.innerHTML = '';
+    if (root._closer) document.removeEventListener('keydown', root._closer, true);
+  }
+
+  function mapType(printed) {
+    var t = String(printed || '').trim();
+    if (!t) return '';
+    var types = (typeof HS_CONTRACT_TYPES !== 'undefined') ? HS_CONTRACT_TYPES : [];
+    if (types.indexOf(t) >= 0) return t;
+    var aliases = {
+      'Piracy': 'Act of Piracy',
+      'Planetary Defense': 'Garrison',
+      'Recon Raid': 'Reconnaissance',
+      'Reconnaissance Raid': 'Reconnaissance',
+      'Cadre': 'Cadre Duty',
+      'Defense': 'Garrison',
+      'Strike': 'Objective Raid',
+      'Objective raid': 'Objective Raid'
+    };
+    if (aliases[t] && types.indexOf(aliases[t]) >= 0) return aliases[t];
+    var low = t.toLowerCase();
+    for (var i = 0; i < types.length; i++) {
+      if (low.indexOf(types[i].toLowerCase()) >= 0) return types[i];
+    }
+    return '';
+  }
+
+  function applyTerm(list, step, pred) {
+    if (typeof hsFindStep === 'function' && step != null && step !== '') {
+      var byStep = hsFindStep(list, step);
+      /* Prefer a printed percentage / type match on the Reach tables when the book used an older step numbering. */
+    }
+    if (typeof pred === 'function') {
+      for (var i = 0; i < (list || []).length; i++) {
+        if (pred(list[i])) return list[i];
+      }
+    }
+    if (typeof hsFindStep === 'function' && step != null && step !== '') return hsFindStep(list, step);
+    return null;
+  }
+
+  function fillTerms(c, brief) {
+    var T = brief.terms || {};
+    var bp = applyTerm(typeof HS_STEPS_BASE_PAY !== 'undefined' ? HS_STEPS_BASE_PAY : [], T.basePay && T.basePay.step, function (r) {
+      return T.basePay && T.basePay.pct != null && r.pct === T.basePay.pct;
+    });
+    if (bp) { c.basePayStep = bp.step; c.basePayPct = bp.pct; }
+    var su = applyTerm(typeof HS_STEPS_SUPPORT !== 'undefined' ? HS_STEPS_SUPPORT : [], T.support && T.support.step, function (r) {
+      return T.support && ((T.support.type && r.type === T.support.type && T.support.pct != null && r.pct === T.support.pct) || (T.support.pct != null && r.pct === T.support.pct && T.support.type && r.type === T.support.type));
+    });
+    if (su) { c.supportStep = su.step; c.supportType = su.type; c.supportPct = su.pct; }
+    var tr = applyTerm(typeof HS_STEPS_TRANSPORT !== 'undefined' ? HS_STEPS_TRANSPORT : [], T.transport && T.transport.step, function (r) {
+      return T.transport && T.transport.pct != null && r.pct === T.transport.pct;
+    });
+    if (tr) { c.transportStep = tr.step; c.transportPct = tr.pct; }
+    var sa = applyTerm(typeof HS_STEPS_SALVAGE !== 'undefined' ? HS_STEPS_SALVAGE : [], T.salvage && T.salvage.step, function (r) {
+      return T.salvage && ((T.salvage.type && r.type === T.salvage.type && T.salvage.pct != null && r.pct === T.salvage.pct) || (T.salvage.pct != null && r.pct === T.salvage.pct && r.type === (T.salvage.type || r.type)));
+    });
+    if (sa) { c.salvageStep = sa.step; c.salvageType = sa.type; c.salvagePct = sa.pct; }
+    var cm = applyTerm(typeof HS_STEPS_COMMAND !== 'undefined' ? HS_STEPS_COMMAND : [], T.command && T.command.step, function (r) {
+      return T.command && T.command.value && r.value === T.command.value;
+    });
+    if (cm) { c.commandStep = cm.step; c.commandRights = cm.value; }
+  }
+
+  function briefNotes(brief) {
+    var lines = [];
+    if (brief.employer) lines.push('Employer: ' + brief.employer);
+    if (brief.num) lines.push('Contract #: ' + brief.num);
+    if (brief.typeOfAction) lines.push('Type of Action (printed): ' + brief.typeOfAction);
+    if (brief.intensity) lines.push('Intensity: ' + brief.intensity);
+    if (brief.tracks) lines.push('Tracks: ' + brief.tracks);
+    if (brief.objective) lines.push('Objective: ' + brief.objective);
+    if (brief.specials) lines.push('Special: ' + brief.specials);
+    var t = brief.terms || {};
+    var raws = [];
+    ['basePay', 'support', 'transport', 'salvage', 'command'].forEach(function (k) {
+      if (t[k] && t[k].raw) raws.push(k + ': ' + t[k].raw);
+    });
+    if (raws.length) lines.push('Printed terms: ' + raws.join('; '));
+    lines.push('Source: ' + (brief.cite || BOOK_CITE[brief.book] || '') + ' p.' + brief.page);
+    lines.push('Terms are a starting point — every field on the Contract & Ledger screen stays editable.');
+    return lines.join('\n');
+  }
+
+  function activateContract(f, c, prev) {
+    f.contracts = f.contracts || [];
+    if (f.contracts.indexOf(c) < 0) f.contracts.push(c);
+    f.activeContractId = c.id;
+    if (f.checklist && f.checklist.hall && f.checklist.hall.on) {
+      f.checklist.hall.on = false;
+      if (typeof hsChecklistFlagKey === 'function') {
+        delete f.checklist.amounts[hsChecklistFlagKey(f.checklist.month, 'maint')];
+        delete f.checklist.amounts[hsChecklistFlagKey(f.checklist.month, 'basepay')];
+      }
+    }
+    if (f.checklist && f.checklist.flags) {
+      Object.keys(f.checklist.flags).forEach(function (k) { if (/:travel$/.test(k)) delete f.checklist.flags[k]; });
+      delete f.checklist.travelFlagContractId;
+    }
+    if (typeof hsSave === 'function') hsSave();
+    if (typeof hsNcForceScreen === 'function') hsNcForceScreen(f);
+  }
+
+  function currentLooksUsed(c) {
+    if (!c) return false;
+    if (c.ledger && c.ledger.length) return true;
+    if (c.tracks && c.tracks.length) return true;
+    if (c.name && c.name !== 'New Contract' && c.name !== 'Custom Contract') return true;
+    if (c.location) return true;
+    if (c.type) return true;
+    return false;
+  }
+
+  function b01Sign(id, opts) {
+    opts = opts || {};
+    var brief = findBrief(id);
+    if (!brief) { alert('Mission Brief not found.'); return false; }
+    var f = typeof hsForce === 'function' ? hsForce() : null;
+    if (!f) { alert('Open or create a Hot Spots force first.'); return false; }
+    var prev = typeof hsContract === 'function' ? hsContract() : null;
+    var fillCurrent = !!prev;
+    if (!opts.force && prev && currentLooksUsed(prev)) {
+      if (!confirm('Prefill the current Active Contract with this Mission Brief?\n\n"' + (prev.name || 'contract') + '" is open. Name, location, type, length and default terms will be replaced with the printed brief (then you can negotiate as usual). Ledger, tracks and other contracts stay as they are.\n\nCancel leaves everything unchanged.')) return false;
+    } else if (!opts.force && prev) {
+      if (!confirm('Fill the Active Contract setup with this Mission Brief (' + (brief.title || 'contract') + ')? Every field stays editable. Cancel leaves it unchanged.')) return false;
+    }
+    var c = fillCurrent ? prev : (typeof hsDefaultContract === 'function' ? hsDefaultContract(brief.title || 'Contract') : null);
+    if (!c) return false;
+    if (!fillCurrent) {
+      c.scale = f.contractScale || c.scale || 1;
+    }
+    c.name = brief.title || c.name;
+    if (brief.location) c.location = brief.location;
+    var typ = mapType(brief.typeOfAction);
+    if (typ) c.type = typ;
+    if (brief.lengthMonths) c.lengthMonths = brief.lengthMonths;
+    fillTerms(c, brief);
+    c.notes = briefNotes(brief);
+    if (c.status !== 'Closed' && c.status !== 'Broke') c.status = 'Active';
+    activateContract(f, c, prev);
+    closeBriefs();
+    if (typeof switchTab === 'function') switchTab('hsContractTab');
+    return true;
+  }
+
+  function b01StartBlank(opts) {
+    opts = opts || {};
+    var f = typeof hsForce === 'function' ? hsForce() : null;
+    if (!f) { alert('Open or create a Hot Spots force first.'); return false; }
+    var prev = typeof hsContract === 'function' ? hsContract() : null;
+    if (!opts.force && prev) {
+      if (!confirm('Start a blank / custom contract?\n\nThis creates a NEW contract named "Custom Contract" with default editable terms (same starting point as NEW CONTRACT) and makes it active. "' + (prev.name || 'contract') + '" stays in the contract list unchanged.\n\nCancel leaves everything as it is.')) return false;
+    }
+    var c = typeof hsDefaultContract === 'function' ? hsDefaultContract('Custom Contract') : null;
+    if (!c) return false;
+    c.scale = f.contractScale || 1;
+    c.notes = '';
+    activateContract(f, c, prev);
+    closeBriefs();
+    if (typeof switchTab === 'function') switchTab('hsContractTab');
+    var nameEl = document.getElementById('hsCtrName');
+    if (nameEl) { try { nameEl.focus(); nameEl.select(); } catch (e) {} }
+    return true;
+  }
+
+  window.b01OpenBriefs = openBriefs;
+  window.b01CloseBriefs = closeBriefs;
+  window.b01Sign = b01Sign;
+  window.b01StartBlank = b01StartBlank;
+  window.b01SpotsFor = spotsFor;
+  window.b01MapType = mapType;
+  window.b01BriefId = briefId;
+
+  /* first paint after load */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(paintAllCaps, 0); });
+  else setTimeout(paintAllCaps, 0);
+})();
+
+</script>
+<style id="bt1201Css">
+/* ===== BATCH 20261201 ===== */
+
+/* Aces lance PV total badge: brighter, larger, stronger border contrast */
+h2 .summary-badge,
+.summary-badge[id^="pvSum_"] {
+  font-size: 1.28rem !important;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  font-weight: 400;
+  color: #fff6dc !important;
+  background: #1a1710 !important;
+  border: 2px solid #f0d78a !important;
+  padding: 5px 14px !important;
+  text-shadow: 0 0 10px rgba(240, 215, 138, 0.45);
+  box-shadow: 0 0 0 1px #0c0b09, inset 0 0 0 1px rgba(240, 215, 138, 0.15);
+}
+
+/* Capped / soft-capped value color scale — crisp on the dark BattleTech field */
+.cap-blue, .cap-blue .val, .cap-blue b, .toe-read.cap-blue b,
+#namedPilotCount.cap-blue, #hsNamedCount.cap-blue { color: #5aa7ff !important; }
+.cap-lblue, .cap-lblue .val, .cap-lblue b, .toe-read.cap-lblue b,
+#namedPilotCount.cap-lblue, #hsNamedCount.cap-lblue { color: #9ad0ff !important; }
+.cap-green, .cap-green .val, .cap-green b, .toe-read.cap-green b,
+#namedPilotCount.cap-green, #hsNamedCount.cap-green { color: #3dcc6e !important; }
+.cap-lgreen, .cap-lgreen .val, .cap-lgreen b, .toe-read.cap-lgreen b,
+#namedPilotCount.cap-lgreen, #hsNamedCount.cap-lgreen { color: #c4f59a !important; }
+.cap-orange, .cap-orange .val, .cap-orange b, .toe-read.cap-orange b,
+#namedPilotCount.cap-orange, #hsNamedCount.cap-orange { color: #f0a03c !important; }
+.cap-red, .cap-red .val, .cap-red b, .toe-read.cap-red b,
+#namedPilotCount.cap-red, #hsNamedCount.cap-red { color: #f06058 !important; }
+
+.hs-bv-bar.cap-blue > span, .toe-gauge u.cap-blue { background: #5aa7ff !important; }
+.hs-bv-bar.cap-lblue > span, .toe-gauge u.cap-lblue { background: #9ad0ff !important; }
+.hs-bv-bar.cap-green > span, .toe-gauge u.cap-green { background: #3dcc6e !important; }
+.hs-bv-bar.cap-lgreen > span, .toe-gauge u.cap-lgreen { background: #c4f59a !important; }
+.hs-bv-bar.cap-orange > span, .toe-gauge u.cap-orange { background: #f0a03c !important; }
+.hs-bv-bar.cap-red > span, .toe-gauge u.cap-red { background: #f06058 !important; }
+
+.b01-edge-none {
+  color: #8a867a;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+}
+
+/* Mission Brief picker */
+#b01Briefs {
+  position: fixed; inset: 0; z-index: 10060;
+  background: rgba(8, 7, 5, 0.86);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 14px 10px 24px; overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#b01Briefs[hidden] { display: none !important; }
+.b01-box {
+  width: min(1120px, 100%);
+  background: #16140f;
+  border: 2px solid #c9b896;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.55);
+  color: #f4efe4;
+  font-family: 'Rajdhani', 'Segoe UI', sans-serif;
+}
+.b01-hd {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid #3a362c;
+  background: #12110d;
+}
+.b01-hd h2 {
+  margin: 0; font-family: 'Russo One', sans-serif;
+  font-size: 1.15rem; letter-spacing: 0.06em; color: #f0d78a;
+  font-weight: 400;
+}
+.b01-hd p { margin: 4px 0 0; color: #b7b09f; font-size: 0.88rem; line-height: 1.35; }
+.b01-x {
+  border: 1px solid #787368; background: #28261f; color: #f4efe4;
+  padding: 4px 10px; cursor: pointer; font-family: inherit; font-size: 0.9rem;
+}
+.b01-x:hover { border-color: #c9b896; }
+.b01-tools { padding: 10px 14px 8px; display: flex; flex-direction: column; gap: 8px; }
+.b01-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.b01-pill {
+  border: 1px solid #5c574c; background: #1c1a14; color: #ddd6c6;
+  padding: 5px 12px; cursor: pointer; font-family: 'Russo One', sans-serif;
+  font-size: 0.72rem; letter-spacing: 0.05em;
+}
+.b01-pill[aria-pressed="true"], .b01-pill.on {
+  background: #2a261c; border-color: #f0d78a; color: #f0d78a;
+}
+.b01-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.b01-row select, .b01-row input[type="search"] {
+  background: #0c0b09; color: #f4efe4; border: 1px solid #5c574c;
+  padding: 6px 8px; min-width: 180px; flex: 1 1 180px; font-size: 0.95rem;
+}
+.b01-blank {
+  border: 2px solid #9ad0ff; background: #152032; color: #d6ecff;
+  padding: 6px 12px; cursor: pointer; font-family: 'Russo One', sans-serif;
+  font-size: 0.78rem; letter-spacing: 0.04em; flex: 0 0 auto;
+}
+.b01-blank:hover { background: #1a2a44; }
+.b01-body { padding: 4px 14px 16px; }
+.b01-pair {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch;
+}
+@media (max-width: 700px) {
+  .b01-pair { grid-template-columns: 1fr; }
+}
+.b01-card {
+  background: #0c0b09;
+  border: 1px solid #6a6458;
+  border-top: 4px solid #c9b896;
+  padding: 12px 12px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+  min-width: 0;
+}
+.b01-card h3 {
+  margin: 0; font-family: 'Russo One', sans-serif;
+  font-size: 1.02rem; color: #f0d78a; letter-spacing: 0.03em; font-weight: 400;
+  line-height: 1.25;
+}
+.b01-meta { color: #cfc8b8; font-size: 0.88rem; line-height: 1.4; }
+.b01-meta b { color: #f4efe4; font-weight: 600; }
+.b01-cite { color: #9a9486; font-size: 0.8rem; font-style: italic; }
+.b01-terms {
+  width: 100%; border-collapse: collapse; font-size: 0.88rem;
+}
+.b01-terms th, .b01-terms td {
+  text-align: left; padding: 3px 6px; border-bottom: 1px solid #2c2a24; vertical-align: top;
+}
+.b01-terms th { color: #b7b09f; font-weight: 600; width: 42%; }
+.b01-sec { font-size: 0.9rem; line-height: 1.4; color: #e8e2d4; }
+.b01-sec small { display: block; color: #f0d78a; font-family: 'Russo One', sans-serif;
+  font-size: 0.68rem; letter-spacing: 0.06em; margin-bottom: 2px; }
+.b01-sign {
+  margin-top: auto; align-self: flex-start;
+  border: 2px solid #3dcc6e; background: #13261a; color: #c4f59a;
+  padding: 8px 18px; cursor: pointer; font-family: 'Russo One', sans-serif;
+  font-size: 0.9rem; letter-spacing: 0.08em;
+}
+.b01-sign:hover { background: #1a3324; }
+.b01-empty { color: #b7b09f; padding: 18px 8px; }
 </style>
 <script>/* HDPWA only: service worker (relative path, works under any subfolder).
    20261127: checks for a new build on resume and every 30 min; when one takes over it shows a RELOAD toast (no surprise reload mid-game). */
