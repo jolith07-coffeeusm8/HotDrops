@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261203-dd43225d">
+  <meta name="hdpwa-version" content="20261203b-9848d5e8">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -2217,6 +2217,13 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
       <!-- Size-Based Repair Shop & Omni Reconfig -->
       <div class="card">
         <h2>2. DAMAGE REPAIR &amp; LOGISTICS</h2>
+        <div class="form-group b03b-repair-pick">
+          <label>UNIT FROM ROSTER</label>
+          <select id="b03bRepairUnit" onchange="b03bPrefillRepair()" aria-label="Fill repair cost from a roster unit's damage status">
+            <option value="">— manual entry —</option>
+          </select>
+          <div id="b03bRepairNote" class="b03b-rnote"></div>
+        </div>
         <div class="form-group">
           <label>UNIT CHASSIS TYPE</label>
           <select id="repairType" onchange="calcSingleRepairCost()">
@@ -2240,12 +2247,13 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
             <option value="structure">STRUCTURE / CRITICAL (SIZE x 40 SP)</option>
             <option value="crippled">CRIPPLED UNIT (SIZE x 60 SP)</option>
             <option value="destroyed">FRAME DESTROYED (SIZE x 100 SP)</option>
+            <option value="lost">TRULY DESTROYED (LOST, 0 SP — ACES p.33)</option>
           </select>
         </div>
         <div style="background:#0c0b09; padding:12px; border-radius:4px; border:2px solid var(--border-light); margin-bottom:16px;">
           CALCULATED REPAIR COST: <b id="repairCostDisplay" style="color:var(--red-hover); font-size:1.2rem;">20</b> SP
         </div>
-        <button class="btn btn-grey" style="width:100%; margin-bottom:16px;" onclick="executeSingleRepair()">AUTHORIZE REPAIR</button>
+        <button class="btn btn-grey" id="b03bAuthorize" style="width:100%; margin-bottom:16px;" onclick="executeSingleRepair()">AUTHORIZE REPAIR</button>
 
         <h3 style="margin-top:20px; border-bottom:1px solid var(--border-dark); padding-bottom:5px; margin-bottom:10px; color:var(--white-accent);">OMNI CONFIGURATION REASSIGNMENT</h3>
         <div class="form-group">
@@ -23461,8 +23469,10 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261203', date: '2026-12-03' };
+var BT_BUILD = { id: '20261203b', date: '2026-12-03' };
 var BT_WHATSNEW = [
+  'ACES DAMAGE STATUS: each unit row has a damage selector — Undamaged, Armor Damage (Size \u00d7 20 SP), Structure / Crit (\u00d7 40), Crippled (\u00d7 60), Destroyed (\u00d7 100), Truly Destroyed (lost, 0 SP) — coloured for a quick glance at the table (Aces Campaign Book pp.33\u201334). It is remembered in the save (Undamaged is the default). On Post-Sortie Upkeep, UNIT FROM ROSTER pre-fills the repair shop from that status; AUTHORIZE REPAIR then marks the unit Undamaged.',
+  'The +K kill-mark buttons are no longer on Aces unit rows (existing kill totals in a save are left as they are).',
   'COLLAPSIBLE ACES LANCES: tap the \u25be button on a lance header to fold it up. A folded lance keeps its name, logo and PV total on one line (tap \u25b8 to open it again). Lances start open, and which ones are folded is remembered in the save.',
   'EDGE ABILITY CARDS (Hot Spots): tap an SPA chip on a named pilot, in the track roster unit cards, to open its Edge Ability card (Reach p.166): when it triggers, the effect, and the pilot\u2019s Edge left. SPEND 1 EDGE ticks a token off (UNDO gives it back); it is disabled at 0. Custom ability names open a plain card.',
   'MISSION BRIEFS on the Hot Spots Contract & Ledger screen: pick a printed contract from Hot Spots: Draconis Reach, Hot Spots: Hinterlands, or the two Zhongshan briefs in the Mercenaries box. Opposing contracts sit side by side. SIGN prefills the Active Contract (you confirm if one is already open); every field stays editable so you can negotiate as usual. BLANK / CUSTOM CONTRACT starts a clean custom contract.',
@@ -27033,7 +27043,8 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
           '<option value="Sitting Out" ' + (st === 'Sitting Out' ? 'selected' : '') + ' title="Tracker convenience (not a book status): reset to OK when you settle a sortie.">BENCHED</option>' +
           '<option value="KIA" ' + (st === 'KIA' ? 'selected' : '') + '>KIA</option>' +
         '</select></label>' +
-        killHtml(safeLid, idx, item) +
+        (typeof b03bDmgHtml === 'function' ? b03bDmgHtml(safeLid, idx, item) : '') +
+        // 20261203b: damage status (Aces p.34); kill-counter UI removed, u.kills kept
         '<button class="btn-danger btn-sm ar-del" onclick="removeUnit(\'' + safeLid + '\', ' + idx + ')" title="Delete">X</button>' +
       '</div></div>';
   }
@@ -30419,6 +30430,254 @@ html body #rosterLances .ar-lance.ar-collapsed { padding-bottom: 10px; }
 .b03-spend:disabled { border-color: #5c574c; background: #1c1a14; color: #8a867a; cursor: not-allowed; }
 .b03-undo, .b03-close { border: 1px solid #787368; background: #28261f; color: #f4efe4; font-size: .75rem; padding: 0 12px; }
 .b03-undo:disabled { opacity: .4; cursor: not-allowed; }
+</style>
+<script id="bt1203bBatch">
+/* 20261203b — Aces unit damage status (Campaign Book pp.33–34) + hide kill-counter UI.
+   Additive: u.damage is written only when not Undamaged; u.kills is never stripped. */
+(function () {
+  var ORDER = ['undamaged', 'armor', 'structure', 'crippled', 'destroyed', 'lost'];
+  var META = {
+    undamaged: { label: 'UNDAMAGED', short: 'CLEAR', rate: 0, title: 'No damage (default). Aces p.34 repairs start here.' },
+    armor:     { label: 'ARMOR DAMAGE', short: 'ARMOR', rate: 20, title: 'Armor damage only, full structure, no critical hits: Size \u00d7 20 SP (Aces p.34).' },
+    structure: { label: 'STRUCTURE / CRIT', short: 'STRUCT', rate: 40, title: 'Any structure damage and/or critical hits: Size \u00d7 40 SP (Aces p.34).' },
+    crippled:  { label: 'CRIPPLED', short: 'CRIPP', rate: 60, title: 'Crippled (Forced Withdrawal): Size \u00d7 60 SP (Aces p.34).' },
+    destroyed: { label: 'DESTROYED', short: 'DEST', rate: 100, title: 'Destroyed during the sortie (repairable): Size \u00d7 100 SP (Aces p.34).' },
+    lost:      { label: 'TRULY DESTROYED', short: 'LOST', rate: 0, title: 'Truly destroyed (Aces p.33): the unit is lost and does not count toward repair expenses (0 SP).' }
+  };
+  window.B03B_DMG_ORDER = ORDER;
+  window.B03B_DMG_META = META;
+
+  function codeOf(u) {
+    var c = u && u.damage;
+    return (c && META[c] && c !== 'undamaged') ? c : 'undamaged';
+  }
+  function hitOf(u) {
+    return (u && u.mech && typeof mulLookup === 'function') ? mulLookup(u.mech) : null;
+  }
+  function sizeOf(u) {
+    var n = u && parseInt(u.size, 10);
+    if (n >= 1 && n <= 4) return n;
+    var h = hitOf(u);
+    if (h && h.tons) {
+      if (typeof hsAsSizeFromTons === 'function') return hsAsSizeFromTons(h.tons, h.type);
+      var t = parseFloat(h.tons) || 0;
+      return t < 40 ? 1 : t < 60 ? 2 : t < 80 ? 3 : 4;
+    }
+    return 0;
+  }
+  function isVeh(u) {
+    var t = u && u.type;
+    if (t) return t === 'Vehicle' || /Vehicle|\bCV\b/i.test(String(t));
+    var h = hitOf(u);
+    t = String((h && h.type) || '');
+    return t === 'Vehicle' || /Vehicle|\bCV\b/i.test(t);
+  }
+  function costOf(u) {
+    var m = META[codeOf(u)];
+    if (!m || !m.rate) return 0;
+    var sz = sizeOf(u);
+    if (!sz) return null;
+    var n = sz * m.rate;
+    if (isVeh(u)) n = n / 2;   // Aces p.34: combat vehicles count half their Size (e.g. Size 3 tank crippled = 90 SP)
+    return n;
+  }
+  window.b03bDmg = codeOf;
+  window.b03bDmgSize = sizeOf;
+  window.b03bDmgIsVeh = isVeh;
+  window.b03bDmgCost = costOf;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  window.b03bDmgHtml = function (lid, idx, u) {
+    var cur = codeOf(u), sz = sizeOf(u), veh = isVeh(u);
+    var opts = ORDER.map(function (id) {
+      return '<option value="' + id + '"' + (cur === id ? ' selected' : '') + '>' + META[id].short + '</option>';
+    }).join('');
+    var hint = '';
+    var sp = costOf(u);
+    if (cur !== 'undamaged') {
+      hint = '<span class="ar-dmg-sp">' + (sp == null ? (META[cur].rate ? 'Size \u00d7 ' + META[cur].rate : '0 SP') : (sp + ' SP')) + '</span>';
+    }
+    var tit = META[cur].title + (sz ? ' Size ' + sz + (veh ? ' (vehicle: half Size)' : '') + '.' : '');
+    return '<label class="ar-f ar-dmg dmg-' + cur + '" title="' + esc(tit) + '">' +
+      '<span class="ar-cap">DMG</span>' +
+      '<select class="table-input" data-b03b-dmg="' + esc(lid) + '|' + idx + '" aria-label="Damage status (Aces p.34)" onchange="b03bSetDmg(\'' + lid + '\', ' + idx + ', this.value)">' +
+      opts + '</select>' + hint + '</label>';
+  };
+
+  window.b03bSetDmg = function (lid, idx, val) {
+    var u = findUnit(getActiveCompany(), lid, idx); if (!u) return;
+    if (!val || val === 'undamaged' || !META[val]) {
+      if ('damage' in u) delete u.damage;
+    } else {
+      u.damage = val;
+    }
+    saveState();
+  };
+
+  /* ---------- post-sortie repair shop: pre-fill from a roster unit ---------- */
+  function unitKey(l, i) { return l.id + '|' + i; }
+
+  window.b03bSyncRepairPicker = function () {
+    var sel = document.getElementById('b03bRepairUnit'); if (!sel) return;
+    var c = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+    var keep = sel.value;
+    var html = '<option value="">\u2014 manual entry \u2014</option>';
+    if (c && c.lances) {
+      c.lances.forEach(function (l) {
+        (l.units || []).forEach(function (u, i) {
+          var d = codeOf(u), sp = costOf(u), sz = sizeOf(u);
+          var tag = META[d].short;
+          if (d !== 'undamaged' && sp != null) tag += ' \u00b7 ' + sp + ' SP';
+          else if (d !== 'undamaged' && META[d].rate) tag += ' \u00b7 Size \u00d7 ' + META[d].rate;
+          html += '<option value="' + esc(unitKey(l, i)) + '"' + (keep === unitKey(l, i) ? ' selected' : '') + '>' +
+            esc((u.pilot || 'Pilot') + ' \u2014 ' + (u.mech || 'unit') + ' \u2014 ' + tag + (sz ? ' (Sz ' + sz + ')' : '')) + '</option>';
+        });
+      });
+    }
+    sel.innerHTML = html;
+    if (keep && !sel.value) sel.value = '';
+    window.b03bPrefillRepair();
+  };
+
+  window.b03bPrefillRepair = function () {
+    var sel = document.getElementById('b03bRepairUnit');
+    var note = document.getElementById('b03bRepairNote');
+    var btn = document.getElementById('b03bAuthorize') || document.querySelector('#upkeepTab [onclick="executeSingleRepair()"]');
+    function setNote(t, cls) { if (note) { note.textContent = t || ''; note.className = 'b03b-rnote' + (cls ? ' ' + cls : ''); } }
+    if (!sel || !sel.value) {
+      setNote('');
+      if (btn) btn.disabled = false;
+      if (typeof calcSingleRepairCost === 'function') calcSingleRepairCost();
+      return;
+    }
+    var p = sel.value.split('|'), c = getActiveCompany();
+    var u = findUnit(c, p[0], parseInt(p[1], 10));
+    if (!u) { setNote(''); return; }
+    var d = codeOf(u), sz = sizeOf(u) || 1, veh = isVeh(u);
+    var typ = document.getElementById('repairType');
+    var siz = document.getElementById('repairSize');
+    var sev = document.getElementById('repairSeverity');
+    if (typ) typ.value = veh ? 'vehicle' : 'mech';
+    if (siz) siz.value = String(sz);
+    if (sev) {
+      if (d === 'undamaged' || d === 'lost') {
+        if (![].some.call(sev.options, function (o) { return o.value === d; })) {
+          /* keep current severity for undamaged; set lost when present */
+        }
+        if (d === 'lost') sev.value = 'lost';
+      } else {
+        sev.value = d;
+      }
+    }
+    var cost = (typeof calcSingleRepairCost === 'function') ? calcSingleRepairCost() : costOf(u);
+    if (d === 'lost') {
+      setNote((u.pilot || 'This unit') + ' is truly destroyed (Aces p.33): lost, 0 SP, not repaired.', 'warn');
+      if (btn) btn.disabled = true;
+    } else if (d === 'undamaged') {
+      setNote((u.pilot || 'This unit') + ' is already Undamaged \u2014 nothing to repair.', 'ok');
+      if (btn) btn.disabled = true;
+    } else {
+      setNote('Pre-filled from ' + (u.pilot || 'unit') + ': Size ' + sz + (veh ? ' vehicle (half Size)' : '') + ', ' + META[d].label + ' = ' + cost + ' SP. Authorizing marks the unit Undamaged.', 'ok');
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  if (typeof window.calcSingleRepairCost === 'function') {
+    var _calc = window.calcSingleRepairCost;
+    window.calcSingleRepairCost = function () {
+      var sev = document.getElementById('repairSeverity');
+      if (sev && sev.value === 'lost') {
+        var el = document.getElementById('repairCostDisplay');
+        if (el) el.textContent = '0';
+        return 0;
+      }
+      return _calc.apply(this, arguments);
+    };
+  }
+
+  if (typeof window.executeSingleRepair === 'function') {
+    window.executeSingleRepair = function () {
+      var c = getActiveCompany(); if (!c) return;
+      var sel = document.getElementById('b03bRepairUnit');
+      var unit = null, lid, idx;
+      if (sel && sel.value) {
+        var p = sel.value.split('|');
+        lid = p[0]; idx = parseInt(p[1], 10);
+        unit = findUnit(c, lid, idx);
+      }
+      var d = unit ? codeOf(unit) : ((document.getElementById('repairSeverity') || {}).value || '');
+      if (unit && d === 'undamaged') {
+        alert((unit.pilot || 'That unit') + ' is already Undamaged \u2014 no repair to authorize (Aces p.34).');
+        return;
+      }
+      if (d === 'lost' || (unit && d === 'lost')) {
+        alert((unit && unit.pilot ? unit.pilot : 'That unit') + ' is truly destroyed (Aces p.33): it is lost and does not count toward repair expenses (0 SP).');
+        return;
+      }
+      var cost = calcSingleRepairCost();
+      var who = unit ? ((unit.pilot || 'Pilot') + ' \u2014 ' + (unit.mech || 'unit')) : '';
+      var msg = who
+        ? ('Authorize field repairs for ' + who + ' \u2014 ' + cost + ' SP? (Sortie expense, Aces p.34 \u2014 repairs are not optional; Warchest may go into debt.) The unit will be marked Undamaged.')
+        : ('Authorize field repairs for ' + cost + ' SP? (Sortie expense, book p.34 - repairs are not optional; Warchest may go into debt.)');
+      if (!confirm(msg)) return;
+      addSortieExpense(c, 'repair', who ? ('Repair ' + who + ' (' + cost + ' SP)') : ('Repair (' + cost + ' SP)'), cost);
+      if (unit && 'damage' in unit) delete unit.damage;
+      saveState();
+      if (typeof b03bSyncRepairPicker === 'function') b03bSyncRepairPicker();
+      alert('> LOGISTICS UPDATE: ' + cost + ' SP deducted from company warchest and logged as a sortie expense.' + (unit ? (' ' + (unit.pilot || 'Unit') + ' is now Undamaged.') : ''));
+    };
+  }
+
+  if (typeof window.renderAll === 'function') {
+    var _ra = window.renderAll;
+    window.renderAll = function () {
+      var r = _ra.apply(this, arguments);
+      try { b03bSyncRepairPicker(); } catch (e) {}
+      return r;
+    };
+  }
+  if (typeof window.switchTab === 'function') {
+    var _sw = window.switchTab;
+    window.switchTab = function (tabId) {
+      var r = _sw.apply(this, arguments);
+      if (tabId === 'upkeepTab') { try { b03bSyncRepairPicker(); } catch (e) {} }
+      return r;
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { b03bSyncRepairPicker(); } catch (e) {} });
+  else try { b03bSyncRepairPicker(); } catch (e) {}
+})();
+
+</script>
+<style id="bt1203bCss">
+/* 20261203b — Aces damage-status selector (replaces the kill-counter on the unit row) */
+html body :is(#rosterLances, .ar-ghost-host) .ar-kills { display: none !important; } /* belt: UI removed from the row HTML */
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg { gap: 2px; padding: 0 2px; min-height: 44px; border-width: 2px; transition: border-color .15s, background .15s, color .15s; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg .ar-cap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* keep the label for AT, save row width so 1280 landscape stays one line */
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg select { min-height: 0 !important; height: 40px; border: 0; background-color: transparent; width: 80px; min-width: 80px; max-width: 80px; padding: 0 16px 0 3px; font-family: var(--fl-cond, 'Rajdhani', sans-serif); font-weight: 700; font-size: .8rem; letter-spacing: .02em; cursor: pointer; color: inherit; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg-sp { font-family: var(--fl-cond, 'Rajdhani', sans-serif); font-size: .72rem; letter-spacing: .06em; font-weight: 700; white-space: nowrap; color: inherit; opacity: .9; padding-right: 2px; }
+/* cost chip on two-line (portrait) rows only — keeps landscape rows on one line */
+html body :is(#rosterLances, .ar-ghost-host) .ar-row:not(.ar-2l) .ar-dmg-sp { display: none; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-undamaged { border-color: var(--fl-line); background: var(--fl-field); color: var(--fl-green2, #8ec898); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-undamaged select { color: var(--fl-green2, #8ec898); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-armor { border-color: var(--fl-amber); background: var(--fl-amber-bg); color: var(--fl-amber2); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-armor select { color: var(--fl-amber2); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-structure { border-color: #d87a2c; background: rgba(216,122,44,.16); color: #f0b27a; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-structure select { color: #f0b27a; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-crippled { border-color: var(--fl-red); background: var(--fl-red-bg); color: var(--fl-red2); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-crippled select { color: var(--fl-red2); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-destroyed { border-color: #f04a3c; background: rgba(240,74,60,.22); color: #ffb3ac; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-destroyed select { color: #ffb3ac; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-lost { border-color: #6a3430; background: #1a1010; color: #9a7a76; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg.dmg-lost select { color: #9a7a76; text-decoration: line-through; }
+html body #upkeepTab .b03b-repair-pick { margin: 0 0 14px; }
+html body #upkeepTab .b03b-repair-pick select { min-height: 44px; }
+html body #upkeepTab .b03b-rnote { margin-top: 8px; font-size: .86rem; color: var(--fl-bone2, #cfc6b4); min-height: 1.2em; }
+html body #upkeepTab .b03b-rnote.warn { color: var(--fl-red2, #e09088); }
+html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
 </style>
 <script>/* HDPWA only: service worker (relative path, works under any subfolder).
    20261127: checks for a new build on resume and every 30 min; when one takes over it shows a RELOAD toast (no surprise reload mid-game). */
