@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261201-0851eba1">
+  <meta name="hdpwa-version" content="20261203-dd43225d">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -9363,7 +9363,7 @@ function hsPilotCellHtml(p) {
   h += '<div class="hs-pilot-sub hs-spa-row"><span class="hs-mini-lbl" title="Special Pilot Abilities = Edge Abilities (Reach p.166)">SPA</span>';
   if (!list.length) h += '<span class="hs-spa-none">none</span>';
   list.forEach((n, i) => {
-    h += '<span class="hs-spa-chip">' + hsEsc(n) + '<button type="button" class="hs-spa-x" aria-label="Remove ' + hsEscAttr(n) + '" title="Remove ' + hsEscAttr(n) + ' (asks to confirm)" onclick="hsSpaRemove(\'' + id + '\',' + i + ')">\u2715</button></span>';
+    h += '<span class="hs-spa-chip"><button type="button" class="hs-spa-name" data-b03-spa="' + id + '|' + i + '" data-no-swipe title="Tap for the Edge Ability card (Reach p.166)" aria-label="Edge Ability card: ' + hsEscAttr(n) + '">' + hsEsc(n) + '</button><button type="button" class="hs-spa-x" aria-label="Remove ' + hsEscAttr(n) + '" title="Remove ' + hsEscAttr(n) + ' (asks to confirm)" onclick="hsSpaRemove(\'' + id + '\',' + i + ')">\u2715</button></span>';
   });
   h += '<button type="button" class="btn-grey btn-sm hs-spa-add" onclick="hsSpaAdd(\'' + id + '\')" title="Add a Special Pilot Ability (Edge Ability) from the Reach p.166 list, or a custom one">+ SPA</button>';
   if (list.length > (p.edgeAbilities | 0)) h += '<span class="hs-spa-note">' + list.length + ' listed, Edge Abs level is ' + (p.edgeAbilities | 0) + '</span>';
@@ -23461,8 +23461,10 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261201', date: '2026-12-01' };
+var BT_BUILD = { id: '20261203', date: '2026-12-03' };
 var BT_WHATSNEW = [
+  'COLLAPSIBLE ACES LANCES: tap the \u25be button on a lance header to fold it up. A folded lance keeps its name, logo and PV total on one line (tap \u25b8 to open it again). Lances start open, and which ones are folded is remembered in the save.',
+  'EDGE ABILITY CARDS (Hot Spots): tap an SPA chip on a named pilot, in the track roster unit cards, to open its Edge Ability card (Reach p.166): when it triggers, the effect, and the pilot\u2019s Edge left. SPEND 1 EDGE ticks a token off (UNDO gives it back); it is disabled at 0. Custom ability names open a plain card.',
   'MISSION BRIEFS on the Hot Spots Contract & Ledger screen: pick a printed contract from Hot Spots: Draconis Reach, Hot Spots: Hinterlands, or the two Zhongshan briefs in the Mercenaries box. Opposing contracts sit side by side. SIGN prefills the Active Contract (you confirm if one is already open); every field stays editable so you can negotiate as usual. BLANK / CUSTOM CONTRACT starts a clean custom contract.',
   'Aces lance PV totals (the pill on each lance header) are larger and higher-contrast so the point value is readable at a glance.',
   'Capped and soft-capped totals (track / contract BV or PV, unit caps, Named Pilot caps, and similar allowances) now use a single color scale: blue well under the cap, light blue, green, light green in the sweet spot / at cap, orange a little over, red well over.',
@@ -26235,7 +26237,7 @@ hsToeUnitTok = function (f, u, opts) {
   var cls = 'toe-tok toe-row s-' + st.toLowerCase() + ' r-' + hsToeRowCls(u) + (shelf ? ' shelf' : '') + (hsToe.drawer === u.id ? ' sel' : '');
   if (rs !== 'operational' && st !== 'Destroyed' && st !== 'Sold') cls += rs === 'crippled' ? ' crip' : ' dmg';
   var meta = [u.type || 'Mech', as ? 'Size ' + (u.size | 0) : (u.tons | 0) + ' t', u.tech || 'IS'].join(' \u00b7 ');
-  var chips = p ? hsToePilotChip(f, p) : '<span class="toe-chip dash" data-toe-nopilot>No pilot</span>';
+  var chips = p ? hsToePilotChip(f, p) + (typeof b03SpaChips === 'function' ? b03SpaChips(p) : '') : '<span class="toe-chip dash" data-toe-nopilot>No pilot</span>';   // 20261203 SPA chips
   if (p && p.isNamed && !shelf && st !== 'Mothballed') chips += '<button type="button" class="toe-chip dep' + (p.participated === false ? ' off' : ' on') + '" data-toe-deploy="' + hsToeE(p.id) + '" aria-pressed="' + (p.participated !== false) + '" title="DEPLOY this track (same switch as the pilot dossier)">' + (p.participated === false ? 'BENCHED' : 'DEPLOYED') + '</button>';
   if (rs !== 'operational' && st !== 'Sold') chips += '<span class="toe-chip ' + (rs === 'crippled' || rs === 'destroyed' ? 'red' : 'am') + '">' + hsToeE(hsToeRepairLabel(rs).toUpperCase()) + '</span>';
   if (rs !== 'operational' && st !== 'Destroyed' && st !== 'Sold' && typeof hsUnitRepairCostFor === 'function') chips += '<span class="toe-chip am cost">repair ' + hsUnitRepairCostFor(u, rs) + ' SP</span>';
@@ -27057,15 +27059,17 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
     (c.lances || []).forEach(function (lance) {
       var lid = lance.id, sid = sanitizeId(lid), safeLid = escapeAttr(lid), list = lance.units || [];
       var ph = lance.photo && /^data:image\//.test(lance.photo) ? lance.photo : '';
-      out += '<div class="card ar-lance" data-lance-id="' + safeLid + '">' +
+      out += '<div class="card ar-lance' + (lance.collapsed ? ' ar-collapsed' : '') + '" data-lance-id="' + safeLid + '">' +
         '<h2><span class="lance-title-wrap">' +
+          '<button type="button" class="btn-grey btn-sm ar-fold" onclick="acesToggleLance(\'' + safeLid + '\')" aria-expanded="' + (lance.collapsed ? 'false' : 'true') + '" title="' + (lance.collapsed ? 'Expand this lance' : 'Collapse this lance (name, logo and PV stay visible)') + '" aria-label="' + (lance.collapsed ? 'Expand lance ' : 'Collapse lance ') + A(lance.name || 'Lance') + '"></button>' +   // 20261203
           '<span class="lance-title">' + E(lance.name || 'Lance') + '</span>' +
           '<button class="btn-grey btn-sm" style="padding:4px 8px; font-size:0.75rem;" onclick="renameLance(\'' + safeLid + '\')" title="Rename lance">\u270e</button>' +
           '<button type="button" class="btn-grey btn-sm ar-photo' + (ph ? ' has' : '') + '" onclick="acesLancePhoto(\'' + safeLid + '\')" title="' + (ph ? 'Lance logo / player photo: tap to change or remove' : 'Add a lance logo or player photo') + '" aria-label="' + (ph ? 'Change or remove the lance photo' : 'Add a lance logo or player photo') + '">' +
             (ph ? '<img src="' + A(ph) + '" alt="">' : PH_SVG) + '</button>' +
           '<button class="btn-danger btn-sm" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteLance(\'' + safeLid + '\')" title="Delete lance">DEL</button>' +
+        '<span class="ar-fold-sum">' + list.length + ' unit' + (list.length === 1 ? '' : 's') + '</span>' +
         '</span><span class="summary-badge" id="pvSum_' + sid + '">0 PV</span></h2>' +
-        '<div class="ar-list" id="unitList_' + sid + '" data-ar-list="' + safeLid + '" style="--ar-cw:' + chw(list, 'pilot', 8, 22) + ';--ar-mw:' + chw(list, 'mech', 10, 30) + '">';
+        '<div class="ar-list" id="unitList_' + sid + '" ' + (lance.collapsed ? '' : 'data-ar-list="' + safeLid + '"') + ' style="--ar-cw:' + chw(list, 'pilot', 8, 22) + ';--ar-mw:' + chw(list, 'mech', 10, 30) + '">';
       list.forEach(function (item, idx) { out += rowHtml(lance, safeLid, sid, item, idx); });
       if (!list.length) out += '<div class="ar-empty">No units in this lance. Drag one here, or add one below.</div>';
       out += '</div><div class="btn-group">' +
@@ -30160,6 +30164,261 @@ h2 .summary-badge,
 }
 .b01-sign:hover { background: #1a3324; }
 .b01-empty { color: #b7b09f; padding: 18px 8px; }
+</style>
+<script id="bt1203Batch">
+/* ===== BATCH 20261203 (additive) =====
+   1) Collapsible Aces lances: lance.collapsed (optional boolean; absent = expanded, so old saves are untouched).
+   2) Edge Ability touch cards (Hot Spots): tap an SPA chip -> card with trigger / effect (Reach p.166),
+      remaining Edge, SPEND (ticks one Edge token via the existing pilot.edgeUsed). No new save fields. */
+(function () {
+  'use strict';
+
+  /* ---------- 1) collapsible Aces lances ---------- */
+  window.acesToggleLance = function (lid) {
+    if (typeof getActiveCompany !== 'function' || typeof findLance !== 'function') return;
+    var lance = findLance(getActiveCompany(), lid);
+    if (!lance) return;
+    if (lance.collapsed) delete lance.collapsed; else lance.collapsed = true;   /* only collapsed lances carry the flag */
+    if (typeof saveState === 'function') saveState();
+  };
+
+  /* ---------- 2) Edge Ability cards: Hot Spots: Draconis Reach printed p.166 (paraphrased) ---------- */
+  var CITE = 'Reach p.166';
+  var B03_EDGE = {
+    'Assassin': { cat: 'Attack',
+      when: 'Before rolling to attack a target in its rear arc.',
+      eff: 'Spend 1 Edge: your damage rating is +1, on top of the +1 you already get for a rear attack.',
+      tw: 'Classic (TW): add or subtract 1 on your hit location roll if the result would be rear torso armor.' },
+    'Forward Observer': { cat: 'Indirect Fire',
+      when: 'When you are spotting for indirect fire.',
+      eff: 'Spend 1 Edge: you may also attack this Combat Phase without the +1 Target Number penalty, for you and for any ally using your spotting.',
+      tw: '' },
+    'Marksman': { cat: 'Attack',
+      when: 'After rolling for an attack.',
+      eff: 'Spend 1 Edge: one attack roll of 11 that hits also inflicts a critical hit.',
+      tw: 'Classic (TW): add 1 to your roll on the Determining Critical Hits Table.' },
+    'Jumping Jack': { cat: 'Attack',
+      when: 'Attacking a target at Short range after using jumping movement this turn.',
+      eff: 'Spend 1 Edge: your Target Number penalty for jumping is +1 instead of +2.',
+      tw: 'Classic (TW): the penalty is +2 instead of +3.' },
+    'Patient': { cat: 'Attack',
+      when: 'After rolling for an attack, if you used Standstill movement this turn.',
+      eff: 'Spend 1 Edge: reroll all of your attacks.',
+      tw: 'Classic (TW): you did not move this turn.' },
+    'Cautious': { cat: 'Defense',
+      when: 'At the start of the Combat Phase.',
+      eff: 'Spend 1 Edge: change your facing to any direction.',
+      tw: '' },
+    'Protector': { cat: 'Defense',
+      when: 'When a friendly unit within 2\u2033 takes damage and it is smaller (size / tonnage) than you.',
+      eff: 'Spend 1 Edge: prevent 1 damage to that unit.',
+      tw: 'Classic (TW): within 1 hex; prevents the damage from that one weapon.' },
+    'Coolant Flush': { cat: 'Heat',
+      when: 'During the End Phase.',
+      eff: 'Spend up to 2 Edge: reduce your heat by the same amount (tap SPEND once per Edge).',
+      tw: 'Classic (TW): reduce heat by 4 per Edge spent.' },
+    'Bulwark': { cat: 'Melee',
+      when: 'When you take damage from a Physical Attack, including self-inflicted damage from a DFA or Charge.',
+      eff: 'Spend 1 Edge: reduce the damage you receive by 1.',
+      tw: 'Classic (TW): reduce it by 5.' },
+    'Melee Specialist': { cat: 'Melee',
+      when: 'After rolling for a Physical or MEL attack.',
+      eff: 'Spend 1 Edge: reroll that attack.',
+      tw: '' },
+    'Nimble': { cat: 'Movement',
+      when: 'When using ground or sprint movement.',
+      eff: 'Spend 1 Edge: +1 TMM, and you may move through enemy units this Movement Phase. If your sprinted TMM is 3 or more, the ability costs 2 Edge (tap SPEND twice).',
+      tw: 'Classic (TW): the 2-Edge cost applies at Walking MP 7+.' },
+    'Speed Demon': { cat: 'Movement',
+      when: 'When using ground (or sprint) movement.',
+      eff: 'Spend 1 Edge: +2\u2033 (or +4\u2033 when sprinting) movement this turn.',
+      tw: 'Classic (TW): +1 MP (+2 MP if Sprinting).' }
+  };
+  var B03_ORDER = ['Assassin', 'Forward Observer', 'Marksman', 'Jumping Jack', 'Patient', 'Cautious', 'Protector', 'Coolant Flush', 'Bulwark', 'Melee Specialist', 'Nimble', 'Speed Demon'];
+  window.B03_EDGE_ABILITIES = B03_EDGE;
+  window.B03_EDGE_ORDER = B03_ORDER;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function lookup(name) {
+    var k = String(name || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    for (var i = 0; i < B03_ORDER.length; i++) if (B03_ORDER[i].toLowerCase() === k) return B03_ORDER[i];
+    return null;
+  }
+  function pilotOf(pid) { return typeof hsPilotById === 'function' ? hsPilotById(pid) : null; }
+  function edgeLeft(p) {
+    var max = Math.max(0, (p && p.edgeTokens) | 0);
+    var used = typeof hsEdgeUsed === 'function' ? hsEdgeUsed(p) : 0;
+    return { max: max, used: used, left: Math.max(0, max - used) };
+  }
+
+  /* chips: used in the pilot dossiers, the TO&E pilot panel and the track roster (unit tokens) */
+  window.b03SpaChip = function (p, i, name, cls) {
+    return '<button type="button" class="b03-spa ' + (cls || '') + '" data-b03-spa="' + esc(p.id) + '|' + i + '" data-no-swipe title="Tap for the Edge Ability card (' + CITE + ')" aria-label="Edge Ability card: ' + esc(name) + '">' + esc(name) + '</button>';
+  };
+  window.b03SpaChips = function (p, cls) {
+    if (!p || typeof hsSpaList !== 'function') return '';
+    var list = hsSpaList(p);
+    if (!list.length) return '';
+    return list.map(function (n, i) { return window.b03SpaChip(p, i, n, cls); }).join('');
+  };
+  function close() {
+    var b = document.getElementById('b03Edge');
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+    document.removeEventListener('keydown', onKey, true);
+    window.__b03Card = null;
+  }
+  function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }
+
+  function pips(e) {
+    var h = '';
+    for (var i = 0; i < e.max; i++) h += '<i class="' + (i < e.used ? 'used' : 'on') + '"></i>';
+    return h;
+  }
+
+  function render() {
+    var c = window.__b03Card; if (!c) return;
+    var p = pilotOf(c.pid);
+    var back = document.getElementById('b03Edge');
+    if (!p || !back) { close(); return; }
+    var list = typeof hsSpaList === 'function' ? hsSpaList(p) : [];
+    var name = list[c.idx] != null ? list[c.idx] : c.name;
+    var key = lookup(name), d = key ? B03_EDGE[key] : null;
+    var e = edgeLeft(p);
+    var h = '<div class="b03-card' + (d ? '' : ' custom') + '" role="dialog" aria-modal="true" aria-labelledby="b03Title">' +
+      '<div class="b03-hd"><div><small class="b03-cat">' + esc(d ? d.cat : 'Custom ability') + '</small>' +
+      '<h3 id="b03Title">' + esc(key || name) + '</h3></div><span class="b03-cite">' + (d ? CITE : 'not on ' + CITE) + '</span></div>';
+    if (d) {
+      h += '<div class="b03-sec"><small>WHEN IT TRIGGERS</small><p>' + esc(d.when) + '</p></div>' +
+           '<div class="b03-sec"><small>EFFECT</small><p>' + esc(d.eff) + '</p>' + (d.tw ? '<p class="b03-tw">' + esc(d.tw) + '</p>' : '') + '</div>' +
+           '<div class="b03-note">Edge Abilities use Edge tokens; spending one here is instead of the standard uses of an Edge token. Alpha Strike rules first, Total Warfare in the second line (' + CITE + ').</div>';
+    } else {
+      h += '<div class="b03-sec"><small>CUSTOM ABILITY</small><p>\u201c' + esc(name) + '\u201d is not one of the 12 Edge Abilities printed on ' + CITE + ', so there is no rules text here. Check your own notes for when it triggers; SPEND still ticks one Edge token.</p></div>';
+    }
+    h += '<div class="b03-edge" aria-live="polite"><div class="b03-pilot">' + esc(p.name || 'Pilot') + '</div>' +
+      '<div class="b03-pips" aria-hidden="true">' + (e.max ? pips(e) : '') + '</div>' +
+      '<div class="b03-left"><b id="b03Left">' + e.left + ' / ' + e.max + '</b> EDGE LEFT</div></div>' +
+      '<div class="b03-act"><button type="button" class="b03-spend" id="b03Spend"' + (e.left > 0 ? '' : ' disabled aria-disabled="true"') + '>' + (e.max <= 0 ? 'NO EDGE TOKENS' : (e.left > 0 ? 'SPEND 1 EDGE' : 'NO EDGE LEFT')) + '</button>' +
+      '<button type="button" class="b03-undo" id="b03Undo"' + (e.used > 0 ? '' : ' disabled aria-disabled="true"') + ' title="Give one spent Edge token back">UNDO</button>' +
+      '<button type="button" class="b03-close" id="b03Close">CLOSE</button></div></div>';
+    back.innerHTML = h;
+    var first = back.querySelector('#b03Spend:not([disabled])') || back.querySelector('#b03Close');
+    if (first && first.focus) { try { first.focus(); } catch (x) {} }
+  }
+
+  window.b03EdgeCard = function (pid, idx) {
+    var p = pilotOf(pid); if (!p) return;
+    var list = typeof hsSpaList === 'function' ? hsSpaList(p) : [];
+    var i = parseInt(idx, 10); if (!(i >= 0 && i < list.length)) return;
+    var back = document.getElementById('b03Edge');
+    if (!back) {
+      back = document.createElement('div'); back.id = 'b03Edge'; back.className = 'b03-back';
+      back.addEventListener('click', function (ev) {
+        if (ev.target === back) { close(); return; }
+        var b = ev.target.closest ? ev.target.closest('button') : null; if (!b) return;
+        if (b.id === 'b03Close') close();
+        else if (b.id === 'b03Spend' && !b.disabled) window.b03Spend();
+        else if (b.id === 'b03Undo' && !b.disabled) window.b03Undo();
+      });
+      document.body.appendChild(back);
+      document.addEventListener('keydown', onKey, true);
+    }
+    window.__b03Card = { pid: pid, idx: i, name: list[i] };
+    render();
+  };
+  window.b03CloseCard = close;
+  window.b03Spend = function () {
+    var c = window.__b03Card; if (!c) return false;
+    var p = pilotOf(c.pid); if (!p) { close(); return false; }
+    if (edgeLeft(p).left <= 0) { render(); return false; }
+    hsEdgeTick(c.pid, true);   /* existing path: pilot.edgeUsed + save + re-render */
+    render();
+    return true;
+  };
+  window.b03Undo = function () {
+    var c = window.__b03Card; if (!c) return false;
+    var p = pilotOf(c.pid); if (!p || edgeLeft(p).used <= 0) { render(); return false; }
+    hsEdgeTick(c.pid, false);
+    render();
+    return true;
+  };
+
+  /* one capture-phase handler so the chips work inside tappable / draggable TO&E cards without opening them */
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-b03-spa]') : null;
+    if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    var a = String(t.getAttribute('data-b03-spa') || '').split('|');
+    window.b03EdgeCard(a[0], a[1]);
+  }, true);
+})();
+
+</script>
+<style id="bt1203Css">
+/* ===== BATCH 20261203 ===== */
+
+/* Collapsible Aces lances */
+html body #rosterLances .ar-lance > h2 { gap: 8px; }
+html body #rosterLances .ar-fold {
+  min-width: 44px; min-height: 44px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.15rem; line-height: 1; border: 1px solid #c9b896; background: #1c1a14; color: #f0d78a; cursor: pointer; flex: 0 0 auto;
+}
+html body #rosterLances .ar-fold:hover { background: #2a261c; }
+html body #rosterLances .ar-fold::before { content: '\25BE'; }
+html body #rosterLances .ar-lance.ar-collapsed .ar-fold::before { content: '\25B8'; }
+html body #rosterLances .ar-fold-sum { display: none; font-family: var(--fl-cond, 'Rajdhani', sans-serif); font-size: .8rem; color: #b7b09f; letter-spacing: .05em; text-transform: uppercase; }
+html body #rosterLances .ar-lance.ar-collapsed .ar-fold-sum { display: inline; }
+html body #rosterLances .ar-lance.ar-collapsed > .ar-list,
+html body #rosterLances .ar-lance.ar-collapsed > .btn-group { display: none !important; }
+html body #rosterLances .ar-lance.ar-collapsed .lance-title-wrap .btn-danger { display: none; }
+html body #rosterLances .ar-lance.ar-collapsed > h2 { margin-bottom: 0; }
+html body #rosterLances .ar-lance.ar-collapsed { padding-bottom: 10px; }
+
+/* Edge Ability chips (tappable) */
+.hs-spa-chip .hs-spa-name, .b03-spa {
+  font: inherit; cursor: pointer; color: inherit; background: transparent; border: 0;
+  text-transform: inherit; letter-spacing: inherit; text-align: left;
+}
+.hs-spa-chip .hs-spa-name { min-height: 40px; padding: 0 8px 0 0; font-weight: 700; text-decoration: underline dotted; text-underline-offset: 3px; }
+.hs-spa-chip .hs-spa-name::after, .b03-spa::after { content: ' \24D8'; opacity: .75; font-size: .85em; }
+.hs-spa-chip .hs-spa-name:hover, .b03-spa:hover { color: #fff1b8; }
+.b03-spa {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 2px 8px; border: 1px solid #e5c65f; background: #0c0b09; color: #e5c65f;
+  font-family: 'Russo One', sans-serif; font-size: .62rem; letter-spacing: .06em; text-transform: uppercase; border-radius: 0;
+}
+.toe-tok .t2 .b03-spa { min-height: 32px; padding: 0 6px; }
+
+/* Edge Ability card */
+.b03-back { position: fixed; inset: 0; z-index: 10070; background: rgba(8,7,5,.88); display: flex; align-items: center; justify-content: center; padding: 14px; overflow: auto; }
+.b03-card {
+  width: min(460px, 100%); background: #16140f; color: #f4efe4; border: 2px solid #e5c65f; border-top-width: 6px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.6), inset 0 0 0 1px #3a362c; font-family: 'Rajdhani', 'Segoe UI', sans-serif;
+}
+.b03-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 12px 14px 10px; background: #12110d; border-bottom: 1px solid #3a362c; }
+.b03-hd h3 { margin: 2px 0 0; font-family: 'Russo One', sans-serif; font-weight: 400; font-size: 1.35rem; letter-spacing: .05em; color: #f0d78a; text-transform: uppercase; }
+.b03-cat { font-family: 'Russo One', sans-serif; font-size: .62rem; letter-spacing: .16em; color: #8fb8d8; text-transform: uppercase; }
+.b03-cite { font-family: 'Russo One', sans-serif; font-size: .66rem; letter-spacing: .08em; color: #b7b09f; border: 1px solid #5c574c; padding: 3px 8px; white-space: nowrap; }
+.b03-sec { padding: 10px 14px 0; }
+.b03-sec small { display: block; font-family: 'Russo One', sans-serif; font-size: .64rem; letter-spacing: .14em; color: #e5c65f; margin-bottom: 3px; }
+.b03-sec p { margin: 0 0 4px; font-size: 1rem; line-height: 1.38; color: #ece6d8; }
+.b03-sec p.b03-tw { font-size: .88rem; color: #b7b09f; }
+.b03-note { margin: 10px 14px 0; font-size: .78rem; line-height: 1.35; color: #8a867a; }
+.b03-edge { margin: 12px 14px 0; padding: 10px 12px; background: #0c0b09; border: 1px solid #5c4a1b; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.b03-pilot { font-family: 'Russo One', sans-serif; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: #f4efe4; flex: 1 1 100%; }
+.b03-pips { display: flex; gap: 6px; flex-wrap: wrap; }
+.b03-pips i { width: 22px; height: 22px; border: 2px solid #e5c65f; transform: rotate(45deg); margin: 3px; }
+.b03-pips i.on { background: #e5c65f; box-shadow: 0 0 8px rgba(229,198,95,.55); }
+.b03-pips i.used { background: transparent; opacity: .45; }
+.b03-left { margin-left: auto; font-size: .8rem; letter-spacing: .1em; color: #b7b09f; }
+.b03-left b { font-family: 'Russo One', sans-serif; font-size: 1.5rem; color: #e5c65f; font-weight: 400; letter-spacing: .04em; margin-right: 4px; }
+.b03-act { display: flex; gap: 8px; padding: 12px 14px 14px; }
+.b03-act button { min-height: 48px; font-family: 'Russo One', sans-serif; letter-spacing: .08em; cursor: pointer; }
+.b03-spend { flex: 1 1 auto; border: 2px solid #3dcc6e; background: #13261a; color: #c4f59a; font-size: .95rem; }
+.b03-spend:hover:not(:disabled) { background: #1a3324; }
+.b03-spend:disabled { border-color: #5c574c; background: #1c1a14; color: #8a867a; cursor: not-allowed; }
+.b03-undo, .b03-close { border: 1px solid #787368; background: #28261f; color: #f4efe4; font-size: .75rem; padding: 0 12px; }
+.b03-undo:disabled { opacity: .4; cursor: not-allowed; }
 </style>
 <script>/* HDPWA only: service worker (relative path, works under any subfolder).
    20261127: checks for a new build on resume and every 30 min; when one takes over it shows a RELOAD toast (no surprise reload mid-game). */
