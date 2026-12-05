@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261203b-9848d5e8">
+  <meta name="hdpwa-version" content="20261204-c5aeb27a">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -2140,6 +2140,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
 
   <!-- PANEL 1: ROSTER -->
   <div id="rosterTab" class="panel active">
+    <div id="acstHost" class="acst-host"></div><!-- 2026-12-04 Aces SORTIE TURN (bt_aces_sortie_v1) -->
     <div class="roster-toolbar">
       <button class="btn" onclick="addLance()">+ NEW LANCE</button>
       <div style="font-size:0.95rem; font-weight: bold; color:var(--text-muted);">
@@ -2698,6 +2699,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
   <!-- PANEL: BATTLEFIELD SUPPORT (BSP) — additive; state in localStorage bt_bsp_v1, photos in IndexedDB bt_bsp_photos_v1 -->
   <div id="bspTab" class="panel">
     <div class="bsp-panel-label">BATTLEFIELD SUPPORT (BSP) — Strikes &amp; Assets &middot; Decks for deployment &middot; BSP only (no BV / PV conversion here)</div>
+    <div id="clmoHost" class="clmo-host"></div><!-- 2026-12-04 Classic order helper (bt_classic_moveorder_v1) -->
     <div id="bspMsg" class="bsp-msg" role="status"></div>
     <div id="bspMini" class="bsp-minibar"></div>
     <div id="bspSubnav" class="bsp-subnav"></div>
@@ -23469,8 +23471,10 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261203b', date: '2026-12-03' };
+var BT_BUILD = { id: '20261204', date: '2026-12-04' };
 var BT_WHATSNEW = [
+  'ACES SORTIE TURN (top of the Aces Command screen): turn track with Waypoint tokens (resolved bottom to top when NEXT TURN moves the token onto them, with a log), the Initiative token (the side shown takes \u22122, then it flips to the winner) and Destroyed Force Commander \u22122 (Aces p.32), and the Alpha Strike move order for unequal numbers (2 per 1 at twice as many, AS CE p.32). Folds up like a lance.',
+  'CLASSIC ORDER (top of Battlefield Support): BattleTech Unequal Numbers for the Movement, Ranged Attack and Physical Attack phases (Core p.41), with the counter grid and the Unequal Numbers table, shut down / unconscious / immobile exclusions, and the optional Initiative Die (Core p.39). SHOW TABLE turns it into a big view for the whole table.',
   'ACES DAMAGE STATUS: each unit row has a damage selector — Undamaged, Armor Damage (Size \u00d7 20 SP), Structure / Crit (\u00d7 40), Crippled (\u00d7 60), Destroyed (\u00d7 100), Truly Destroyed (lost, 0 SP) — coloured for a quick glance at the table (Aces Campaign Book pp.33\u201334). It is remembered in the save (Undamaged is the default). On Post-Sortie Upkeep, UNIT FROM ROSTER pre-fills the repair shop from that status; AUTHORIZE REPAIR then marks the unit Undamaged.',
   'The +K kill-mark buttons are no longer on Aces unit rows (existing kill totals in a save are left as they are).',
   'COLLAPSIBLE ACES LANCES: tap the \u25be button on a lance header to fold it up. A folded lance keeps its name, logo and PV total on one line (tap \u25b8 to open it again). Lances start open, and which ones are folded is remembered in the save.',
@@ -30679,6 +30683,824 @@ html body #upkeepTab .b03b-rnote { margin-top: 8px; font-size: .86rem; color: va
 html body #upkeepTab .b03b-rnote.warn { color: var(--fl-red2, #e09088); }
 html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
 </style>
+<style id="bt1204Css">
+/* 20261204 — Aces SORTIE TURN panel + Classic order helper (two separate helpers, one look) */
+#acstHost, #clmoHost { margin: 0 0 14px; }
+.acst-card, .clmo-card { background: var(--fl-panel, #1c1a15); border: 1px solid var(--fl-line, #3c3a34); border-top: 3px solid var(--fl-amber, #c9a227); padding: 0 0 10px; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); color: var(--fl-bone, #e8e0d0); }
+.acst-head, .clmo-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; background: linear-gradient(90deg, rgba(201,162,39,.16), transparent 70%); clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+.acst-title, .clmo-title { font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: 1.25rem; letter-spacing: .08em; color: var(--fl-amber2, #e4c45a); }
+.clmo-tag { font-family: var(--fl-cond, sans-serif); color: var(--fl-muted, #9a9486); letter-spacing: .06em; }
+.acst-fold, .clmo-fold { min-width: 44px !important; min-height: 44px !important; padding: 0 !important; font-size: 1.2rem !important; }
+.acst-fold::before, .clmo-fold::before { content: '\25be'; }
+.acst-collapsed .acst-fold::before, .clmo-collapsed .clmo-fold::before { content: '\25b8'; }
+.acst-sum, .clmo-sum { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-left: auto; font-family: var(--fl-cond, sans-serif); font-weight: 700; letter-spacing: .05em; }
+.acst-sum b, .clmo-sum b { font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: 1.15rem; }
+.acst-sumturn b { color: var(--fl-amber2, #e4c45a); }
+.acst-sumtok, .acst-sumleft, .clmo-sumleft { border-left: 6px solid var(--tc); padding: 2px 8px; background: rgba(0,0,0,.35); }
+.clmo-sumph { color: var(--fl-amber2, #e4c45a); }
+.acst-body, .clmo-body { padding: 8px 12px 0; display: flex; flex-direction: column; gap: 12px; }
+.acst-msg, .clmo-msg { border: 2px solid var(--fl-amber, #c9a227); background: var(--fl-amber-bg, rgba(201,162,39,.14)); color: var(--fl-amber2, #e4c45a); padding: 8px 10px; font-weight: 700; }
+.acst-sub, .clmo-sub { font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: .95rem; letter-spacing: .08em; color: var(--fl-amber2, #e4c45a); margin-bottom: 6px; }
+.acst-sub small, .clmo-sub small { display: block; font-family: var(--fl-body, sans-serif); letter-spacing: 0; color: var(--fl-muted, #9a9486); font-size: .8rem; margin-top: 2px; }
+.acst-row1, .clmo-row1 { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.acst-f, .clmo-f { display: flex; flex-direction: column; gap: 3px; font-family: var(--fl-cond, sans-serif); font-weight: 700; font-size: .75rem; letter-spacing: .08em; color: var(--fl-muted, #9a9486); margin: 0; }
+.acst-f input, .acst-f select, .clmo-f select { min-height: 44px; width: 110px; font-size: 1.05rem; }
+.acst-hint { color: var(--fl-muted, #9a9486); font-style: italic; }
+.acst-chip, .clmo-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 54px; padding: 3px 10px; background: var(--tc); color: #0c0b09; font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: .85rem; letter-spacing: .06em; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+/* turn track */
+.acst-track { display: flex; flex-wrap: wrap; gap: 6px; }
+.acst-sp { position: relative; min-width: 62px; min-height: 74px; padding: 4px 6px; border: 2px solid var(--fl-line2, #555248); background: var(--fl-ink, #0c0b09); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.acst-sp > b { font-family: var(--fl-disp, 'Russo One', sans-serif); color: var(--fl-muted, #9a9486); }
+.acst-sp.gone { opacity: .55; }
+.acst-sp.cur { border-color: var(--fl-amber2, #e4c45a); box-shadow: 0 0 0 2px rgba(228,196,90,.35) inset; }
+.acst-sp.cur > b { color: var(--fl-amber2, #e4c45a); }
+.acst-sp.end { min-width: 80px; border-style: dashed; }
+.acst-tok { width: 26px; height: 26px; border-radius: 50%; background: var(--tc); color: #fff; font-family: var(--fl-disp, sans-serif); display: flex; align-items: center; justify-content: center; font-size: .8rem; box-shadow: 0 0 0 2px #0c0b09, 0 0 0 4px var(--tc); }
+.acst-stack { display: flex; flex-direction: column-reverse; gap: 2px; }
+.acst-stack i { font-style: normal; font-family: var(--fl-disp, sans-serif); font-size: .8rem; background: #2c2a24; border: 1px solid var(--fl-amber, #c9a227); color: var(--fl-amber2, #e4c45a); padding: 0 6px; }
+.acst-stack i.ok { border-color: var(--fl-green, #5aaa6a); color: var(--fl-green2, #8ec898); }
+.acst-wpadd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.acst-wpadd .acst-sub { margin: 0; }
+.acst-wpadd input { width: 64px; min-height: 44px; text-transform: uppercase; font-family: var(--fl-disp, sans-serif); font-size: 1.1rem; text-align: center; }
+.acst-wpadd select { min-height: 44px; }
+.acst-wpall { display: flex; flex-wrap: wrap; gap: 6px; }
+.acst-wpchip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--fl-line2, #555248); padding: 2px 2px 2px 8px; font-family: var(--fl-disp, sans-serif); }
+.acst-wpchip button { min-width: 36px; min-height: 36px; background: transparent; border: 0; color: var(--fl-muted, #9a9486); }
+.acst-wpres { border: 2px solid var(--fl-amber, #c9a227); padding: 8px 10px; background: var(--fl-amber-bg, rgba(201,162,39,.14)); }
+.acst-wpres ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.acst-wpbtn { min-width: 64px; min-height: 44px; font-family: var(--fl-disp, sans-serif); font-size: 1.1rem; background: #2c2a24; color: var(--fl-amber2, #e4c45a); border: 2px solid var(--fl-amber, #c9a227); cursor: pointer; }
+.acst-wpres li.ok .acst-wpbtn { color: var(--fl-green2, #8ec898); border-color: var(--fl-green, #5aaa6a); }
+.acst-wplog { margin-left: 8px; color: var(--fl-bone2, #cfc6b4); }
+.acst-wped { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.acst-wped input { min-height: 44px; flex: 1 1 200px; }
+.acst-wped input[type=number] { flex: 0 0 140px; }
+/* teams / sides */
+.acst-teams, .clmo-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.acst-team, .clmo-side { border: 2px solid var(--tc); border-left-width: 8px; background: var(--fl-ink, #0c0b09); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.acst-th { display: flex; align-items: center; gap: 8px; }
+.acst-th small { color: var(--fl-muted, #9a9486); font-family: var(--fl-cond, sans-serif); letter-spacing: .06em; }
+.acst-cnt, .clmo-cnt { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-family: var(--fl-cond, sans-serif); font-weight: 700; letter-spacing: .06em; color: var(--fl-muted, #9a9486); }
+.acst-cnt > span, .clmo-cnt > span { min-width: 54px; }
+.acst-cnt b, .clmo-cnt b { font-family: var(--fl-disp, sans-serif); font-size: 1.4rem; color: var(--fl-bone, #e8e0d0); min-width: 34px; text-align: center; }
+.acst-cnt button, .clmo-cnt button, .clmo-adj button, .clmo-dadj button { min-width: 44px !important; min-height: 44px !important; font-size: 1.1rem !important; padding: 0 8px !important; }
+.acst-cnt em { color: var(--fl-dim, #807a6e); font-weight: 400; font-style: normal; font-size: .8rem; }
+.acst-auto.on { border-color: var(--fl-green, #5aaa6a) !important; color: var(--fl-green2, #8ec898) !important; }
+.acst-left, .clmo-elig { font-family: var(--fl-cond, sans-serif); font-weight: 700; letter-spacing: .08em; color: var(--fl-bone2, #cfc6b4); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.acst-left b, .clmo-elig b { font-family: var(--fl-disp, sans-serif); font-size: 1.6rem; color: var(--tc); }
+.clmo-adj { display: inline-flex; align-items: center; gap: 4px; color: var(--fl-muted, #9a9486); }
+.clmo-sh { display: flex; gap: 8px; align-items: center; }
+.clmo-sh input { flex: 1 1 auto; min-height: 44px; font-family: var(--fl-disp, sans-serif); font-size: 1.05rem; letter-spacing: .06em; color: var(--tc) !important; text-transform: uppercase; }
+.clmo-sw { width: 44px; height: 44px; border: 2px solid #0c0b09; box-shadow: 0 0 0 2px var(--fl-line2, #555248); cursor: pointer; }
+.clmo-house, .acst-house { font-style: normal; font-family: var(--fl-cond, sans-serif); font-weight: 700; font-size: .72rem; letter-spacing: .1em; color: #0c0b09; background: var(--fl-amber, #c9a227); padding: 2px 6px; }
+.clmo-marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.clmo-mk { display: inline-flex; }
+.clmo-mkb { min-height: 44px; padding: 0 10px; background: var(--fl-field, #14130f); border: 1px solid var(--fl-line2, #555248); color: var(--fl-bone2, #cfc6b4); font-family: var(--fl-cond, sans-serif); font-weight: 700; letter-spacing: .06em; cursor: pointer; }
+.clmo-mkm { min-width: 36px; min-height: 44px; background: var(--fl-ink, #0c0b09); border: 1px solid var(--fl-line2, #555248); border-left: 0; color: var(--fl-muted, #9a9486); cursor: pointer; }
+.clmo-mk.on .clmo-mkb { border-color: var(--fl-red, #c4544a); color: var(--fl-red2, #e09088); background: var(--fl-red-bg, rgba(196,84,74,.16)); }
+/* initiative */
+.acst-init, .clmo-init, .acst-move, .clmo-move { border: 1px solid var(--fl-line, #3c3a34); background: var(--fl-panel2, #232019); padding: 10px; }
+.acst-tokrow { display: flex; align-items: center; gap: 10px; font-family: var(--fl-cond, sans-serif); font-weight: 700; letter-spacing: .08em; margin-bottom: 8px; }
+.acst-tokwas { font-family: var(--fl-body, sans-serif); font-weight: 400; letter-spacing: 0; color: var(--fl-muted, #9a9486); font-size: .85rem; }
+.acst-bigtok { font-family: var(--fl-disp, sans-serif); font-size: 1.3rem; background: var(--tc); color: #fff; padding: 4px 16px; border-radius: 22px; box-shadow: 0 0 0 3px #0c0b09, 0 0 0 5px var(--tc); }
+.acst-rolls, .clmo-rolls { display: flex; flex-direction: column; gap: 8px; }
+.acst-roll, .clmo-roll { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-left: 6px solid var(--tc); padding: 4px 0 4px 8px; }
+.acst-roll label, .clmo-roll label { display: inline-flex; align-items: center; gap: 4px; font-family: var(--fl-cond, sans-serif); font-weight: 700; font-size: .75rem; letter-spacing: .08em; color: var(--fl-muted, #9a9486); margin: 0; }
+.acst-roll input, .clmo-roll input { width: 64px; min-height: 44px; font-size: 1.2rem; text-align: center; font-family: var(--fl-disp, sans-serif); }
+.acst-fc { min-height: 44px; padding: 0 10px; background: var(--fl-field, #14130f); border: 1px solid var(--fl-line2, #555248); color: var(--fl-bone2, #cfc6b4); font-family: var(--fl-cond, sans-serif); font-weight: 700; letter-spacing: .05em; cursor: pointer; }
+.acst-fc.on { border: 2px solid var(--fl-red, #c4544a); color: var(--fl-red2, #e09088); background: var(--fl-red-bg, rgba(196,84,74,.16)); }
+.acst-mod { font-family: var(--fl-cond, sans-serif); font-weight: 700; color: var(--fl-bone2, #cfc6b4); }
+.acst-tot, .clmo-tot { font-family: var(--fl-disp, sans-serif); font-size: 1.5rem; color: var(--fl-amber2, #e4c45a); }
+.acst-ibtns, .clmo-ibtns, .acst-mbtns, .clmo-mbtns, .acst-fsbtns, .clmo-fsbtns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.acst-ibtns .btn, .clmo-ibtns .btn, .acst-mbtns button, .clmo-mbtns button { min-height: 44px; }
+.acst-or { color: var(--fl-muted, #9a9486); font-size: .85rem; }
+.clmo-turn { margin-left: auto; font-family: var(--fl-cond, sans-serif); font-weight: 700; letter-spacing: .08em; color: var(--fl-muted, #9a9486); }
+.clmo-turn b { font-family: var(--fl-disp, sans-serif); font-size: 1.3rem; color: var(--fl-amber2, #e4c45a); }
+.acst-win, .clmo-win { margin-top: 10px; padding: 10px 14px; border: 3px solid var(--tc); background: rgba(0,0,0,.4); font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: 2rem; letter-spacing: .06em; color: var(--tc); text-align: center; }
+.acst-win small, .clmo-win small { display: block; font-size: .95rem; color: var(--fl-bone2, #cfc6b4); letter-spacing: .08em; }
+.acst-win.tie, .clmo-win.tie { --tc: var(--fl-amber2, #e4c45a); }
+.clmo-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-family: var(--fl-cond, sans-serif); font-weight: 700; letter-spacing: .06em; margin: 0 0 8px; }
+.clmo-switch input { width: 28px; height: 28px; }
+.clmo-switch small { color: var(--fl-muted, #9a9486); font-weight: 400; }
+.clmo-note { margin-top: 6px; font-size: .82rem; color: var(--fl-muted, #9a9486); }
+/* Initiative Die (big d6) */
+.clmo-die { display: inline-flex; align-items: center; gap: 6px; font-family: var(--fl-disp, sans-serif); }
+.clmo-pips { width: 46px; height: 46px; background: #f4efe4; border-radius: 8px; display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px; gap: 2px; box-shadow: 0 0 0 2px #0c0b09, 0 0 0 4px var(--tc); }
+.clmo-pips i { border-radius: 50%; }
+.clmo-pips i.p { background: #0c0b09; }
+.clmo-die.none .clmo-pips { opacity: .25; }
+.clmo-die b { font-size: 1.3rem; color: var(--fl-muted, #9a9486); }
+.clmo-die.has b { color: var(--fl-amber2, #e4c45a); }
+.clmo-die.cap-blue b { color: #5aa7ff; } .clmo-die.cap-lblue b { color: #9ad0ff; } .clmo-die.cap-green b { color: #3dcc6e; } .clmo-die.cap-lgreen b { color: #c4f59a; } .clmo-die.cap-orange b { color: #f0a03c; } .clmo-die.cap-red b { color: #f06058; }
+.acst-sumturn b.cap-blue { color: #5aa7ff; } .acst-sumturn b.cap-lblue { color: #9ad0ff; } .acst-sumturn b.cap-green { color: #3dcc6e; } .acst-sumturn b.cap-lgreen { color: #c4f59a; } .acst-sumturn b.cap-orange { color: #f0a03c; } .acst-sumturn b.cap-red { color: #f06058; }
+/* phase tabs */
+.clmo-tabs { display: flex; gap: 0; }
+.clmo-tabb { flex: 1 1 0; min-height: 52px; background: var(--fl-ink, #0c0b09); border: 1px solid var(--fl-line2, #555248); color: var(--fl-muted, #9a9486); font-family: var(--fl-disp, sans-serif); letter-spacing: .06em; font-size: .9rem; cursor: pointer; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); margin-right: -6px; }
+.clmo-tabb small { display: block; font-family: var(--fl-cond, sans-serif); font-size: .78rem; }
+.clmo-tabb.on { background: var(--fl-amber, #c9a227); color: #0c0b09; border-color: var(--fl-amber2, #e4c45a); }
+/* readout */
+.acst-readout, .clmo-readout { font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: 1.7rem; line-height: 1.3; letter-spacing: .04em; color: var(--fl-amber2, #e4c45a); background: #0c0b09; border: 2px solid var(--fl-amber, #c9a227); padding: 12px 14px; text-align: center; text-shadow: 0 0 10px rgba(228,196,90,.25); }
+.acst-readout.big, .clmo-readout.big { font-size: 3rem; padding: 18px; }
+.acst-say, .clmo-say { color: var(--tc); white-space: nowrap; }
+.acst-say.on, .clmo-say.on { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 6px; animation: hd04pulse 1.1s ease-in-out infinite; }
+.acst-say.past, .clmo-say.past { opacity: .35; }
+.acst-then, .clmo-then { color: var(--fl-bone2, #cfc6b4); font-size: .7em; }
+.acst-say small, .clmo-say small { font-size: .55em; color: var(--fl-bone2, #cfc6b4); }
+.acst-dim, .clmo-dim { color: var(--fl-muted, #9a9486); font-size: .7em; }
+.acst-done, .clmo-done { color: var(--fl-green2, #8ec898); }
+@keyframes hd04pulse { 0%, 100% { text-shadow: 0 0 0 transparent; } 50% { text-shadow: 0 0 16px var(--tc), 0 0 4px var(--tc); } }
+@media (prefers-reduced-motion: reduce) { .acst-say.on, .clmo-say.on { animation: none; } }
+.acst-go, .clmo-go { background: var(--tc, var(--fl-amber, #c9a227)) !important; color: #0c0b09 !important; font-family: var(--fl-disp, sans-serif) !important; font-size: 1.1rem !important; min-height: 56px !important; padding: 0 22px !important; border: 0 !important; }
+.acst-go[disabled], .clmo-go[disabled] { background: var(--fl-line, #3c3a34) !important; color: var(--fl-muted, #9a9486) !important; }
+.acst-go.big, .clmo-go.big { font-size: 1.6rem !important; min-height: 80px !important; flex: 1 1 320px; }
+.acst-housebar, .clmo-housebar { margin-bottom: 8px; padding: 6px 10px; background: repeating-linear-gradient(-45deg, rgba(201,146,20,.25) 0 8px, transparent 8px 16px); border: 2px dashed var(--fl-amber, #c9a227); color: var(--fl-amber2, #e4c45a); font-family: var(--fl-cond, sans-serif); font-weight: 700; letter-spacing: .05em; }
+/* tables (book columns) */
+.acst-tab, .clmo-tab { width: 100%; border-collapse: collapse; margin-top: 10px; font-family: var(--fl-cond, sans-serif); font-weight: 700; text-align: center; }
+.acst-tab th, .clmo-tab th { background: #0c0b09; color: var(--fl-muted, #9a9486); font-size: .75rem; letter-spacing: .06em; padding: 6px 4px; border-bottom: 2px solid var(--fl-amber, #c9a227); }
+.acst-tab td, .clmo-tab td { padding: 6px 4px; border-bottom: 1px solid var(--fl-line, #3c3a34); font-size: 1.05rem; }
+.acst-tab td.mv, .clmo-tab td.mv { color: var(--tc); font-family: var(--fl-disp, sans-serif); }
+.acst-tab tr.past td, .clmo-tab tr.past td { opacity: .38; }
+.acst-tab tr.cur td, .clmo-tab tr.cur td { background: rgba(228,196,90,.16); color: var(--fl-amber2, #e4c45a); box-shadow: inset 0 2px 0 var(--fl-amber, #c9a227), inset 0 -2px 0 var(--fl-amber, #c9a227); }
+.acst-tab tr.cur td.mv, .clmo-tab tr.cur td.mv { color: var(--tc); }
+/* visualizing grid (Core p.41) */
+.clmo-vis { margin-top: 10px; }
+.clmo-grid { display: flex; flex-direction: column; gap: 6px; }
+.clmo-grow { display: flex; align-items: center; gap: 14px; padding: 4px 8px; border: 1px solid transparent; }
+.clmo-grow > b { font-family: var(--fl-disp, sans-serif); font-size: 1.2rem; min-width: 40px; color: var(--fl-muted, #9a9486); }
+.clmo-grow.cur { border: 2px solid var(--fl-amber2, #e4c45a); background: rgba(228,196,90,.1); }
+.clmo-grow.cur > b { color: var(--fl-amber2, #e4c45a); }
+.clmo-sq-set { display: inline-flex; gap: 6px; }
+.clmo-sq { width: 40px; height: 40px; background: var(--tc); border-radius: 5px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); }
+.clmo-sq.off { background: transparent; border: 2px dashed var(--tc); opacity: .35; box-shadow: none; }
+.clmo-grow.past { opacity: .5; }
+/* fullscreen table view */
+.acst-fs, .clmo-fs { position: fixed; inset: 0; z-index: 10090; background: #080705; overflow: auto; padding: 16px; }
+.acst-fs.rot .acst-fsin, .clmo-fs.rot .clmo-fsin { transform: rotate(180deg); }
+.acst-fsin, .clmo-fsin { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.acst-fshead, .clmo-fshead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-family: var(--fl-disp, sans-serif); font-size: 1.4rem; color: var(--fl-amber2, #e4c45a); letter-spacing: .06em; }
+.acst-fshead > span, .clmo-fshead > span { font-size: 1.05rem; }
+.acst-fsbtns button, .clmo-fsbtns button { min-height: 56px; }
+.clmo-fs .clmo-sq { width: 56px; height: 56px; }
+.clmo-fsdice { display: flex; flex-wrap: wrap; gap: 18px; }
+.clmo-fsdice > span { display: inline-flex; align-items: center; gap: 8px; }
+.clmo-fs .clmo-pips { width: 64px; height: 64px; }
+@media (max-width: 860px) {
+  .acst-readout, .clmo-readout { font-size: 1.35rem; }
+  .acst-readout.big, .clmo-readout.big { font-size: 2.2rem; }
+  .acst-win, .clmo-win { font-size: 1.5rem; }
+  .clmo-sq { width: 34px; height: 34px; }
+  .acst-sum, .clmo-sum { margin-left: 0; }
+}
+</style>
+<script id="bt1204AcesTurn">
+/* 20261204 — ACES SORTIE TURN panel (Aces section, above the lances).
+   Rules: Aces Campaign Book p.32 (Initiative token -2, Destroyed Force Commander -2, End Phase step 6 Waypoints)
+          Alpha Strike Commander's Edition p.32 (Unequal Number of Units) and p.30 (re-roll ties).
+   Own save key bt_aces_sortie_v1, written only on the first action. Separate from the Classic helper on purpose. */
+(function () {
+  var KEY = 'bt_aces_sortie_v1';
+  var TEAMS = [
+    { id: 'blue', name: 'BLUE', sub: 'PLAYER FORCE', color: '#3d8bff' },
+    { id: 'red', name: 'RED', sub: 'AUTOMATED FORCE', color: '#e0473c' },
+    { id: 'green', name: 'GREEN', sub: 'HOUSE TEAM', color: '#3dbb5e' },
+    { id: 'gold', name: 'GOLD', sub: 'HOUSE TEAM', color: '#e6c229' }
+  ];
+  function blankMove() { return { hist: [], cur: null, done: [0, 0, 0, 0], undo: [] }; }
+  function def() {
+    return { v: 1, collapsed: true, turns: 0, turn: 1, token: 'blue', fc: { blue: false, red: false }, nTeams: 2,
+      teams: TEAMS.map(function () { return { count: null, out: 0, roll: '', mod: 0 }; }),
+      result: null, wps: [], seq: 0, wlog: [], gameEnd: false, move: blankMove(), initLog: [] };
+  }
+  var st = null, openWp = null, msg = '', showFs = false, rot = false;
+  function load() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
+    var d = def();
+    if (raw && typeof raw === 'object') {
+      Object.keys(d).forEach(function (k) { if (raw[k] === undefined) raw[k] = d[k]; });
+      if (!Array.isArray(raw.teams) || raw.teams.length < 4) raw.teams = d.teams;
+      if (!raw.move || !Array.isArray(raw.move.done)) raw.move = blankMove();
+      st = raw;
+    } else st = d;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} render(); }
+  function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function n() { return Math.max(2, Math.min(4, st.nTeams | 0)); }
+
+  /* ---------- AS Commander's Edition p.32: Unequal Number of Units ---------- */
+  function ratioAS(units, smallest) { if (!(smallest > 0)) return units; return Math.max(1, Math.floor(units / smallest)); }
+  function pairFor(lefts) {
+    var alive = lefts.filter(function (x) { return x > 0; });
+    if (!alive.length) return null;
+    var m = Math.min.apply(null, alive);
+    return lefts.map(function (x) { return x > 0 ? (alive.length === 1 ? x : Math.min(x, ratioAS(x, m))) : 0; });
+  }
+  function plan(lefts) {
+    var rows = [], l = lefts.slice(), g = 0, mv;
+    while ((mv = pairFor(l)) && g++ < 400) { rows.push({ left: l.slice(), moves: mv }); l = l.map(function (x, i) { return x - mv[i]; }); }
+    return rows;
+  }
+  window.acstRatio = ratioAS;
+  window.acstPlan = plan;
+
+  /* ---------- counts ---------- */
+  function liveBlue() {
+    try {
+      var c = typeof getActiveCompany === 'function' ? getActiveCompany() : null; if (!c) return 0;
+      var k = 0;
+      (c.lances || []).forEach(function (l) { (l.units || []).forEach(function (u) { if (u && u.participated && u.status !== 'KIA' && u.damage !== 'lost') k++; }); });
+      return k;
+    } catch (e) { return 0; }
+  }
+  function count(i) { var t = st.teams[i]; if (t.count == null) return i === 0 ? liveBlue() : 0; return Math.max(0, t.count | 0); }
+  function elig(i) { return i < n() ? Math.max(0, count(i) - (st.teams[i].out | 0)) : 0; }
+  function left(i) { return Math.max(0, elig(i) - (st.move.done[i] | 0)); }
+  function lefts() { return [0, 1, 2, 3].map(left); }
+  window.acstState = function () { return st; };
+
+  /* ---------- initiative (Aces p.32) ---------- */
+  function tokenNow() { return st.result && st.result.tokenWas ? st.result.tokenWas : st.token; }
+  function modOf(i) {
+    var t = st.teams[i], id = TEAMS[i].id, m = parseInt(t.mod, 10) || 0;
+    if (i < 2 && tokenNow() === id) m -= 2;
+    if (i < 2 && st.fc[id]) m -= 2;
+    return m;
+  }
+  function orderKnown() { return !!(st.result && !st.result.tie && Array.isArray(st.result.order)); }
+  function order() { return orderKnown() ? st.result.order.filter(function (i) { return i < n(); }) : []; }
+  window.acstResolve = function () {
+    var tw = tokenNow(), tot = [], bad = false;
+    for (var i = 0; i < n(); i++) { var r = parseInt(st.teams[i].roll, 10); if (isNaN(r)) bad = true; tot.push(isNaN(r) ? null : r + modOf(i)); }
+    if (bad) { msg = 'Enter a 2D6 roll for every side first.'; render(); return; }
+    var max = Math.max.apply(null, tot), tops = tot.filter(function (x) { return x === max; }).length;
+    if (tops > 1) { st.result = { tie: true, totals: tot, tokenWas: tw }; msg = 'TIE \u2014 RE-ROLL (AS CE p.30).'; save(); return; }
+    var w = tot.indexOf(max);
+    var ord = tot.map(function (v, i) { return i; }).sort(function (a, b) { return tot[a] - tot[b] || a - b; });
+    st.result = { winner: w, totals: tot, order: ord, tokenWas: tw };
+    if (w < 2) st.token = TEAMS[w].id; else st.token = tot[0] >= tot[1] ? 'blue' : 'red';
+    st.move = blankMove(); msg = '';
+    st.initLog.push({ turn: st.turn, totals: tot, winner: w });
+    save();
+  };
+  window.acstSetWinner = function (w) {   // quick pick when dice were rolled at the table (2 teams)
+    var tw = tokenNow();
+    st.result = { winner: w, manual: true, order: [w === 0 ? 1 : 0, w], tokenWas: tw };
+    st.token = TEAMS[w].id; st.move = blankMove(); msg = '';
+    st.initLog.push({ turn: st.turn, winner: w, manual: true });
+    save();
+  };
+  window.acstClearInit = function () { if (st.result && st.result.tokenWas) st.token = st.result.tokenWas; st.result = null; st.move = blankMove(); msg = ''; save(); };
+
+  /* ---------- move order progress ---------- */
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function startPair() {
+    var l = lefts(), mv = pairFor(l);
+    st.move.cur = mv ? { left: l, moves: mv, acted: [0, 0, 0, 0] } : null;
+  }
+  function activeTeam() {
+    var c = st.move.cur; if (!c) return -1;
+    var o = order();
+    for (var k = 0; k < o.length; k++) { var i = o[k]; if (c.acted[i] < c.moves[i]) return i; }
+    return -1;
+  }
+  function reflow() {
+    if (!orderKnown()) return;
+    var c = st.move.cur;
+    if (!c || sum(c.acted) === 0) { startPair(); return; }
+    for (var i = 0; i < 4; i++) c.moves[i] = Math.min(c.moves[i], c.acted[i] + left(i));
+    if (activeTeam() < 0) { st.move.hist.push({ left: c.left, moves: c.moves }); startPair(); }
+  }
+  function snap() { var m = st.move; m.undo.push(JSON.stringify({ hist: m.hist, cur: m.cur, done: m.done })); if (m.undo.length > 40) m.undo.shift(); }
+  window.acstAct = function () {
+    reflow(); var t = activeTeam(); if (t < 0) return;
+    snap(); st.move.done[t]++; st.move.cur.acted[t]++;
+    if (activeTeam() < 0) { st.move.hist.push({ left: st.move.cur.left, moves: st.move.cur.moves }); startPair(); }
+    save();
+  };
+  window.acstActGroup = function () {
+    reflow(); var t = activeTeam(); if (t < 0) return;
+    snap();
+    while (activeTeam() === t) { st.move.done[t]++; st.move.cur.acted[t]++; }
+    if (activeTeam() < 0) { st.move.hist.push({ left: st.move.cur.left, moves: st.move.cur.moves }); startPair(); }
+    save();
+  };
+  window.acstUndo = function () { var u = st.move.undo.pop(); if (!u) return; var o = JSON.parse(u); st.move.hist = o.hist; st.move.cur = o.cur; st.move.done = o.done; save(); };
+  window.acstOut = function (i, d) { var t = st.teams[i]; t.out = Math.max(0, Math.min(count(i), (t.out | 0) + d)); reflow(); save(); };
+  window.acstCount = function (i, d) { var t = st.teams[i]; t.count = Math.max(0, Math.min(99, count(i) + d)); if (t.out > t.count) t.out = t.count; reflow(); save(); };
+  window.acstCountAuto = function () { st.teams[0].count = null; reflow(); save(); };
+  window.acstTeams = function (k) { st.nTeams = Math.max(2, Math.min(4, k | 0)); st.result = null; st.move = blankMove(); save(); };
+
+  /* ---------- turn track + Waypoints (Aces p.32 End Phase step 6) ---------- */
+  function wpsAt(at) { return st.wps.filter(function (w) { return w.at === at; }).sort(function (a, b) { return a.seq - b.seq; }); }
+  function logged(w) { return st.wlog.some(function (x) { return x.wp === w.id; }); }
+  window.acstPlaceWp = function () {
+    var L = document.getElementById('acstWpLetter'), T = document.getElementById('acstWpAt');
+    var letter = String(L && L.value || '').trim().toUpperCase().slice(0, 3);
+    if (!letter) { msg = 'Type the Waypoint letter first.'; render(); return; }
+    var at = T ? T.value : '1';
+    st.seq = (st.seq | 0) + 1;
+    st.wps.push({ id: 'w' + st.seq, letter: letter, at: at, seq: st.seq });
+    msg = ''; save();
+  };
+  window.acstDelWp = function (id) { st.wps = st.wps.filter(function (w) { return w.id !== id; }); save(); };
+  window.acstOpenWp = function (id) { openWp = openWp === id ? null : id; render(); };
+  window.acstLogWp = function (id) {
+    var w = st.wps.find(function (x) { return x.id === id; }); if (!w) return;
+    var N = document.getElementById('acstWpNote'), S = document.getElementById('acstWpSp');
+    var sp = S && S.value !== '' ? parseInt(S.value, 10) : null;
+    st.wlog.push({ wp: id, letter: w.letter, at: w.at, turn: st.turn, note: String(N && N.value || '').slice(0, 300), sp: (sp == null || isNaN(sp)) ? null : sp });
+    openWp = null; save();
+  };
+  window.acstNextTurn = function () {
+    if (st.turns > 0 && st.turn >= st.turns) { st.gameEnd = true; msg = 'FINAL TURN ENDED \u2014 resolve the game-end Waypoints, then the After-Sortie steps (p.33).'; }
+    else {
+      st.turn++;
+      var here = wpsAt(String(st.turn));
+      msg = here.length ? ('WAYPOINTS ON TURN ' + st.turn + ': resolve bottom to top (oldest first): ' + here.map(function (w) { return w.letter; }).join(' \u2192 ')) : '';
+    }
+    st.teams.forEach(function (t) { t.roll = ''; });
+    st.result = null; st.move = blankMove();
+    save();
+  };
+  window.acstGameEnd = function () { st.gameEnd = !st.gameEnd; save(); };
+  window.acstNewSortie = function () {
+    if (!confirm('Start a new sortie? Clears the turn track, Waypoints, log and initiative (unit counts are kept).')) return;
+    var keep = st.teams.map(function (t) { return { count: t.count, out: 0, roll: '', mod: 0 }; }), c = st.collapsed, nt = st.nTeams;
+    st = def(); st.teams = keep; st.collapsed = c; st.nTeams = nt; msg = ''; save();
+  };
+  window.acstToggle = function () { st.collapsed = !st.collapsed; save(); };
+  window.acstSet = function (field, val, i) {
+    if (field === 'turns') st.turns = Math.max(0, Math.min(30, parseInt(val, 10) || 0));
+    else if (field === 'turn') st.turn = Math.max(1, Math.min(st.turns || 99, parseInt(val, 10) || 1));
+    else if (field === 'token') { if (st.result) return; st.token = val === 'red' ? 'red' : 'blue'; }
+    else if (field === 'fc') st.fc[val] = !st.fc[val];
+    else if (field === 'roll') st.teams[i].roll = String(val).replace(/[^0-9]/g, '').slice(0, 2);
+    else if (field === 'mod') st.teams[i].mod = Math.max(-9, Math.min(9, parseInt(val, 10) || 0));
+    save();
+  };
+  window.acstShow = function (on) { showFs = !!on; if (!on) rot = false; render(); };
+  window.acstRotate = function () { rot = !rot; render(); };
+
+  /* ---------- rendering ---------- */
+  function chip(i, extra) { var t = TEAMS[i]; return '<span class="acst-chip' + (extra || '') + '" style="--tc:' + t.color + '">' + t.name + '</span>'; }
+  function readout() {
+    if (!orderKnown()) return '<span class="acst-dim">ROLL INITIATIVE (or tap who won)</span>';
+    var c = st.move.cur;
+    if (!c) return '<span class="acst-done">ALL UNITS MOVED</span>';
+    var a = activeTeam(), parts = [];
+    order().forEach(function (i) {
+      if (!c.moves[i]) return;
+      var cls = i === a ? ' on' : (c.acted[i] >= c.moves[i] ? ' past' : '');
+      parts.push('<span class="acst-say' + cls + '" style="--tc:' + TEAMS[i].color + '">' + TEAMS[i].name + ' MOVES ' + c.moves[i] + (i === a && c.acted[i] ? ' <small>(' + (c.moves[i] - c.acted[i]) + ' left)</small>' : '') + '</span>');
+    });
+    return parts.join('<span class="acst-then">, then </span>');
+  }
+  function tableRows() {
+    var rows = [], m = st.move, o = order();
+    m.hist.forEach(function (r) { rows.push({ r: r, k: 'past' }); });
+    var after = lefts();
+    if (m.cur) { rows.push({ r: m.cur, k: 'cur' }); after = after.map(function (x, i) { return x - (m.cur.moves[i] - m.cur.acted[i]); }); }
+    plan(after).forEach(function (r) { rows.push({ r: r, k: 'next' }); });
+    return { rows: rows, o: o };
+  }
+  function tableHtml() {
+    if (!orderKnown()) return '';
+    var t = tableRows(), o = t.o;
+    var h = '<table class="acst-tab"><thead><tr><th rowspan="2">Move<br>No.</th><th colspan="' + o.length + '">Units Left to Move</th><th colspan="' + o.length + '">Moves</th></tr><tr>';
+    o.forEach(function (i) { h += '<th>' + chip(i) + '</th>'; }); o.forEach(function (i) { h += '<th>' + chip(i) + '</th>'; });
+    h += '</tr></thead><tbody>';
+    t.rows.forEach(function (x, k) {
+      h += '<tr class="' + x.k + '"><td>' + (k + 1) + '</td>';
+      o.forEach(function (i) { h += '<td>' + x.r.left[i] + '</td>'; });
+      o.forEach(function (i) { h += '<td class="mv" style="--tc:' + TEAMS[i].color + '">' + x.r.moves[i] + '</td>'; });
+      h += '</tr>';
+    });
+    if (!t.rows.length) h += '<tr><td colspan="' + (1 + 2 * o.length) + '">No units left to move.</td></tr>';
+    return h + '</tbody></table>';
+  }
+  function trackHtml() {
+    var h = '<div class="acst-track">';
+    var tw = st.token;   // physical token on the track (flips to the winner)
+    for (var k = 1; k <= st.turns; k++) {
+      var here = wpsAt(String(k));
+      h += '<div class="acst-sp' + (k === st.turn && !st.gameEnd ? ' cur' : '') + (k < st.turn ? ' gone' : '') + '"><b>' + k + '</b>' +
+        (k === st.turn && !st.gameEnd ? '<span class="acst-tok" style="--tc:' + (tw === 'red' ? TEAMS[1].color : TEAMS[0].color) + '" title="Initiative token">' + (tw === 'red' ? 'R' : 'B') + '</span>' : '') +
+        '<span class="acst-stack">' + here.map(function (w) { return '<i class="' + (logged(w) ? 'ok' : '') + '">' + E(w.letter) + '</i>'; }).join('') + '</span></div>';
+    }
+    var end = wpsAt('end');
+    h += '<div class="acst-sp end' + (st.gameEnd ? ' cur' : '') + '"><b>END</b><span class="acst-stack">' + end.map(function (w) { return '<i class="' + (logged(w) ? 'ok' : '') + '">' + E(w.letter) + '</i>'; }).join('') + '</span></div>';
+    return h + '</div>';
+  }
+  function wpListHtml(at, title) {
+    var list = wpsAt(at); if (!list.length) return '';
+    var h = '<div class="acst-wpres"><div class="acst-sub">' + title + ' <small>bottom of the stack first (oldest first)</small></div><ol>';
+    list.forEach(function (w) {
+      var logs = st.wlog.filter(function (x) { return x.wp === w.id; });
+      h += '<li class="' + (logs.length ? 'ok' : '') + '"><button type="button" class="acst-wpbtn" data-acst-wp="' + w.id + '" onclick="acstOpenWp(\'' + w.id + '\')">' + E(w.letter) + (logs.length ? ' \u2713' : '') + '</button>' +
+        logs.map(function (x) { return '<span class="acst-wplog">' + E(x.note || '(logged)') + (x.sp != null ? ' <b>' + (x.sp > 0 ? '+' : '') + x.sp + ' SP</b>' : '') + '</span>'; }).join('');
+      if (openWp === w.id) h += '<div class="acst-wped"><input id="acstWpNote" type="text" maxlength="300" placeholder="What happened (your words)" aria-label="What happened"><input id="acstWpSp" type="number" step="1" placeholder="SP \u00b1 (optional)" aria-label="SP change note"><button type="button" class="btn btn-sm" onclick="acstLogWp(\'' + w.id + '\')">LOG</button></div>';
+      h += '</li>';
+    });
+    return h + '</ol></div>';
+  }
+  function teamRows() {
+    var h = '<div class="acst-teams">';
+    for (var i = 0; i < n(); i++) {
+      var t = st.teams[i], T = TEAMS[i];
+      h += '<div class="acst-team" style="--tc:' + T.color + '"><div class="acst-th">' + chip(i) + '<small>' + T.sub + '</small></div>' +
+        '<div class="acst-cnt"><span>UNITS</span><button type="button" class="btn-grey btn-sm" onclick="acstCount(' + i + ',-1)" aria-label="One fewer ' + T.name + ' unit">\u2212</button><b data-acst-count="' + i + '">' + count(i) + '</b><button type="button" class="btn-grey btn-sm" onclick="acstCount(' + i + ',1)" aria-label="One more ' + T.name + ' unit">+</button>' +
+        (i === 0 ? '<button type="button" class="btn-grey btn-sm acst-auto' + (t.count == null ? ' on' : '') + '" onclick="acstCountAuto()" title="Use the deployed units in the active Aces lances">' + (t.count == null ? 'FROM LANCES' : '\u21ba LANCES') + '</button>' : '') + '</div>' +
+        '<div class="acst-cnt"><span>OUT</span><button type="button" class="btn-grey btn-sm" onclick="acstOut(' + i + ',-1)" aria-label="Bring a ' + T.name + ' unit back">\u2212</button><b data-acst-out="' + i + '">' + (t.out | 0) + '</b><button type="button" class="btn-grey btn-sm" onclick="acstOut(' + i + ',1)" aria-label="Mark a ' + T.name + ' unit destroyed or out">+</button><em>destroyed / out</em></div>' +
+        '<div class="acst-left">LEFT TO MOVE <b data-acst-left="' + i + '">' + left(i) + '</b></div></div>';
+    }
+    return h + '</div>';
+  }
+  function initHtml() {
+    var tw = tokenNow(), r = st.result;
+    var h = '<div class="acst-init"><div class="acst-sub">INITIATIVE <small>Aces p.32: the side on the token takes \u22122 this turn; the token then flips to the winner. Destroyed Force Commander: \u22122 for the rest of the sortie. Ties re-roll (AS CE p.30).</small></div>';
+    var flipped = !!(r && !r.tie && r.tokenWas), tk = flipped ? st.token : tw;
+    h += '<div class="acst-tokrow">TOKEN: <span class="acst-bigtok" data-acst-token="' + tk + '" style="--tc:' + (tk === 'red' ? TEAMS[1].color : TEAMS[0].color) + '">' + (tk === 'red' ? 'RED' : 'BLUE') + (flipped ? '' : ' \u22122') + '</span>' +
+      (flipped ? '<small class="acst-tokwas">' + (tw === 'red' ? 'RED' : 'BLUE') + ' took \u22122 on this roll; the token now shows the winner</small>' : '') +
+      (r ? '' : '<button type="button" class="btn-grey btn-sm" onclick="acstSet(\'token\',\'' + (tw === 'red' ? 'blue' : 'red') + '\')" title="Set which side the token shows (turn 1 is set up by the sortie)">FLIP</button>') + '</div>';
+    h += '<div class="acst-rolls">';
+    for (var i = 0; i < n(); i++) {
+      var T = TEAMS[i], t = st.teams[i], tot = r && r.totals ? r.totals[i] : null;
+      h += '<div class="acst-roll" style="--tc:' + T.color + '">' + chip(i) +
+        '<label>2D6<input type="number" inputmode="numeric" min="2" max="12" value="' + E(t.roll) + '" data-acst-roll="' + i + '" onchange="acstSet(\'roll\',this.value,' + i + ')"></label>' +
+        '<label>OTHER<input type="number" min="-9" max="9" value="' + (t.mod | 0) + '" data-acst-mod="' + i + '" onchange="acstSet(\'mod\',this.value,' + i + ')" title="Other modifiers (e.g. Command card)"></label>' +
+        (i < 2 ? '<button type="button" class="acst-fc' + (st.fc[T.id] ? ' on' : '') + '" data-acst-fc="' + T.id + '" onclick="acstSet(\'fc\',\'' + T.id + '\')" aria-pressed="' + (!!st.fc[T.id]) + '">FORCE CMDR ' + (st.fc[T.id] ? 'DESTROYED \u22122' : 'ALIVE') + '</button>' : '<em class="acst-house">HOUSE</em>') +
+        '<span class="acst-mod">MOD ' + (modOf(i) > 0 ? '+' : '') + modOf(i) + '</span>' +
+        (tot != null ? '<span class="acst-tot">= ' + tot + '</span>' : '') + '</div>';
+    }
+    h += '</div><div class="acst-ibtns"><button type="button" class="btn" onclick="acstResolve()">RESOLVE INITIATIVE</button>' +
+      (n() === 2 && !r ? '<span class="acst-or">or rolled at the table:</span><button type="button" class="btn-grey btn-sm" style="--tc:' + TEAMS[0].color + '" onclick="acstSetWinner(0)">BLUE WON</button><button type="button" class="btn-grey btn-sm" onclick="acstSetWinner(1)">RED WON</button>' : '') +
+      (r ? '<button type="button" class="btn-grey btn-sm" onclick="acstClearInit()">RE-ENTER</button>' : '') + '</div>';
+    if (r && r.tie) h += '<div class="acst-win tie">TIE \u2014 RE-ROLL</div>';
+    else if (r) h += '<div class="acst-win" data-acst-winner="' + TEAMS[r.winner].id + '" style="--tc:' + TEAMS[r.winner].color + '">' + TEAMS[r.winner].name + ' WINS INITIATIVE<small>' + TEAMS[order()[0]].name + ' moves first \u00b7 token now ' + st.token.toUpperCase() + '</small></div>';
+    return h + '</div>';
+  }
+  function moveHtml() {
+    var a = activeTeam();
+    var h = '<div class="acst-move"><div class="acst-sub">MOVE ORDER <small>AS CE p.32: initiative loser moves first; before each pair, a side with twice as many units left moves 2 per 1, three times 3 per 1\u2026 Recounted before each pair.</small></div>';
+    if (n() > 2) h += '<div class="acst-housebar">HOUSE EXTENSION (3\u20134 teams): each side moves by the same ratio against the smallest side still to move, in reverse initiative order. Not a book rule.</div>';
+    h += '<div class="acst-readout" data-acst-readout>' + readout() + '</div>';
+    h += '<div class="acst-mbtns"><button type="button" class="btn acst-go" ' + (a < 0 ? 'disabled' : 'style="--tc:' + TEAMS[a].color + '"') + ' onclick="acstAct()">' + (a < 0 ? 'UNIT MOVED' : TEAMS[a].name + ': UNIT MOVED') + '</button>' +
+      '<button type="button" class="btn-grey btn-sm" ' + (a < 0 ? 'disabled' : '') + ' onclick="acstActGroup()">GROUP DONE</button>' +
+      '<button type="button" class="btn-grey btn-sm" ' + (st.move.undo.length ? '' : 'disabled') + ' onclick="acstUndo()">UNDO</button>' +
+      '<button type="button" class="btn-grey btn-sm acst-show" onclick="acstShow(1)">SHOW TABLE</button></div>';
+    return h + tableHtml() + '</div>';
+  }
+  function summary() {
+    var tw = st.token;   // the physical token right now (already flipped to the winner)
+    var s = '<span class="acst-sumturn">TURN <b class="' + (st.turns ? (window.capColorClass ? capColorClass(st.turn, st.turns) : '') : '') + '">' + st.turn + (st.turns ? '/' + st.turns : '') + '</b></span>' +
+      '<span class="acst-sumtok" style="--tc:' + (tw === 'red' ? TEAMS[1].color : TEAMS[0].color) + '">TOKEN ' + (tw === 'red' ? 'RED' : 'BLUE') + '</span>';
+    for (var i = 0; i < n(); i++) s += '<span class="acst-sumleft" style="--tc:' + TEAMS[i].color + '">' + TEAMS[i].name + ' <b>' + left(i) + '</b> left</span>';
+    return s;
+  }
+  function fsHtml() {
+    if (!showFs) return '';
+    var a = activeTeam();
+    return '<div class="acst-fs' + (rot ? ' rot' : '') + '" id="acstFs" role="dialog" aria-label="Sortie turn, table view"><div class="acst-fsin">' +
+      '<div class="acst-fshead"><b>SORTIE TURN ' + st.turn + (st.turns ? ' / ' + st.turns : '') + '</b>' + summary() + '</div>' +
+      '<div class="acst-readout big">' + readout() + '</div>' +
+      '<div class="acst-fsbtns"><button type="button" class="btn acst-go big" ' + (a < 0 ? 'disabled' : 'style="--tc:' + TEAMS[a].color + '"') + ' onclick="acstAct()">' + (a < 0 ? 'UNIT MOVED' : TEAMS[a].name + ': UNIT MOVED') + '</button>' +
+      '<button type="button" class="btn-grey" onclick="acstUndo()">UNDO</button><button type="button" class="btn-grey" onclick="acstRotate()">ROTATE 180\u00b0</button><button type="button" class="btn-grey" onclick="acstShow(0)">CLOSE</button></div>' +
+      tableHtml() + '</div></div>';
+  }
+  function render() {
+    var host = document.getElementById('acstHost'); if (!host || !st) return;
+    reflow();
+    var h = '<div class="acst-card' + (st.collapsed ? ' acst-collapsed' : '') + '"><div class="acst-head">' +
+      '<button type="button" class="btn-grey btn-sm acst-fold" onclick="acstToggle()" aria-expanded="' + (!st.collapsed) + '" aria-label="' + (st.collapsed ? 'Expand' : 'Collapse') + ' the sortie turn panel"></button>' +
+      '<b class="acst-title">SORTIE TURN</b><span class="acst-sum">' + summary() + '</span></div>';
+    if (!st.collapsed) {
+      h += '<div class="acst-body">';
+      if (msg) h += '<div class="acst-msg" role="status">' + E(msg) + '</div>';
+      h += '<div class="acst-row1"><label class="acst-f">TURNS IN SORTIE<input type="number" min="0" max="30" value="' + (st.turns || '') + '" placeholder="e.g. 6" data-acst-turns onchange="acstSet(\'turns\',this.value)"></label>' +
+        '<label class="acst-f">CURRENT TURN<input type="number" min="1" max="30" value="' + st.turn + '" data-acst-turn onchange="acstSet(\'turn\',this.value)"></label>' +
+        '<label class="acst-f">TEAMS<select onchange="acstTeams(this.value)" data-acst-nteams>' + [2, 3, 4].map(function (k) { return '<option value="' + k + '"' + (n() === k ? ' selected' : '') + '>' + k + (k > 2 ? ' (house)' : '') + '</option>'; }).join('') + '</select></label>' +
+        '<button type="button" class="btn" onclick="acstNextTurn()" data-acst-next>NEXT TURN \u25b8</button>' +
+        '<button type="button" class="btn-grey btn-sm" onclick="acstGameEnd()">' + (st.gameEnd ? 'BACK TO TURNS' : 'GAME END') + '</button>' +
+        '<button type="button" class="btn-grey btn-sm" onclick="acstNewSortie()">NEW SORTIE</button></div>';
+      h += st.turns ? trackHtml() : '<div class="acst-hint">Enter the sortie\u2019s number of turns to lay out the turn track.</div>';
+      h += '<div class="acst-wpadd"><span class="acst-sub">PLACE WAYPOINT</span><input id="acstWpLetter" type="text" maxlength="3" placeholder="A" aria-label="Waypoint letter"><select id="acstWpAt" aria-label="Where">' +
+        (function () { var o = ''; for (var k = 1; k <= Math.max(st.turns, st.turn); k++) o += '<option value="' + k + '">TURN ' + k + '</option>'; return o + '<option value="end">BESIDE TRACK / GAME END</option>'; })() +
+        '</select><button type="button" class="btn btn-sm" onclick="acstPlaceWp()">PLACE</button>' +
+        (st.wps.length ? '<span class="acst-wpall">' + st.wps.slice().sort(function (a, b) { return a.seq - b.seq; }).map(function (w) { return '<span class="acst-wpchip">' + E(w.letter) + ' <small>' + (w.at === 'end' ? 'END' : 'T' + w.at) + '</small><button type="button" aria-label="Remove Waypoint ' + E(w.letter) + '" onclick="acstDelWp(\'' + w.id + '\')">\u2715</button></span>'; }).join('') + '</span>' : '') + '</div>';
+      h += st.gameEnd ? wpListHtml('end', 'GAME-END WAYPOINTS') : wpListHtml(String(st.turn), 'WAYPOINTS ON TURN ' + st.turn);
+      h += teamRows() + initHtml() + moveHtml();
+      if (st.wlog.length) h += '<details class="acst-log"><summary>WAYPOINT LOG (' + st.wlog.length + ')</summary><ul>' + st.wlog.map(function (x) { return '<li>' + E(x.letter) + ' \u00b7 ' + (x.at === 'end' ? 'END' : 'T' + x.at) + ' \u00b7 ' + E(x.note || '') + (x.sp != null ? ' \u00b7 ' + (x.sp > 0 ? '+' : '') + x.sp + ' SP (note only)' : '') + '</li>'; }).join('') + '</ul></details>';
+      h += '</div>';
+    }
+    h += '</div>' + fsHtml();
+    host.innerHTML = h;
+  }
+  window.acstRender = render;
+  function init() { if (!document.getElementById('acstHost')) return; load(); render(); }
+  if (typeof window.renderAll === 'function') { var _ra = window.renderAll; window.renderAll = function () { var r = _ra.apply(this, arguments); try { render(); } catch (e) {} return r; }; }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && showFs) { showFs = false; rot = false; render(); } });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
+<script id="bt1204ClassicOrder">
+/* 20261204 — CLASSIC BATTLETECH move / fire order helper (BSP section, at the top).
+   Rules: BattleTech Core Rulebook p.41 Unequal Numbers (+ Visualizing Unequal Numbers), p.39 Initiative and Initiative Die (optional).
+   Own save key bt_classic_moveorder_v1, written only on the first action. Separate from the Aces helper on purpose. */
+(function () {
+  var KEY = 'bt_classic_moveorder_v1';
+  var PAL = ['#3d8bff', '#e0473c', '#3dbb5e', '#a46be8', '#e6c229', '#f08a3c'];
+  var PH = [
+    { id: 'move', name: 'MOVEMENT', verb: 'MOVES', act: 'MOVED' },
+    { id: 'fire', name: 'RANGED ATTACK', verb: 'DECLARES', act: 'FIRE DECLARED' },
+    { id: 'phys', name: 'PHYSICAL ATTACK', verb: 'DECLARES', act: 'ATTACK DECLARED' }
+  ];
+  function blankProg() { return { hist: [], cur: null, done: [0, 0, 0, 0], undo: [] }; }
+  function def() {
+    return { v: 1, collapsed: true, phase: 'move', nSides: 2, turn: 1,
+      sides: [0, 1, 2, 3].map(function (i) { return { name: 'SIDE ' + 'ABCD'[i], color: PAL[i], total: 0, dest: 0, shut: 0, unc: 0, imm: 0 }; }),
+      adj: { move: [0, 0, 0, 0], fire: [0, 0, 0, 0], phys: [0, 0, 0, 0] },
+      prog: { move: blankProg(), fire: blankProg(), phys: blankProg() },
+      init: { dieOn: false, dice: [0, 0, 0, 0], rolls: ['', '', '', ''], mods: [0, 0, 0, 0], result: null, log: [] } };
+  }
+  var st = null, msg = '', showFs = false, rot = false;
+  function load() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
+    var d = def();
+    if (raw && typeof raw === 'object') { Object.keys(d).forEach(function (k) { if (raw[k] === undefined) raw[k] = d[k]; }); st = raw; } else st = d;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} render(); }
+  function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function n() { return Math.max(2, Math.min(4, st.nSides | 0)); }
+  function ph() { return PH.find(function (p) { return p.id === st.phase; }) || PH[0]; }
+
+  /* ---------- Core p.41 Unequal Numbers: more -> 2; more than twice -> 3; ... equal -> 1:1 ---------- */
+  function ratioCore(units, smallest) { if (!(smallest > 0)) return units; return Math.max(1, Math.ceil(units / smallest)); }
+  function pairFor(lefts) {
+    var alive = lefts.filter(function (x) { return x > 0; });
+    if (!alive.length) return null;
+    var m = Math.min.apply(null, alive);
+    return lefts.map(function (x) { return x > 0 ? (alive.length === 1 ? x : Math.min(x, ratioCore(x, m))) : 0; });
+  }
+  function plan(lefts) {
+    var rows = [], l = lefts.slice(), g = 0, mv;
+    while ((mv = pairFor(l)) && g++ < 400) { rows.push({ left: l.slice(), moves: mv }); l = l.map(function (x, i) { return x - mv[i]; }); }
+    return rows;
+  }
+  window.clmoRatio = ratioCore;
+  window.clmoPlan = plan;
+
+  /* ---------- eligible tally (p.41): shut down + unconscious excluded; immobile excluded for Movement only ---------- */
+  function elig(i, phase) {
+    if (i >= n()) return 0;
+    var s = st.sides[i], p = phase || st.phase;
+    var e = (s.total | 0) - (s.dest | 0) - (s.shut | 0) - (s.unc | 0) - (p === 'move' ? (s.imm | 0) : 0) + ((st.adj[p] || [])[i] | 0);
+    return Math.max(0, e);
+  }
+  window.clmoElig = elig;
+  function P() { return st.prog[st.phase]; }
+  function left(i) { return Math.max(0, elig(i) - (P().done[i] | 0)); }
+  function lefts() { return [0, 1, 2, 3].map(left); }
+  window.clmoState = function () { return st; };
+
+  /* ---------- initiative (p.39) ---------- */
+  function orderKnown() { var r = st.init.result; return !!(r && !r.tie && Array.isArray(r.order)); }
+  function order() { return orderKnown() ? st.init.result.order.filter(function (i) { return i < n(); }) : []; }
+  function diceNow() { var r = st.init.result; return r && r.diceWas ? r.diceWas : st.init.dice; }
+  function bonus(i) { return st.init.dieOn ? (diceNow()[i] | 0) : 0; }
+  window.clmoResolve = function () {
+    var I = st.init, tot = [], bad = false, dw = diceNow().slice();
+    for (var i = 0; i < n(); i++) { var r = parseInt(I.rolls[i], 10); if (isNaN(r)) bad = true; tot.push(isNaN(r) ? null : r + (parseInt(I.mods[i], 10) || 0) + (I.dieOn ? (dw[i] | 0) : 0)); }
+    if (bad) { msg = 'Enter a 2D6 roll for every side first.'; render(); return; }
+    var max = Math.max.apply(null, tot);
+    if (tot.filter(function (x) { return x === max; }).length > 1) { I.result = { tie: true, totals: tot, diceWas: dw }; I.dice = dw.slice(); msg = 'TIE \u2014 RE-ROLL (same modifiers, Initiative Die bonus applies to tiebreakers, p.39).'; save(); return; }
+    var w = tot.indexOf(max), min = Math.min.apply(null, tot);
+    var ord = tot.map(function (v, k) { return k; }).sort(function (a, b) { return tot[a] - tot[b] || a - b; });
+    var nd = dw.slice();
+    if (I.dieOn) {
+      nd[w] = 0;   // winner removes its die
+      for (var k = 0; k < n(); k++) if (k !== w && tot[k] === min) nd[k] = Math.min(6, (nd[k] | 0) + 1);   // loser (by the most) gains a die at 1 or +1, max +6
+    }
+    I.dice = nd;
+    I.result = { winner: w, totals: tot, order: ord, diceWas: dw };
+    I.log.push({ turn: st.turn, totals: tot, winner: w, dice: nd.slice(0, n()) });
+    PH.forEach(function (p) { st.prog[p.id] = blankProg(); });
+    msg = ''; save();
+  };
+  window.clmoClearInit = function () { var r = st.init.result; if (r && r.diceWas) st.init.dice = r.diceWas.slice(); st.init.result = null; PH.forEach(function (p) { st.prog[p.id] = blankProg(); }); msg = ''; save(); };
+  window.clmoNewTurn = function () {
+    st.turn++; st.init.rolls = ['', '', '', '']; st.init.result = null;
+    PH.forEach(function (p) { st.prog[p.id] = blankProg(); });
+    st.phase = 'move'; msg = ''; save();
+  };
+  window.clmoDie = function (on) { st.init.dieOn = !!on; save(); };
+  window.clmoDieSet = function (i, d) { if (st.init.result) return; st.init.dice[i] = Math.max(0, Math.min(6, (st.init.dice[i] | 0) + d)); save(); };
+
+  /* ---------- progress per phase ---------- */
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function startPair() { var l = lefts(), mv = pairFor(l); P().cur = mv ? { left: l, moves: mv, acted: [0, 0, 0, 0] } : null; }
+  function activeSide() { var c = P().cur; if (!c) return -1; var o = order(); for (var k = 0; k < o.length; k++) { var i = o[k]; if (c.acted[i] < c.moves[i]) return i; } return -1; }
+  function reflow() {
+    if (!orderKnown()) return;
+    var c = P().cur;
+    if (!c || sum(c.acted) === 0) { startPair(); return; }
+    for (var i = 0; i < 4; i++) c.moves[i] = Math.min(c.moves[i], c.acted[i] + left(i));
+    if (activeSide() < 0) { P().hist.push({ left: c.left, moves: c.moves }); startPair(); }
+  }
+  function snap() { var p = P(); p.undo.push(JSON.stringify({ hist: p.hist, cur: p.cur, done: p.done })); if (p.undo.length > 40) p.undo.shift(); }
+  window.clmoAct = function () {
+    reflow(); var t = activeSide(); if (t < 0) return;
+    snap(); P().done[t]++; P().cur.acted[t]++;
+    if (activeSide() < 0) { P().hist.push({ left: P().cur.left, moves: P().cur.moves }); startPair(); }
+    save();
+  };
+  window.clmoActGroup = function () {
+    reflow(); var t = activeSide(); if (t < 0) return;
+    snap(); while (activeSide() === t) { P().done[t]++; P().cur.acted[t]++; }
+    if (activeSide() < 0) { P().hist.push({ left: P().cur.left, moves: P().cur.moves }); startPair(); }
+    save();
+  };
+  window.clmoUndo = function () { var p = P(), u = p.undo.pop(); if (!u) return; var o = JSON.parse(u); p.hist = o.hist; p.cur = o.cur; p.done = o.done; save(); };
+  window.clmoPhase = function (id) { if (!PH.some(function (p) { return p.id === id; })) return; st.phase = id; save(); };
+  window.clmoSides = function (k) { st.nSides = Math.max(2, Math.min(4, k | 0)); st.init.result = null; PH.forEach(function (p) { st.prog[p.id] = blankProg(); }); save(); };
+  window.clmoMark = function (i, field, d) {
+    var s = st.sides[i]; if (!s || ['total', 'dest', 'shut', 'unc', 'imm'].indexOf(field) < 0) return;
+    s[field] = Math.max(0, Math.min(99, (s[field] | 0) + d));
+    if (field !== 'total') { var others = (s.dest | 0) + (s.shut | 0) + (s.unc | 0) + (s.imm | 0); if (others > (s.total | 0)) s[field] -= others - (s.total | 0); }
+    var keep = st.phase;
+    PH.forEach(function (p) { st.phase = p.id; reflow(); }); st.phase = keep;
+    save();
+  };
+  window.clmoAdj = function (i, d) { var a = st.adj[st.phase]; a[i] = Math.max(-99, Math.min(99, (a[i] | 0) + d)); reflow(); save(); };
+  window.clmoSet = function (field, val, i) {
+    if (field === 'name') st.sides[i].name = String(val || '').toUpperCase().slice(0, 14) || ('SIDE ' + 'ABCD'[i]);
+    else if (field === 'color') { var c = PAL.indexOf(st.sides[i].color); st.sides[i].color = PAL[(c + 1) % PAL.length]; }
+    else if (field === 'roll') st.init.rolls[i] = String(val).replace(/[^0-9]/g, '').slice(0, 2);
+    else if (field === 'mod') st.init.mods[i] = Math.max(-9, Math.min(9, parseInt(val, 10) || 0));
+    save();
+  };
+  window.clmoToggle = function () { st.collapsed = !st.collapsed; save(); };
+  window.clmoShow = function (on) { showFs = !!on; if (!on) rot = false; render(); };
+  window.clmoRotate = function () { rot = !rot; render(); };
+  window.clmoReset = function () { if (!confirm('Reset the Classic helper (sides, counts, initiative, Initiative Dice)?')) return; var c = st.collapsed; st = def(); st.collapsed = c; save(); };
+
+  /* ---------- rendering ---------- */
+  function C(i) { return st.sides[i].color; }
+  function chip(i) { return '<span class="clmo-chip" style="--tc:' + C(i) + '">' + E(st.sides[i].name) + '</span>'; }
+  function rowsAll() {
+    var rows = [], p = P();
+    p.hist.forEach(function (r) { rows.push({ r: r, k: 'past' }); });
+    var after = lefts();
+    if (p.cur) { rows.push({ r: p.cur, k: 'cur' }); after = after.map(function (x, i) { return x - (p.cur.moves[i] - p.cur.acted[i]); }); }
+    plan(after).forEach(function (r) { rows.push({ r: r, k: 'next' }); });
+    return rows;
+  }
+  function readout() {
+    if (!orderKnown()) return '<span class="clmo-dim">RESOLVE INITIATIVE \u2014 the loser acts first</span>';
+    var c = P().cur;
+    if (!c) return '<span class="clmo-done">' + ph().name + ' PHASE COMPLETE</span>';
+    var a = activeSide(), parts = [];
+    order().forEach(function (i) {
+      if (!c.moves[i]) return;
+      var cls = i === a ? ' on' : (c.acted[i] >= c.moves[i] ? ' past' : '');
+      parts.push('<span class="clmo-say' + cls + '" style="--tc:' + C(i) + '">' + E(st.sides[i].name) + ' ' + ph().verb + ' ' + c.moves[i] + (i === a && c.acted[i] ? ' <small>(' + (c.moves[i] - c.acted[i]) + ' left)</small>' : '') + '</span>');
+    });
+    return parts.join('<span class="clmo-then">, then </span>');
+  }
+  function gridHtml() {
+    if (!orderKnown()) return '';
+    var o = order(), rows = rowsAll();
+    var h = '<div class="clmo-grid" data-clmo-grid aria-label="Visualizing Unequal Numbers">';
+    rows.forEach(function (x, k) {
+      h += '<div class="clmo-grow ' + x.k + '"><b>' + (k + 1) + ':</b>';
+      o.forEach(function (i) {
+        var m = x.r.moves[i], off = x.k === 'past' ? m : (x.k === 'cur' ? x.r.acted[i] : 0);
+        h += '<span class="clmo-sq-set">';
+        for (var q = 0; q < m; q++) h += '<i class="clmo-sq' + (q < off ? ' off' : '') + '" style="--tc:' + C(i) + '"></i>';
+        h += '</span>';
+      });
+      h += '</div>';
+    });
+    if (!rows.length) h += '<div class="clmo-grow"><b>\u2014</b> nothing left to act</div>';
+    return h + '</div>';
+  }
+  function tableHtml() {
+    if (!orderKnown()) return '';
+    var o = order(), rows = rowsAll();
+    var h = '<table class="clmo-tab" data-clmo-table><thead><tr><th>Move<br>No.</th>';
+    o.forEach(function (i) { h += '<th>' + chip(i) + '<br>Units Left<br>to ' + (st.phase === 'move' ? 'Move' : 'Act') + '</th>'; });
+    o.forEach(function (i) { h += '<th>' + chip(i) + '<br>' + (st.phase === 'move' ? 'Moves' : 'Selections') + '</th>'; });
+    h += '</tr></thead><tbody>';
+    rows.forEach(function (x, k) {
+      h += '<tr class="' + x.k + '"><td>' + (k + 1) + '</td>';
+      o.forEach(function (i) { h += '<td>' + x.r.left[i] + '</td>'; });
+      o.forEach(function (i) { h += '<td class="mv" style="--tc:' + C(i) + '">' + x.r.moves[i] + '</td>'; });
+      h += '</tr>';
+    });
+    return h + '</tbody></table>';
+  }
+  function dieHtml(i) {
+    var v = st.init.dieOn ? (diceNow()[i] | 0) : 0;
+    var cls = v && window.capColorClass ? capColorClass(v, 6) : '';
+    var pips = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[v] || [];
+    var g = ''; for (var k = 1; k <= 9; k++) g += '<i' + (pips.indexOf(k) >= 0 ? ' class="p"' : '') + '></i>';
+    return '<span class="clmo-die ' + (v ? 'has ' + cls : 'none') + '" data-clmo-die="' + i + '" title="Initiative Die (Core p.39, optional)"><span class="clmo-pips">' + g + '</span><b>' + (v ? '+' + v : 'NO DIE') + '</b></span>';
+  }
+  function sidesHtml() {
+    var h = '<div class="clmo-sides">';
+    for (var i = 0; i < n(); i++) {
+      var s = st.sides[i];
+      var btn = function (f, d, lab, aria) { return '<button type="button" class="btn-grey btn-sm" data-clmo-mark="' + i + '|' + f + '|' + d + '" onclick="clmoMark(' + i + ',\'' + f + '\',' + d + ')" aria-label="' + aria + '">' + lab + '</button>'; };
+      h += '<div class="clmo-side" style="--tc:' + s.color + '"><div class="clmo-sh"><input type="text" value="' + E(s.name) + '" maxlength="14" aria-label="Side name" onchange="clmoSet(\'name\',this.value,' + i + ')"><button type="button" class="clmo-sw" style="background:' + s.color + '" onclick="clmoSet(\'color\',0,' + i + ')" aria-label="Change team colour"></button>' + (i >= 2 ? '<em class="clmo-house">HOUSE</em>' : '') + '</div>' +
+        '<div class="clmo-cnt"><span>\u2019MECHS</span>' + btn('total', -1, '\u2212', 'One fewer Mech') + '<b data-clmo-total="' + i + '">' + (s.total | 0) + '</b>' + btn('total', 1, '+', 'One more Mech') + '</div>' +
+        '<div class="clmo-marks">' +
+        [['dest', 'DESTROYED'], ['shut', 'SHUT DOWN'], ['unc', 'UNCONSCIOUS'], ['imm', 'IMMOBILE']].map(function (f) {
+          return '<span class="clmo-mk' + ((s[f[0]] | 0) ? ' on' : '') + '"><button type="button" class="clmo-mkb" data-clmo-mark="' + i + '|' + f[0] + '|1" onclick="clmoMark(' + i + ',\'' + f[0] + '\',1)">' + f[1] + ' <b>' + (s[f[0]] | 0) + '</b></button><button type="button" class="clmo-mkm" aria-label="Undo one ' + f[1] + '" onclick="clmoMark(' + i + ',\'' + f[0] + '\',-1)">\u2212</button></span>';
+        }).join('') + '</div>' +
+        '<div class="clmo-elig">ELIGIBLE (' + ph().name + ') <b data-clmo-elig="' + i + '">' + elig(i) + '</b><span>LEFT <b data-clmo-left="' + i + '">' + left(i) + '</b></span>' +
+        '<span class="clmo-adj">ADJ ' + ((st.adj[st.phase][i] | 0) > 0 ? '+' : '') + (st.adj[st.phase][i] | 0) + '<button type="button" class="btn-grey btn-sm" onclick="clmoAdj(' + i + ',-1)" aria-label="Adjust this phase down">\u2212</button><button type="button" class="btn-grey btn-sm" onclick="clmoAdj(' + i + ',1)" aria-label="Adjust this phase up">+</button></span></div></div>';
+    }
+    return h + '</div>';
+  }
+  function initHtml() {
+    var I = st.init, r = I.result;
+    var h = '<div class="clmo-init"><div class="clmo-sub">INITIATIVE <small>Core p.39: 2D6 each side, higher wins, re-roll ties (same modifiers). Other modifiers never stack: enter only the highest single one.</small></div>' +
+      '<label class="clmo-switch"><input type="checkbox" data-clmo-dieon ' + (I.dieOn ? 'checked' : '') + ' onchange="clmoDie(this.checked)"><span>INITIATIVE DIE <small>(OPTIONAL RULE, p.39 \u2014 all players must agree)</small></span></label>';
+    h += '<div class="clmo-rolls">';
+    for (var i = 0; i < n(); i++) {
+      var tot = r && r.totals ? r.totals[i] : null;
+      if (tot == null && !r) { var rr = parseInt(I.rolls[i], 10); if (!isNaN(rr)) tot = rr + (parseInt(I.mods[i], 10) || 0) + bonus(i); }
+      h += '<div class="clmo-roll" style="--tc:' + C(i) + '">' + chip(i) +
+        '<label>2D6<input type="number" inputmode="numeric" min="2" max="12" value="' + E(I.rolls[i]) + '" data-clmo-roll="' + i + '" onchange="clmoSet(\'roll\',this.value,' + i + ')"></label>' +
+        '<label>HIGHEST MOD<input type="number" min="-9" max="9" value="' + (I.mods[i] | 0) + '" data-clmo-mod="' + i + '" onchange="clmoSet(\'mod\',this.value,' + i + ')"></label>' +
+        (I.dieOn ? dieHtml(i) + (r ? '' : '<span class="clmo-dadj"><button type="button" class="btn-grey btn-sm" onclick="clmoDieSet(' + i + ',-1)" aria-label="Initiative Die down">\u2212</button><button type="button" class="btn-grey btn-sm" onclick="clmoDieSet(' + i + ',1)" aria-label="Initiative Die up">+</button></span>') : '') +
+        (tot != null ? '<span class="clmo-tot" data-clmo-sum="' + i + '">= ' + tot + '</span>' : '') + '</div>';
+    }
+    h += '</div><div class="clmo-ibtns"><button type="button" class="btn" onclick="clmoResolve()">RESOLVE INITIATIVE</button>' + (r ? '<button type="button" class="btn-grey btn-sm" onclick="clmoClearInit()">RE-ENTER</button>' : '') + '<button type="button" class="btn-grey btn-sm" onclick="clmoNewTurn()">NEW TURN \u25b8</button><span class="clmo-turn">TURN <b>' + st.turn + '</b></span></div>';
+    if (n() > 2 && I.dieOn) h += '<div class="clmo-note">3+ sides (p.39): only the side that loses by the greatest amount gains a die or +1; a side with a die removes it when it wins.</div>';
+    if (r && r.tie) h += '<div class="clmo-win tie">TIE \u2014 RE-ROLL</div>';
+    else if (r) h += '<div class="clmo-win" data-clmo-winner="' + r.winner + '" style="--tc:' + C(r.winner) + '">' + E(st.sides[r.winner].name) + ' WINS INITIATIVE<small>' + E(st.sides[order()[0]].name) + ' acts first</small></div>';
+    return h + '</div>';
+  }
+  function phaseTabs() {
+    return '<div class="clmo-tabs" role="tablist">' + PH.map(function (p) {
+      var pr = st.prog[p.id], tot = 0, dn = 0; for (var i = 0; i < n(); i++) { tot += elig(i, p.id); dn += pr.done[i] | 0; }
+      return '<button type="button" role="tab" class="clmo-tabb' + (st.phase === p.id ? ' on' : '') + '" data-clmo-phase="' + p.id + '" aria-selected="' + (st.phase === p.id) + '" onclick="clmoPhase(\'' + p.id + '\')">' + p.name + '<small>' + Math.min(dn, tot) + ' / ' + tot + '</small></button>';
+    }).join('') + '</div>';
+  }
+  function summary() {
+    var s = '<span class="clmo-sumph">' + ph().name + '</span>';
+    for (var i = 0; i < n(); i++) s += '<span class="clmo-sumleft" style="--tc:' + C(i) + '">' + E(st.sides[i].name) + ' <b>' + left(i) + '</b></span>';
+    return s;
+  }
+  function moveHtml() {
+    var a = activeSide();
+    var h = '<div class="clmo-move"><div class="clmo-sub">' + ph().name + ' ORDER <small>Core p.41 Unequal Numbers: loser of Initiative acts first; the side with more \u2019Mechs left makes 2 selections, more than twice as many 3, and so on; once equal, 1:1.</small></div>';
+    if (n() > 2) h += '<div class="clmo-housebar">HOUSE EXTENSION (3\u20134 sides): each side uses the same ratio against the smallest side still to act, in reverse initiative order. Not a book rule.</div>';
+    h += '<div class="clmo-readout" data-clmo-readout>' + readout() + '</div>' +
+      '<div class="clmo-mbtns"><button type="button" class="btn clmo-go" ' + (a < 0 ? 'disabled' : 'style="--tc:' + C(a) + '"') + ' onclick="clmoAct()">' + (a < 0 ? ph().act : E(st.sides[a].name) + ': ' + ph().act) + '</button>' +
+      '<button type="button" class="btn-grey btn-sm" ' + (a < 0 ? 'disabled' : '') + ' onclick="clmoActGroup()">GROUP DONE</button>' +
+      '<button type="button" class="btn-grey btn-sm" ' + (P().undo.length ? '' : 'disabled') + ' onclick="clmoUndo()">UNDO</button>' +
+      '<button type="button" class="btn-grey btn-sm clmo-show" onclick="clmoShow(1)">SHOW TABLE</button></div>';
+    h += '<div class="clmo-vis"><div class="clmo-sub">VISUALIZING UNEQUAL NUMBERS <small>one square per unit; squares go dark as units act</small></div>' + gridHtml() + '</div>';
+    h += '<div class="clmo-sub clmo-tsub">UNEQUAL NUMBERS</div>' + tableHtml();
+    return h + '</div>';
+  }
+  function fsHtml() {
+    if (!showFs) return '';
+    var a = activeSide();
+    return '<div class="clmo-fs' + (rot ? ' rot' : '') + '" id="clmoFs" role="dialog" aria-label="Classic order, table view"><div class="clmo-fsin">' +
+      '<div class="clmo-fshead"><b>TURN ' + st.turn + ' \u00b7 ' + ph().name + '</b>' + summary() + '</div>' +
+      '<div class="clmo-readout big">' + readout() + '</div>' +
+      '<div class="clmo-fsbtns"><button type="button" class="btn clmo-go big" ' + (a < 0 ? 'disabled' : 'style="--tc:' + C(a) + '"') + ' onclick="clmoAct()">' + (a < 0 ? ph().act : E(st.sides[a].name) + ': ' + ph().act) + '</button>' +
+      '<button type="button" class="btn-grey" onclick="clmoUndo()">UNDO</button><button type="button" class="btn-grey" onclick="clmoRotate()">ROTATE 180\u00b0</button><button type="button" class="btn-grey" onclick="clmoShow(0)">CLOSE</button></div>' +
+      (st.init.dieOn ? '<div class="clmo-fsdice">' + [0, 1, 2, 3].slice(0, n()).map(function (i) { return '<span style="--tc:' + C(i) + '">' + chip(i) + dieHtml(i) + '</span>'; }).join('') + '</div>' : '') +
+      gridHtml() + tableHtml() + '</div></div>';
+  }
+  function render() {
+    var host = document.getElementById('clmoHost'); if (!host || !st) return;
+    reflow();
+    var h = '<div class="clmo-card' + (st.collapsed ? ' clmo-collapsed' : '') + '"><div class="clmo-head">' +
+      '<button type="button" class="btn-grey btn-sm clmo-fold" onclick="clmoToggle()" aria-expanded="' + (!st.collapsed) + '" aria-label="' + (st.collapsed ? 'Expand' : 'Collapse') + ' the Classic order helper"></button>' +
+      '<b class="clmo-title">CLASSIC ORDER</b><small class="clmo-tag">BattleTech (Core Rulebook)</small><span class="clmo-sum">' + summary() + '</span></div>';
+    if (!st.collapsed) {
+      h += '<div class="clmo-body">' + (msg ? '<div class="clmo-msg" role="status">' + E(msg) + '</div>' : '') +
+        '<div class="clmo-row1"><label class="clmo-f">SIDES<select data-clmo-nsides onchange="clmoSides(this.value)">' + [2, 3, 4].map(function (k) { return '<option value="' + k + '"' + (n() === k ? ' selected' : '') + '>' + k + (k > 2 ? ' (house)' : '') + '</option>'; }).join('') + '</select></label><button type="button" class="btn-grey btn-sm" onclick="clmoReset()">RESET</button></div>' +
+        sidesHtml() + initHtml() + phaseTabs() + moveHtml() + '</div>';
+    }
+    h += '</div>' + fsHtml();
+    host.innerHTML = h;
+  }
+  window.clmoRender = render;
+  function init() { if (!document.getElementById('clmoHost')) return; load(); render(); }
+  // The AEROSPACE BFS play area sizes itself to the rest of the screen, so the ground helper steps aside while that sub-tab is open.
+  function aeroHide() { var h = document.getElementById('clmoHost'); if (!h) return; var on = typeof bspUi !== 'undefined' && bspUi && bspUi.sub === 'aero'; if (h.hidden !== on) h.hidden = on; }
+  if (typeof window.bspRender === 'function') { var _br = window.bspRender; window.bspRender = function () { aeroHide(); var r = _br.apply(this, arguments); try { aeroHide(); } catch (e) {} return r; }; }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && showFs) { showFs = false; rot = false; render(); } });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
 <script>/* HDPWA only: service worker (relative path, works under any subfolder).
    20261127: checks for a new build on resume and every 30 min; when one takes over it shows a RELOAD toast (no surprise reload mid-game). */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
