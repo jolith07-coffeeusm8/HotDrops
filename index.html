@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261204-c5aeb27a">
+  <meta name="hdpwa-version" content="20261204b-92ab7ffc">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -23471,8 +23471,10 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261204', date: '2026-12-04' };
+var BT_BUILD = { id: '20261204b', date: '2026-12-04' };
 var BT_WHATSNEW = [
+  'SORTIE TURN now uses the Aces \u201cFront Loaded\u201d Unequal Numbers of Units rule (Aces rulebook p.6), not the Alpha Strike Commander\u2019s Edition threshold: a side with more units left moves 2, more than twice as many moves 3, and so on, then 1:1 once equal. Units that cannot move this turn (immobilized, shut down, emplacements, transported infantry) are excluded with a can\u2019t-move tally. The same Visualizing Unequal Numbers counter grid from p.6 sits on the panel, with SHOW TABLE.',
+  'On a new sortie the Initiative token starts blank, so there is no \u22122 on turn 1; after the first roll it flips to the winner, who takes \u22122 the next turn (Aces Campaign Book p.32). FLIP still sets a side by hand. Existing SORTIE TURN saves keep the token they already had.',
   'ACES SORTIE TURN (top of the Aces Command screen): turn track with Waypoint tokens (resolved bottom to top when NEXT TURN moves the token onto them, with a log), the Initiative token (the side shown takes \u22122, then it flips to the winner) and Destroyed Force Commander \u22122 (Aces p.32), and the Alpha Strike move order for unequal numbers (2 per 1 at twice as many, AS CE p.32). Folds up like a lance.',
   'CLASSIC ORDER (top of Battlefield Support): BattleTech Unequal Numbers for the Movement, Ranged Attack and Physical Attack phases (Core p.41), with the counter grid and the Unequal Numbers table, shut down / unconscious / immobile exclusions, and the optional Initiative Die (Core p.39). SHOW TABLE turns it into a big view for the whole table.',
   'ACES DAMAGE STATUS: each unit row has a damage selector — Undamaged, Armor Damage (Size \u00d7 20 SP), Structure / Crit (\u00d7 40), Crippled (\u00d7 60), Destroyed (\u00d7 100), Truly Destroyed (lost, 0 SP) — coloured for a quick glance at the table (Aces Campaign Book pp.33\u201334). It is remembered in the save (Undamaged is the default). On Post-Sortie Upkeep, UNIT FROM ROSTER pre-fills the repair shop from that status; AUTHORIZE REPAIR then marks the unit Undamaged.',
@@ -30852,10 +30854,12 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
 }
 </style>
 <script id="bt1204AcesTurn">
-/* 20261204 — ACES SORTIE TURN panel (Aces section, above the lances).
-   Rules: Aces Campaign Book p.32 (Initiative token -2, Destroyed Force Commander -2, End Phase step 6 Waypoints)
-          Alpha Strike Commander's Edition p.32 (Unequal Number of Units) and p.30 (re-roll ties).
-   Own save key bt_aces_sortie_v1, written only on the first action. Separate from the Classic helper on purpose. */
+/* 20261204b — ACES SORTIE TURN panel (Aces section, above the lances).
+   Rules: Aces rulebook p.6 (“Front Loaded” Unequal Numbers of Units + Visualizing Unequal Numbers + non-moving units)
+          Aces Campaign Book p.32 (Initiative token starts blank / flips to the winner, Destroyed Force Commander -2, End Phase step 6 Waypoints)
+          Alpha Strike Commander's Edition p.30 (re-roll ties).
+   Own save key bt_aces_sortie_v1, written only on the first action. Separate from the Classic helper on purpose.
+   Additive on 20261204: a missing `cant` field is treated as 0; a saved token side is kept (new sorties start blank). */
 (function () {
   var KEY = 'bt_aces_sortie_v1';
   var TEAMS = [
@@ -30866,8 +30870,8 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
   ];
   function blankMove() { return { hist: [], cur: null, done: [0, 0, 0, 0], undo: [] }; }
   function def() {
-    return { v: 1, collapsed: true, turns: 0, turn: 1, token: 'blue', fc: { blue: false, red: false }, nTeams: 2,
-      teams: TEAMS.map(function () { return { count: null, out: 0, roll: '', mod: 0 }; }),
+    return { v: 1, collapsed: true, turns: 0, turn: 1, token: '', fc: { blue: false, red: false }, nTeams: 2,
+      teams: TEAMS.map(function () { return { count: null, out: 0, cant: 0, roll: '', mod: 0 }; }),
       result: null, wps: [], seq: 0, wlog: [], gameEnd: false, move: blankMove(), initLog: [] };
   }
   var st = null, openWp = null, msg = '', showFs = false, rot = false;
@@ -30878,7 +30882,9 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
     if (raw && typeof raw === 'object') {
       Object.keys(d).forEach(function (k) { if (raw[k] === undefined) raw[k] = d[k]; });
       if (!Array.isArray(raw.teams) || raw.teams.length < 4) raw.teams = d.teams;
+      else raw.teams.forEach(function (t) { if (t && t.cant == null) t.cant = 0; });
       if (!raw.move || !Array.isArray(raw.move.done)) raw.move = blankMove();
+      // keep a side already saved on the token; only a missing token starts blank
       st = raw;
     } else st = d;
   }
@@ -30886,20 +30892,20 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
   function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function n() { return Math.max(2, Math.min(4, st.nTeams | 0)); }
 
-  /* ---------- AS Commander's Edition p.32: Unequal Number of Units ---------- */
-  function ratioAS(units, smallest) { if (!(smallest > 0)) return units; return Math.max(1, Math.floor(units / smallest)); }
+  /* ---------- Aces rulebook p.6: “Front Loaded” Unequal Numbers of Units (same step-up as Core p.41, not AS CE / Quick-Start) ---------- */
+  function ratioFront(units, smallest) { if (!(smallest > 0)) return units; return Math.max(1, Math.ceil(units / smallest)); }
   function pairFor(lefts) {
     var alive = lefts.filter(function (x) { return x > 0; });
     if (!alive.length) return null;
     var m = Math.min.apply(null, alive);
-    return lefts.map(function (x) { return x > 0 ? (alive.length === 1 ? x : Math.min(x, ratioAS(x, m))) : 0; });
+    return lefts.map(function (x) { return x > 0 ? (alive.length === 1 ? x : Math.min(x, ratioFront(x, m))) : 0; });
   }
   function plan(lefts) {
     var rows = [], l = lefts.slice(), g = 0, mv;
     while ((mv = pairFor(l)) && g++ < 400) { rows.push({ left: l.slice(), moves: mv }); l = l.map(function (x, i) { return x - mv[i]; }); }
     return rows;
   }
-  window.acstRatio = ratioAS;
+  window.acstRatio = ratioFront;
   window.acstPlan = plan;
 
   /* ---------- counts ---------- */
@@ -30912,13 +30918,15 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
     } catch (e) { return 0; }
   }
   function count(i) { var t = st.teams[i]; if (t.count == null) return i === 0 ? liveBlue() : 0; return Math.max(0, t.count | 0); }
-  function elig(i) { return i < n() ? Math.max(0, count(i) - (st.teams[i].out | 0)) : 0; }
+  function elig(i) { return i < n() ? Math.max(0, count(i) - (st.teams[i].out | 0) - (st.teams[i].cant | 0)) : 0; }
   function left(i) { return Math.max(0, elig(i) - (st.move.done[i] | 0)); }
   function lefts() { return [0, 1, 2, 3].map(left); }
   window.acstState = function () { return st; };
 
   /* ---------- initiative (Aces p.32) ---------- */
-  function tokenNow() { return st.result && st.result.tokenWas ? st.result.tokenWas : st.token; }
+  function tokenNow() { return (st.result && Object.prototype.hasOwnProperty.call(st.result, 'tokenWas')) ? st.result.tokenWas : st.token; }
+  function tokName(id) { return id === 'red' ? 'RED' : id === 'blue' ? 'BLUE' : 'BLANK'; }
+  function tokColor(id) { return id === 'red' ? TEAMS[1].color : id === 'blue' ? TEAMS[0].color : '#9a9486'; }
   function modOf(i) {
     var t = st.teams[i], id = TEAMS[i].id, m = parseInt(t.mod, 10) || 0;
     if (i < 2 && tokenNow() === id) m -= 2;
@@ -30948,7 +30956,7 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
     st.initLog.push({ turn: st.turn, winner: w, manual: true });
     save();
   };
-  window.acstClearInit = function () { if (st.result && st.result.tokenWas) st.token = st.result.tokenWas; st.result = null; st.move = blankMove(); msg = ''; save(); };
+  window.acstClearInit = function () { if (st.result && Object.prototype.hasOwnProperty.call(st.result, 'tokenWas')) st.token = st.result.tokenWas; st.result = null; st.move = blankMove(); msg = ''; save(); };
 
   /* ---------- move order progress ---------- */
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
@@ -30984,8 +30992,9 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
     save();
   };
   window.acstUndo = function () { var u = st.move.undo.pop(); if (!u) return; var o = JSON.parse(u); st.move.hist = o.hist; st.move.cur = o.cur; st.move.done = o.done; save(); };
-  window.acstOut = function (i, d) { var t = st.teams[i]; t.out = Math.max(0, Math.min(count(i), (t.out | 0) + d)); reflow(); save(); };
-  window.acstCount = function (i, d) { var t = st.teams[i]; t.count = Math.max(0, Math.min(99, count(i) + d)); if (t.out > t.count) t.out = t.count; reflow(); save(); };
+  window.acstOut = function (i, d) { var t = st.teams[i]; t.out = Math.max(0, Math.min(count(i), (t.out | 0) + d)); if ((t.out | 0) + (t.cant | 0) > count(i)) t.cant = Math.max(0, count(i) - (t.out | 0)); reflow(); save(); };
+  window.acstCant = function (i, d) { var t = st.teams[i]; var cap = Math.max(0, count(i) - (t.out | 0)); t.cant = Math.max(0, Math.min(cap, (t.cant | 0) + d)); reflow(); save(); };
+  window.acstCount = function (i, d) { var t = st.teams[i]; t.count = Math.max(0, Math.min(99, count(i) + d)); if ((t.out | 0) + (t.cant | 0) > t.count) { if (t.out > t.count) t.out = t.count; t.cant = Math.max(0, t.count - (t.out | 0)); } reflow(); save(); };
   window.acstCountAuto = function () { st.teams[0].count = null; reflow(); save(); };
   window.acstTeams = function (k) { st.nTeams = Math.max(2, Math.min(4, k | 0)); st.result = null; st.move = blankMove(); save(); };
 
@@ -31024,14 +31033,14 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
   window.acstGameEnd = function () { st.gameEnd = !st.gameEnd; save(); };
   window.acstNewSortie = function () {
     if (!confirm('Start a new sortie? Clears the turn track, Waypoints, log and initiative (unit counts are kept).')) return;
-    var keep = st.teams.map(function (t) { return { count: t.count, out: 0, roll: '', mod: 0 }; }), c = st.collapsed, nt = st.nTeams;
+    var keep = st.teams.map(function (t) { return { count: t.count, out: 0, cant: 0, roll: '', mod: 0 }; }), c = st.collapsed, nt = st.nTeams;
     st = def(); st.teams = keep; st.collapsed = c; st.nTeams = nt; msg = ''; save();
   };
   window.acstToggle = function () { st.collapsed = !st.collapsed; save(); };
   window.acstSet = function (field, val, i) {
     if (field === 'turns') st.turns = Math.max(0, Math.min(30, parseInt(val, 10) || 0));
     else if (field === 'turn') st.turn = Math.max(1, Math.min(st.turns || 99, parseInt(val, 10) || 1));
-    else if (field === 'token') { if (st.result) return; st.token = val === 'red' ? 'red' : 'blue'; }
+    else if (field === 'token') { if (st.result) return; st.token = (val === 'red' || val === 'blue') ? val : ''; }
     else if (field === 'fc') st.fc[val] = !st.fc[val];
     else if (field === 'roll') st.teams[i].roll = String(val).replace(/[^0-9]/g, '').slice(0, 2);
     else if (field === 'mod') st.teams[i].mod = Math.max(-9, Math.min(9, parseInt(val, 10) || 0));
@@ -31062,10 +31071,27 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
     plan(after).forEach(function (r) { rows.push({ r: r, k: 'next' }); });
     return { rows: rows, o: o };
   }
+  function gridHtml() {
+    if (!orderKnown()) return '';
+    var t = tableRows(), o = t.o;
+    var h = '<div class="acst-grid" data-acst-grid aria-label="Visualizing Unequal Numbers">';
+    t.rows.forEach(function (x, k) {
+      h += '<div class="acst-grow ' + x.k + '"><b>' + (k + 1) + ':</b>';
+      o.forEach(function (i) {
+        var m = x.r.moves[i], off = x.k === 'past' ? m : (x.k === 'cur' ? (x.r.acted ? x.r.acted[i] : 0) : 0);
+        h += '<span class="acst-sq-set">';
+        for (var q = 0; q < m; q++) h += '<i class="acst-sq' + (q < off ? ' off' : '') + '" style="--tc:' + TEAMS[i].color + '"></i>';
+        h += '</span>';
+      });
+      h += '</div>';
+    });
+    if (!t.rows.length) h += '<div class="acst-grow"><b>\u2014</b> nothing left to move</div>';
+    return h + '</div>';
+  }
   function tableHtml() {
     if (!orderKnown()) return '';
     var t = tableRows(), o = t.o;
-    var h = '<table class="acst-tab"><thead><tr><th rowspan="2">Move<br>No.</th><th colspan="' + o.length + '">Units Left to Move</th><th colspan="' + o.length + '">Moves</th></tr><tr>';
+    var h = '<table class="acst-tab" data-acst-table><thead><tr><th rowspan="2">Move<br>No.</th><th colspan="' + o.length + '">Units Left to Move</th><th colspan="' + o.length + '">Moves</th></tr><tr>';
     o.forEach(function (i) { h += '<th>' + chip(i) + '</th>'; }); o.forEach(function (i) { h += '<th>' + chip(i) + '</th>'; });
     h += '</tr></thead><tbody>';
     t.rows.forEach(function (x, k) {
@@ -31083,7 +31109,7 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
     for (var k = 1; k <= st.turns; k++) {
       var here = wpsAt(String(k));
       h += '<div class="acst-sp' + (k === st.turn && !st.gameEnd ? ' cur' : '') + (k < st.turn ? ' gone' : '') + '"><b>' + k + '</b>' +
-        (k === st.turn && !st.gameEnd ? '<span class="acst-tok" style="--tc:' + (tw === 'red' ? TEAMS[1].color : TEAMS[0].color) + '" title="Initiative token">' + (tw === 'red' ? 'R' : 'B') + '</span>' : '') +
+        (k === st.turn && !st.gameEnd ? '<span class="acst-tok' + (tw === 'blue' || tw === 'red' ? '' : ' blank') + '" style="--tc:' + tokColor(tw) + '" title="Initiative token">' + (tw === 'red' ? 'R' : tw === 'blue' ? 'B' : '—') + '</span>' : '') +
         '<span class="acst-stack">' + here.map(function (w) { return '<i class="' + (logged(w) ? 'ok' : '') + '">' + E(w.letter) + '</i>'; }).join('') + '</span></div>';
     }
     var end = wpsAt('end');
@@ -31110,17 +31136,21 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
         '<div class="acst-cnt"><span>UNITS</span><button type="button" class="btn-grey btn-sm" onclick="acstCount(' + i + ',-1)" aria-label="One fewer ' + T.name + ' unit">\u2212</button><b data-acst-count="' + i + '">' + count(i) + '</b><button type="button" class="btn-grey btn-sm" onclick="acstCount(' + i + ',1)" aria-label="One more ' + T.name + ' unit">+</button>' +
         (i === 0 ? '<button type="button" class="btn-grey btn-sm acst-auto' + (t.count == null ? ' on' : '') + '" onclick="acstCountAuto()" title="Use the deployed units in the active Aces lances">' + (t.count == null ? 'FROM LANCES' : '\u21ba LANCES') + '</button>' : '') + '</div>' +
         '<div class="acst-cnt"><span>OUT</span><button type="button" class="btn-grey btn-sm" onclick="acstOut(' + i + ',-1)" aria-label="Bring a ' + T.name + ' unit back">\u2212</button><b data-acst-out="' + i + '">' + (t.out | 0) + '</b><button type="button" class="btn-grey btn-sm" onclick="acstOut(' + i + ',1)" aria-label="Mark a ' + T.name + ' unit destroyed or out">+</button><em>destroyed / out</em></div>' +
+        '<div class="acst-cnt"><span>CAN\u2019T MOVE</span><button type="button" class="btn-grey btn-sm" onclick="acstCant(' + i + ',-1)" aria-label="One fewer ' + T.name + ' unit that cannot move">\u2212</button><b data-acst-cant="' + i + '">' + (t.cant | 0) + '</b><button type="button" class="btn-grey btn-sm" onclick="acstCant(' + i + ',1)" aria-label="Mark a ' + T.name + ' unit that cannot move this turn">+</button><em>immobilized, shut down, emplacement, transported infantry (Aces p.6)</em></div>' +
         '<div class="acst-left">LEFT TO MOVE <b data-acst-left="' + i + '">' + left(i) + '</b></div></div>';
     }
     return h + '</div>';
   }
   function initHtml() {
     var tw = tokenNow(), r = st.result;
-    var h = '<div class="acst-init"><div class="acst-sub">INITIATIVE <small>Aces p.32: the side on the token takes \u22122 this turn; the token then flips to the winner. Destroyed Force Commander: \u22122 for the rest of the sortie. Ties re-roll (AS CE p.30).</small></div>';
-    var flipped = !!(r && !r.tie && r.tokenWas), tk = flipped ? st.token : tw;
-    h += '<div class="acst-tokrow">TOKEN: <span class="acst-bigtok" data-acst-token="' + tk + '" style="--tc:' + (tk === 'red' ? TEAMS[1].color : TEAMS[0].color) + '">' + (tk === 'red' ? 'RED' : 'BLUE') + (flipped ? '' : ' \u22122') + '</span>' +
-      (flipped ? '<small class="acst-tokwas">' + (tw === 'red' ? 'RED' : 'BLUE') + ' took \u22122 on this roll; the token now shows the winner</small>' : '') +
-      (r ? '' : '<button type="button" class="btn-grey btn-sm" onclick="acstSet(\'token\',\'' + (tw === 'red' ? 'blue' : 'red') + '\')" title="Set which side the token shows (turn 1 is set up by the sortie)">FLIP</button>') + '</div>';
+    var h = '<div class="acst-init"><div class="acst-sub">INITIATIVE <small>Aces Campaign Book p.32: a new sortie starts with the token blank (no \u22122 on turn 1). After the first roll it flips to the winner, who takes \u22122 the next turn. Destroyed Force Commander: \u22122 for the rest of the sortie. Ties re-roll (AS CE p.30). FLIP sets the token by hand when a sortie already has a side showing.</small></div>';
+    var hadFace = (tw === 'blue' || tw === 'red');
+    var flipped = !!(r && !r.tie);
+    var tk = flipped ? st.token : tw;
+    var nextFlip = tw === '' ? 'blue' : tw === 'blue' ? 'red' : '';
+    h += '<div class="acst-tokrow">TOKEN: <span class="acst-bigtok' + (tk === 'blue' || tk === 'red' ? '' : ' blank') + '" data-acst-token="' + E(tk || '') + '" style="--tc:' + tokColor(tk) + '">' + tokName(tk) + ((tk === 'blue' || tk === 'red') && !flipped ? ' \u22122' : '') + '</span>' +
+      (flipped ? '<small class="acst-tokwas">' + (hadFace ? (tokName(tw) + ' took \u22122 on this roll; the token now shows the winner') : 'token was blank \u2014 no \u22122 this turn; it now shows the winner') + '</small>' : '') +
+      (r ? '' : '<button type="button" class="btn-grey btn-sm" onclick="acstSet(\'token\',\'' + nextFlip + '\')" title="Cycle the token: blank (no \u22122), blue, red">FLIP</button>') + '</div>';
     h += '<div class="acst-rolls">';
     for (var i = 0; i < n(); i++) {
       var T = TEAMS[i], t = st.teams[i], tot = r && r.totals ? r.totals[i] : null;
@@ -31135,24 +31165,26 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
       (n() === 2 && !r ? '<span class="acst-or">or rolled at the table:</span><button type="button" class="btn-grey btn-sm" style="--tc:' + TEAMS[0].color + '" onclick="acstSetWinner(0)">BLUE WON</button><button type="button" class="btn-grey btn-sm" onclick="acstSetWinner(1)">RED WON</button>' : '') +
       (r ? '<button type="button" class="btn-grey btn-sm" onclick="acstClearInit()">RE-ENTER</button>' : '') + '</div>';
     if (r && r.tie) h += '<div class="acst-win tie">TIE \u2014 RE-ROLL</div>';
-    else if (r) h += '<div class="acst-win" data-acst-winner="' + TEAMS[r.winner].id + '" style="--tc:' + TEAMS[r.winner].color + '">' + TEAMS[r.winner].name + ' WINS INITIATIVE<small>' + TEAMS[order()[0]].name + ' moves first \u00b7 token now ' + st.token.toUpperCase() + '</small></div>';
+    else if (r) h += '<div class="acst-win" data-acst-winner="' + TEAMS[r.winner].id + '" style="--tc:' + TEAMS[r.winner].color + '">' + TEAMS[r.winner].name + ' WINS INITIATIVE<small>' + TEAMS[order()[0]].name + ' moves first \u00b7 token now ' + tokName(st.token) + '</small></div>';
     return h + '</div>';
   }
   function moveHtml() {
     var a = activeTeam();
-    var h = '<div class="acst-move"><div class="acst-sub">MOVE ORDER <small>AS CE p.32: initiative loser moves first; before each pair, a side with twice as many units left moves 2 per 1, three times 3 per 1\u2026 Recounted before each pair.</small></div>';
-    if (n() > 2) h += '<div class="acst-housebar">HOUSE EXTENSION (3\u20134 teams): each side moves by the same ratio against the smallest side still to move, in reverse initiative order. Not a book rule.</div>';
+    var h = '<div class="acst-move"><div class="acst-sub">MOVE ORDER <small>Aces rulebook p.6 (\u201cFront Loaded\u201d Unequal Numbers of Units): the initiative loser moves first; before each pair, a side with more units left moves 2, more than twice as many moves 3, and so on; 1:1 once equal. Units that cannot move this turn do not count.</small></div>';
+    if (n() > 2) h += '<div class="acst-housebar">HOUSE EXTENSION (3\u20134 teams): each side uses the same Front Loaded ratio against the smallest side still to move, in reverse initiative order. Not a book rule.</div>';
     h += '<div class="acst-readout" data-acst-readout>' + readout() + '</div>';
     h += '<div class="acst-mbtns"><button type="button" class="btn acst-go" ' + (a < 0 ? 'disabled' : 'style="--tc:' + TEAMS[a].color + '"') + ' onclick="acstAct()">' + (a < 0 ? 'UNIT MOVED' : TEAMS[a].name + ': UNIT MOVED') + '</button>' +
       '<button type="button" class="btn-grey btn-sm" ' + (a < 0 ? 'disabled' : '') + ' onclick="acstActGroup()">GROUP DONE</button>' +
       '<button type="button" class="btn-grey btn-sm" ' + (st.move.undo.length ? '' : 'disabled') + ' onclick="acstUndo()">UNDO</button>' +
       '<button type="button" class="btn-grey btn-sm acst-show" onclick="acstShow(1)">SHOW TABLE</button></div>';
-    return h + tableHtml() + '</div>';
+    h += '<div class="acst-vis"><div class="acst-sub acst-banner">VISUALIZING UNEQUAL NUMBERS <small>Aces rulebook p.6 \u2014 one square per unit; squares go dark as units move</small></div>' + gridHtml() + '</div>';
+    h += '<div class="acst-sub acst-tsub">UNEQUAL NUMBERS</div>' + tableHtml();
+    return h + '</div>';
   }
   function summary() {
     var tw = st.token;   // the physical token right now (already flipped to the winner)
     var s = '<span class="acst-sumturn">TURN <b class="' + (st.turns ? (window.capColorClass ? capColorClass(st.turn, st.turns) : '') : '') + '">' + st.turn + (st.turns ? '/' + st.turns : '') + '</b></span>' +
-      '<span class="acst-sumtok" style="--tc:' + (tw === 'red' ? TEAMS[1].color : TEAMS[0].color) + '">TOKEN ' + (tw === 'red' ? 'RED' : 'BLUE') + '</span>';
+      '<span class="acst-sumtok' + (tw === 'blue' || tw === 'red' ? '' : ' blank') + '" style="--tc:' + tokColor(tw) + '">TOKEN ' + tokName(tw) + '</span>';
     for (var i = 0; i < n(); i++) s += '<span class="acst-sumleft" style="--tc:' + TEAMS[i].color + '">' + TEAMS[i].name + ' <b>' + left(i) + '</b> left</span>';
     return s;
   }
@@ -31164,7 +31196,7 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
       '<div class="acst-readout big">' + readout() + '</div>' +
       '<div class="acst-fsbtns"><button type="button" class="btn acst-go big" ' + (a < 0 ? 'disabled' : 'style="--tc:' + TEAMS[a].color + '"') + ' onclick="acstAct()">' + (a < 0 ? 'UNIT MOVED' : TEAMS[a].name + ': UNIT MOVED') + '</button>' +
       '<button type="button" class="btn-grey" onclick="acstUndo()">UNDO</button><button type="button" class="btn-grey" onclick="acstRotate()">ROTATE 180\u00b0</button><button type="button" class="btn-grey" onclick="acstShow(0)">CLOSE</button></div>' +
-      tableHtml() + '</div></div>';
+      gridHtml() + tableHtml() + '</div></div>';
   }
   function render() {
     var host = document.getElementById('acstHost'); if (!host || !st) return;
@@ -31202,6 +31234,138 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
 })();
 
 </script>
+<style id="bt1204bCss">
+/* 20261204b — Front Loaded grid, blank turn-1 token, and a nod to the Aces Campaign Components board (p.29):
+   gunmetal track plates, teal title bar, gold waypoint hexes, two-sided initiative disc with a starburst.
+   CSS only; no book art is embedded. */
+.acst-vis { margin-top: 10px; }
+.acst-grid { display: flex; flex-direction: column; gap: 6px; }
+.acst-grow { display: flex; align-items: center; gap: 14px; padding: 4px 8px; border: 1px solid transparent; }
+.acst-grow > b { font-family: var(--fl-disp, sans-serif); font-size: 1.2rem; min-width: 40px; color: var(--fl-muted, #9a9486); }
+.acst-grow.cur { border: 2px solid var(--fl-amber2, #e4c45a); background: rgba(228,196,90,.1); }
+.acst-grow.cur > b { color: var(--fl-amber2, #e4c45a); }
+.acst-sq-set { display: inline-flex; gap: 6px; }
+.acst-sq { width: 40px; height: 40px; background: var(--tc); border-radius: 5px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); }
+.acst-sq.off { background: transparent; border: 2px dashed var(--tc); opacity: .35; box-shadow: none; }
+.acst-grow.past { opacity: .5; }
+.acst-fs .acst-sq { width: 56px; height: 56px; }
+@media (max-width: 860px) { .acst-sq { width: 34px; height: 34px; } }
+
+/* slanted teal / cyan stencil bar (grid header, evoking the ACES RULEBOOK title plate) */
+.acst-banner {
+  background: linear-gradient(90deg, #163a3e 0%, #1f6b72 42%, #2aa8a8 100%);
+  color: #f3f7f6 !important;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  padding: 7px 18px 7px 20px;
+  letter-spacing: .14em;
+  text-shadow: 0 1px 0 rgba(0,0,0,.45);
+  border-top: 1px solid rgba(180, 240, 240, .35);
+}
+.acst-banner small { color: #c5e4e4 !important; }
+
+/* turn track: dark gunmetal plates, gold chevron ticks between spaces */
+.acst-track { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: stretch; }
+.acst-sp {
+  position: relative;
+  min-width: 62px; min-height: 78px;
+  padding: 6px 6px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: linear-gradient(180deg, #3d4549 0%, #1a1f22 100%);
+  border: 1px solid #6a767b;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 2px 0 #0c0e10;
+  color: #e8edee;
+}
+.acst-sp > b { font-family: var(--fl-disp, 'Russo One', sans-serif); color: #f2f5f4; letter-spacing: .06em; }
+.acst-sp.gone { opacity: .55; }
+.acst-sp.cur { border-color: #3ec8c8; box-shadow: inset 0 0 0 2px rgba(62,200,200,.4), 0 0 0 1px #3ec8c8; }
+.acst-sp.cur > b { color: #7ef0f0; }
+.acst-sp.end { min-width: 80px; border-style: dashed; background: #15181a; }
+/* gold chevron pointing to the next space, like the ticks on the printed track */
+.acst-sp:not(.end)::after {
+  content: '';
+  position: absolute;
+  right: -11px; top: 18px;
+  width: 0; height: 0;
+  border-style: solid;
+  border-width: 6px 0 6px 8px;
+  border-color: transparent transparent transparent #e0a23a;
+  filter: drop-shadow(0 1px 0 #6a4a12);
+  z-index: 1;
+}
+
+/* two-sided Initiative disc: circular chip, white 8-point burst, blue or red face */
+.acst-tok {
+  width: 28px; height: 28px; border-radius: 50%;
+  color: #fff;
+  font-family: var(--fl-disp, sans-serif);
+  font-size: .7rem;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.95) 0 2px, transparent 3px),
+    repeating-conic-gradient(from 11.25deg, rgba(255,255,255,.92) 0 7deg, transparent 8deg 45deg),
+    radial-gradient(circle at 35% 30%, rgba(255,255,255,.28), transparent 45%),
+    var(--tc);
+  box-shadow: 0 0 0 2px #0c0e10, 0 0 0 4px #c5ccce, 0 1px 2px #000;
+  text-shadow: 0 0 3px #000;
+}
+.acst-tok.blank, .acst-bigtok.blank::before {
+  background:
+    repeating-conic-gradient(from 11.25deg, rgba(255,255,255,.25) 0 7deg, transparent 8deg 45deg),
+    conic-gradient(from 90deg, #3d8bff 0 180deg, #e0473c 180deg 360deg);
+  opacity: 1;
+  box-shadow: 0 0 0 2px #0c0e10, 0 0 0 4px #8a9498;
+  color: #e8edee;
+  border: 0;
+  filter: grayscale(.15) brightness(.7);
+}
+.acst-sumtok.blank { border-left-color: #8a9498; color: #9aa3a6; }
+
+/* large token in the initiative row: disc + stencil label */
+.acst-bigtok {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  color: var(--tc);
+  font-family: var(--fl-disp, sans-serif);
+  font-size: 1.3rem;
+}
+.acst-bigtok::before {
+  content: '';
+  width: 42px; height: 42px; border-radius: 50%; flex: 0 0 42px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.95) 0 3px, transparent 4px),
+    repeating-conic-gradient(from 11.25deg, rgba(255,255,255,.92) 0 7deg, transparent 8deg 45deg),
+    radial-gradient(circle at 35% 30%, rgba(255,255,255,.28), transparent 45%),
+    var(--tc);
+  box-shadow: 0 0 0 2px #0c0e10, 0 0 0 4px #c5ccce, 0 1px 2px #000;
+}
+.acst-bigtok.blank { color: #9aa3a6; }
+
+/* waypoint hexes on the track (orange / gold, black letter — like the printed A token) */
+.acst-stack { display: flex; flex-direction: column-reverse; gap: 3px; align-items: center; }
+.acst-stack i {
+  font-style: normal;
+  font-family: var(--fl-disp, 'Russo One', sans-serif);
+  font-size: .78rem;
+  width: 22px; height: 24px;
+  padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: #0c0b09;
+  background: linear-gradient(180deg, #f3c85a 0%, #e09020 55%, #b86a10 100%);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  border: 0;
+  line-height: 1;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+.acst-stack i.ok {
+  background: linear-gradient(180deg, #b6e0b8 0%, #4aa05a 100%);
+  color: #0c0b09;
+}
+</style>
 <script id="bt1204ClassicOrder">
 /* 20261204 — CLASSIC BATTLETECH move / fire order helper (BSP section, at the top).
    Rules: BattleTech Core Rulebook p.41 Unequal Numbers (+ Visualizing Unequal Numbers), p.39 Initiative and Initiative Die (optional).
