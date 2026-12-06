@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261204b-92ab7ffc">
+  <meta name="hdpwa-version" content="20261206-a3a3b3ce">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -2146,6 +2146,11 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
       <div style="font-size:0.95rem; font-weight: bold; color:var(--text-muted);">
         TOTAL NAMED PILOTS: <b id="namedPilotCount" style="color:var(--white-accent);">0</b> / 6 MAX
         <span id="namedPilotWarn" class="bt-warn" style="margin-left:8px;" title="Book p.34: your force must contain between 2 and 6 Named Pilots. This is a warning only."></span>
+      </div>
+      <div id="acesDeployedPv" class="aces-deployed-pv" title="Total PV of units with DEPLOY checked (KIA excluded). Cap colors apply only if a company PV cap is set.">
+        <span class="adp-lbl">DEPLOYED PV</span>
+        <span class="adp-num">0</span>
+        <span class="adp-sub"></span>
       </div>
     </div>
     <div id="rosterLances" class="roster-grid">
@@ -4899,7 +4904,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
     });
     if (recoveries.length) summary += `\nRECOVER (previously wounded, sat out): ${recoveries.map(id => (pay.named.find(p => p.id === id) || {}).pilot).join(', ')}\n`;
 
-    if (!confirm(summary + "\nCONFIRM? Credits pilot banks and adds income minus pilot pay to the Warchest.")) return;
+    if (!confirm(summary + "\nRepairs and rearm recorded this sortie were already deducted from the Warchest (see EXPENSES above).\nCONFIRM? Credits pilot banks and adds income minus pilot pay to the Warchest. The sortie form then clears; the Warchest ledger keeps this record.")) return;
 
     pay.named.forEach(p => {
       p.spBank = (p.spBank | 0) + (pay.amounts[p.id] | 0);
@@ -4907,7 +4912,7 @@ function hsToggleChecklist() { return BtUi.toggleChecklist(); }
       if (recoveries.indexOf(p.id) !== -1 || benchedOk.indexOf(p.id) !== -1) { p.status = 'OK'; delete p.treated; }
     });
     c.sp += pay.after;
-    logLedger(c, `Sortie settled: income ${pay.income}, pilot pay ${pay.pilotPay}` + (pay.expenses ? ` (expenses ${pay.expenses} already paid)` : ''), pay.after);
+    logLedger(c, `Sortie settled: income ${pay.income}, expenses already paid ${pay.expenses}, pilot pay ${pay.pilotPay}, net ${pay.after}` + (pay.mvpBonus ? ', MVP +20 (bank only)' : ''), pay.after);
     c.objectives = [];
     c.sortieExpenses = [];
     delete c.sortieMaxPay;
@@ -23471,8 +23476,19 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261204b', date: '2026-12-04' };
+var BT_BUILD = { id: '20261206', date: '2026-12-06' };
 var BT_WHATSNEW = [
+  'ACES WARCHEST is now tappable (header and Force Sitrep) and opens the full debit/credit ledger already stored on the company \u2014 date, entry, +/\u2212, balance. Older saves get a display-only Opening balance row (first entry\u2019s balance minus its change); nothing new is written. The settle confirm now says repairs/rearm were already deducted, that the sortie form clears, and that the ledger keeps the record. Aces Campaign Book pp.33\u201336.',
+  'The Aces command list has a large DEPLOYED PV total. If you set a PV cap on the company it uses the usual cap colors (blue well under, light blue, green, light green at/near cap, orange a little over, red well over).',
+  'DEPLOY-checked Aces unit rows now get a green-tinted background and a green left edge, live as the box is toggled.',
+  'Lance edit pencil and logo/shield sit in a fixed column just left of the PV badge, lined up across lances, so the lance name is no longer cut off.',
+  'The per-unit kill counter is back next to the DMG selector (+/\u2212, never below 0). Existing kill totals from before 20261203b are reused and still feed Force Sitrep KILLS and Force MVP (most kills, then more MVP awards, else shared). Tracker tally, not a book rule.',
+  'Force Sitrep now shows each lance\u2019s assigned Aces campaign sortie (number + name) and includes it in COPY SITREP / EXPORT .TXT. Pick a campaign (Scouring Sands or Snowblind, or type a homebrew name), a sortie number, and a name. Official library titles offered: Sortie 9 Shatterstrike and Sortie 10 Face of the Enemy (Aces Campaign Book pp.38\u201341). No other titles were invented.',
+  'Pilot MOMENTS: tap the star on an Aces or Hot Spots pilot to log a clutch shot, kill, near-death, rival escaped, blunder, or other note, stamped with the date and current track/sortie. STORY EXPORT (per pilot or the whole force) copies a plain-text log for BT Narrative Bot. Optional array; old saves are untouched.',
+  'Hot Spots handicap balancer (Reach pp.30 and 35, plus official errata of 27 Nov 2026): average H of named pilots you are using this track, rounded up; battle armor H halved and rounded up first; optional non-named 500+ BV as 0; opponent average is typed in; the lower side is suggested the difference as extra BSP, divided by 3 (round up) in Alpha Strike. Display only.',
+  'Default skill for unassigned Hot Spots units (no assigned pilot) is now Gunnery 5 / Piloting 6 (Alpha Strike Skill 5), per Reach p.30 official errata. Purchased non-named pilots stay 4/5. Saved skills are not rewritten.',
+  'Warchest Debt helper (Reach p.36 and Reputation p.25): a separate debt account for maintenance and transport only, half-or-more paydown on SP gains, a months-in-debt counter with a 6-month warning, Sell Assets / Retire / Skip a Track (once per debt, repairs only, Command Rights drop one level next track), and a Reputation \u22121-per-6-months suggestion. Old saves with a negative warchest are mapped into the debt view without changing amounts.',
+  'OpFor scaler (Reach p.40) for imported Chaos Campaign tracks only: enter the OpFor percent; over 110% add the two most expensive BSP assets, over 125% +1 Scale instead; under 90% remove two, under 75% \u22121 Scale or remove one of every pair. Command Rights on the contract decide who picks track options (Liaison / House / Integrated; Independent is not covered by p.40).',
   'SORTIE TURN now uses the Aces \u201cFront Loaded\u201d Unequal Numbers of Units rule (Aces rulebook p.6), not the Alpha Strike Commander\u2019s Edition threshold: a side with more units left moves 2, more than twice as many moves 3, and so on, then 1:1 once equal. Units that cannot move this turn (immobilized, shut down, emplacements, transported infantry) are excluded with a can\u2019t-move tally. The same Visualizing Unequal Numbers counter grid from p.6 sits on the panel, with SHOW TABLE.',
   'On a new sortie the Initiative token starts blank, so there is no \u22122 on turn 1; after the first roll it flips to the winner, who takes \u22122 the next turn (Aces Campaign Book p.32). FLIP still sets a side by hand. Existing SORTIE TURN saves keep the token they already had.',
   'ACES SORTIE TURN (top of the Aces Command screen): turn track with Waypoint tokens (resolved bottom to top when NEXT TURN moves the token onto them, with a log), the Initiative token (the side shown takes \u22122, then it flips to the winner) and Destroyed Force Commander \u22122 (Aces p.32), and the Alpha Strike move order for unequal numbers (2 per 1 at twice as many, AS CE p.32). Folds up like a lance.',
@@ -27027,7 +27043,7 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
     if (st === 'Wounded') med = item.treated
       ? '<span class="ar-med treated" title="Treated (book pp.33-34): still Wounded and sits out the next sortie">\u271a TREATED</span>'
       : '<span class="ar-med" title="Wounded: needs medical attention (UPKEEP \u203a Medical)">\u271a MEDICAL</span>';
-    return '<div class="ar-row' + (item.isNamed ? ' ar-named' : ' ar-recruit') + stCls(item) + '" data-ar-idx="' + idx + '" data-ar-lid="' + safeLid + '">' +
+    return '<div class="ar-row' + (item.isNamed ? ' ar-named' : ' ar-recruit') + stCls(item) + (item.participated ? ' ar-deployed' : '') + '" data-ar-idx="' + idx + '" data-ar-lid="' + safeLid + '">' +  // 20261206 deploy highlight +
       '<div class="ar-a">' +
         '<button type="button" class="ar-grip" data-ar-grip data-no-swipe onclick="acesGripMenu(\'' + safeLid + '\', ' + idx + ')" aria-label="Move ' + A(item.pilot) + '. Drag to reorder or into another lance, tap for move up / down / transfer, or use the arrow keys" title="Drag to reorder (or into another lance). Tap: move up / down / transfer. Keyboard: arrow up / down.">\u283f</button>' +
         '<span class="ar-tags"><span class="type-badge ' + (item.isNamed ? 'type-named' : 'type-recruit') + '">' + (item.isNamed ? 'NAMED' : 'RECRUIT') + '</span>' + med + '</span>' +
@@ -27041,7 +27057,7 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
         '<span class="ar-f ar-sk"><span>SKILL</span><b>' + E(item.skill) + '</b>' + (item.isNamed ? ('<span>EDGE</span><span class="badge-edge">' + E(item.edgeCurrent) + '/' + E(item.edgeMax) + '</span>') : '<span class="b01-edge-none" title="Recruits do not have Edge tokens (Aces Campaign Book pp.33–35)">—</span>') + '</span>' +
       '</div>' +
       '<div class="ar-b">' +
-        '<label class="ar-chk" title="Deployed on this sortie"><input type="checkbox" ' + (item.participated ? 'checked' : '') + ' onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'participated\', this.checked)"><span>DEPLOY</span></label>' +
+        '<label class="ar-chk ar-deploy" title="Deployed on this sortie"><input type="checkbox" ' + (item.participated ? 'checked' : '') + ' onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'participated\', this.checked)"><span>DEPLOY</span></label>' +
         '<label class="ar-chk" title="ENE keyword: exempt from rearm cost (book p.34)"><input type="checkbox" ' + (item.ene ? 'checked' : '') + ' onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'ene\', this.checked)"><span>ENE</span></label>' +
         '<label class="ar-f ar-st"><span class="ar-cap">STATUS</span><select class="table-input" onchange="updateUnit(\'' + safeLid + '\', ' + idx + ', \'status\', this.value)">' +
           '<option value="OK" ' + (st === 'OK' ? 'selected' : '') + '>OK</option>' +
@@ -27050,7 +27066,9 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
           '<option value="KIA" ' + (st === 'KIA' ? 'selected' : '') + '>KIA</option>' +
         '</select></label>' +
         (typeof b03bDmgHtml === 'function' ? b03bDmgHtml(safeLid, idx, item) : '') +
-        // 20261203b: damage status (Aces p.34); kill-counter UI removed, u.kills kept
+        (typeof bt1206KillHtml === 'function' ? bt1206KillHtml(safeLid, idx, item) : (typeof killHtml === 'function' ? killHtml(safeLid, idx, item) : '')) +
+        (item.id && typeof bt1206MomBtn === 'function' ? bt1206MomBtn('aces', item.id) : '') +
+        // 20261206: kill +/- restored next to DMG (u.kills reused); moments star
         '<button class="btn-danger btn-sm ar-del" onclick="removeUnit(\'' + safeLid + '\', ' + idx + ')" title="Delete">X</button>' +
       '</div></div>';
   }
@@ -27080,9 +27098,12 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
         '<h2><span class="lance-title-wrap">' +
           '<button type="button" class="btn-grey btn-sm ar-fold" onclick="acesToggleLance(\'' + safeLid + '\')" aria-expanded="' + (lance.collapsed ? 'false' : 'true') + '" title="' + (lance.collapsed ? 'Expand this lance' : 'Collapse this lance (name, logo and PV stay visible)') + '" aria-label="' + (lance.collapsed ? 'Expand lance ' : 'Collapse lance ') + A(lance.name || 'Lance') + '"></button>' +   // 20261203
           '<span class="lance-title">' + E(lance.name || 'Lance') + '</span>' +
+          '<span class="ar-lance-tools">' +
           '<button class="btn-grey btn-sm" style="padding:4px 8px; font-size:0.75rem;" onclick="renameLance(\'' + safeLid + '\')" title="Rename lance">\u270e</button>' +
           '<button type="button" class="btn-grey btn-sm ar-photo' + (ph ? ' has' : '') + '" onclick="acesLancePhoto(\'' + safeLid + '\')" title="' + (ph ? 'Lance logo / player photo: tap to change or remove' : 'Add a lance logo or player photo') + '" aria-label="' + (ph ? 'Change or remove the lance photo' : 'Add a lance logo or player photo') + '">' +
             (ph ? '<img src="' + A(ph) + '" alt="">' : PH_SVG) + '</button>' +
+          '<button type="button" class="btn-grey btn-sm" onclick="bt1206SortiePick(\'' + safeLid + '\')" title="Assign Aces campaign sortie (Force Sitrep)">' + (typeof bt1206SortieShort === 'function' ? bt1206SortieShort(lance) : 'SORTIE') + '</button>' +
+          '</span>' +
           '<button class="btn-danger btn-sm" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteLance(\'' + safeLid + '\')" title="Delete lance">DEL</button>' +
         '<span class="ar-fold-sum">' + list.length + ' unit' + (list.length === 1 ? '' : 's') + '</span>' +
         '</span><span class="summary-badge" id="pvSum_' + sid + '">0 PV</span></h2>' +
@@ -27335,7 +27356,7 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
       m.lances.forEach(function (x) {
         var lg = x.g;
         o.push('');
-        o.push('--- ' + (x.l.name || 'Lance').toUpperCase() + ' | ' + lg.n + ' unit' + (lg.n === 1 ? '' : 's') + ' | ' + lg.pv + ' PV | avg skill ' + (lg.avg == null ? '-' : lg.avg) + ' | ' + lg.dep + ' deployed | kills ' + lg.k + ' ---');
+        o.push('--- ' + (x.l.name || 'Lance').toUpperCase() + ' | ' + lg.n + ' unit' + (lg.n === 1 ? '' : 's') + ' | ' + lg.pv + ' PV | avg skill ' + (lg.avg == null ? '-' : lg.avg) + ' | ' + lg.dep + ' deployed' + (typeof bt1206SortieLabel === 'function' && bt1206SortieLabel(x.l) ? ' | ' + bt1206SortieLabel(x.l) : '') + ' | kills ' + lg.k + ' ---');
         o.push('MVP: ' + mvpTxt(lg.mvp));
         x.units.forEach(function (u, i) {
           o.push(' ' + (i + 1) + '. ' + (u.pilot || 'Pilot') + ' [' + (u.isNamed ? 'NAMED' : 'RECRUIT') + '] ' + (u.mech || '-') + ' | PV ' + (parseInt(u.pv, 10) || 0) + ' | Skill ' + (u.skill == null ? '-' : u.skill) +
@@ -27365,10 +27386,10 @@ html body #hsPilotsBody .toe-mech.none .nm { color: #8a836f; }
         (m.repN ? tile('REPAIRS', m.repSp + '<small> SP</small>', 'warn') : '') + '</div>';
       h += '<div class="ar-sr-mvp">\u2605 FORCE MVP: <b>' + E(mvpTxt(g.mvp)) + '</b></div>';
       if (g.wounded.length) h += '<div class="ar-sr-med">\u271a MEDICAL: ' + g.wounded.map(function (u) { return '<b>' + E(u.pilot || 'Pilot') + '</b>' + (u.treated ? ' <small>(treated)</small>' : ' <small>(needs medical)</small>'); }).join(', ') + '</div>';
-      h += '<div class="table-responsive"><table class="ar-sr-tbl"><thead><tr><th>LANCE / PLAYER</th><th>UNITS</th><th>PV</th><th>AVG SK</th><th>DEPLOYED</th><th>WOUNDED</th><th>KIA</th><th>KILLS</th><th>MVP</th></tr></thead><tbody>';
+      h += '<div class="table-responsive"><table class="ar-sr-tbl"><thead><tr><th>LANCE / PLAYER</th><th>UNITS</th><th>PV</th><th>AVG SK</th><th>DEPLOYED / SORTIE</th><th>WOUNDED</th><th>KIA</th><th>KILLS</th><th>MVP</th></tr></thead><tbody>';
       m.lances.forEach(function (x) {
         var lg = x.g, ph = x.l.photo && /^data:image\//.test(x.l.photo) ? '<img class="ar-sr-ph" src="' + A(x.l.photo) + '" alt="">' : '';
-        h += '<tr><td>' + ph + '<b>' + E(x.l.name || 'Lance') + '</b></td><td>' + lg.n + '</td><td>' + lg.pv + '</td><td>' + (lg.avg == null ? '\u2014' : lg.avg) + '</td><td>' + lg.dep + '</td>' +
+        h += '<tr><td>' + ph + '<b>' + E(x.l.name || 'Lance') + '</b></td><td>' + lg.n + '</td><td>' + lg.pv + '</td><td>' + (lg.avg == null ? '\u2014' : lg.avg) + '</td><td>' + lg.dep + (typeof bt1206SortieLabel === 'function' && bt1206SortieLabel(x.l) ? '<span class="ar-sr-sortie">' + E(bt1206SortieLabel(x.l)) + '</span>' : '') + '</td>' +
           '<td class="' + (lg.w ? (lg.w > lg.wt ? 'bad' : 'warn') : '') + '">' + lg.w + '</td><td class="' + (lg.kia ? 'bad' : '') + '">' + lg.kia + '</td><td>' + lg.k + '</td><td>' + E(mvpTxt(lg.mvp)) + '</td></tr>';
       });
       h += '</tbody></table></div></div>';
@@ -28881,9 +28902,9 @@ html body .b26-ac .b26-ac-chk { text-transform: none; letter-spacing: 0; font-we
     if (!us.length) us = (f.units || []).filter(function (u) { return u.status !== 'Destroyed' && u.status !== 'Sold' && u.status !== 'Mothballed'; });
     if (!us.length) { toast('No units on the TO&amp;E to export.'); return null; }
     var list = us.map(function (u) { var p = u.assignedPilotId ? (f.pilots || []).filter(function (x) { return x.id === u.assignedPilotId; })[0] : null;
-      return { name: u.name, pilot: p ? p.name : '', gunnery: p && p.gunnery != null ? p.gunnery : 4, piloting: p && p.piloting != null ? p.piloting : 5 }; });
+      return { name: u.name, pilot: p ? p.name : '', gunnery: p && p.gunnery != null ? p.gunnery : 5, piloting: p && p.piloting != null ? p.piloting : 6 }; });
     var xml = mulXml(list, f.name || 'Hot Spots force'); download(fname(f.name), xml);
-    toast('Saved <b>' + E(fname(f.name)) + '</b>: ' + list.length + ' unit(s) for MegaMek (Load Force).' + unknownNote(list) + ' Unassigned units get a 4 / 5 MechWarrior.', 9000);
+    toast('Saved <b>' + E(fname(f.name)) + '</b>: ' + list.length + ' unit(s) for MegaMek (Load Force).' + unknownNote(list) + ' Unassigned units get a 5 / 6 MechWarrior (Reach p.30 errata; purchased non-named pilots stay 4/5).', 9000);
     return xml;
   };
   window.b27MulAces = function () {
@@ -31662,6 +31683,825 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
   if (typeof window.bspRender === 'function') { var _br = window.bspRender; window.bspRender = function () { aeroHide(); var r = _br.apply(this, arguments); try { aeroHide(); } catch (e) {} return r; }; }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && showFs) { showFs = false; rot = false; render(); } });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
+
+<style id="bt1206Css">
+/* 20261206 — Aces ledger/PV/deploy/kills/sortie/moments + Reach helpers */
+#acesDeployedPv {
+  display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+  min-width: 7.5rem; padding: 6px 12px 7px; margin-left: auto;
+  background: var(--fl-ink, #12100e); border: 2px solid var(--fl-steel, #8a8f7a);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  line-height: 1;
+}
+#acesDeployedPv .adp-lbl {
+  font-family: var(--fl-cond, 'Rajdhani', sans-serif); font-size: .68rem; letter-spacing: .12em;
+  color: var(--fl-muted, #9a9588); font-weight: 700;
+}
+#acesDeployedPv .adp-num {
+  font-family: 'Russo One', sans-serif; font-size: 2.05rem; letter-spacing: .02em;
+  color: var(--fl-bone, #f4efe4); line-height: 1.05;
+}
+#acesDeployedPv .adp-sub { font-family: var(--fl-cond, 'Rajdhani', sans-serif); font-size: .7rem; color: var(--fl-muted, #9a9588); }
+#acesDeployedPv.cap-blue .adp-num, #acesDeployedPv.cap-blue { color: #3b82f6; border-color: #3b82f6; }
+#acesDeployedPv.cap-lblue .adp-num, #acesDeployedPv.cap-lblue { color: #7dd3fc; border-color: #7dd3fc; }
+#acesDeployedPv.cap-green .adp-num, #acesDeployedPv.cap-green { color: #22c55e; border-color: #22c55e; }
+#acesDeployedPv.cap-lgreen .adp-num, #acesDeployedPv.cap-lgreen { color: #86efac; border-color: #86efac; }
+#acesDeployedPv.cap-orange .adp-num, #acesDeployedPv.cap-orange { color: #f59e0b; border-color: #f59e0b; }
+#acesDeployedPv.cap-red .adp-num, #acesDeployedPv.cap-red { color: #ef4444; border-color: #ef4444; }
+
+html body .roster-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Lance header: name takes leftover width; tools sit in a fixed column just left of the PV badge */
+html body #rosterLances .ar-lance > h2 {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+}
+html body #rosterLances .lance-title-wrap {
+  display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap;
+}
+html body #rosterLances .lance-title {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-transform: uppercase;
+}
+html body #rosterLances .ar-lance-tools {
+  flex: 0 0 168px; width: 168px; display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+}
+html body #rosterLances .ar-lance-tools > button { flex: 0 0 auto; }
+html body #rosterLances .ar-fold-sum { flex: 0 0 auto; }
+html body #rosterLances .summary-badge { flex: 0 0 auto; margin-left: 0; }
+
+/* Deployed rows: green tint + inset edge, live via :has() as the box toggles.
+   Do not override wounded / treated / KIA left-border colours (those stay the status signal). */
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-deployed,
+html body :is(#rosterLances, .ar-ghost-host) .ar-row:has(.ar-deploy input:checked) {
+  background: color-mix(in srgb, #16a34a 16%, var(--fl-panel2, #1a1814));
+}
+html body :is(#rosterLances, .ar-ghost-host) .ar-row.ar-deployed:not(.ar-wounded):not(.ar-treated):not(.ar-kia),
+html body :is(#rosterLances, .ar-ghost-host) .ar-row:has(.ar-deploy input:checked):not(.ar-wounded):not(.ar-treated):not(.ar-kia) {
+  border-left-color: #22c55e;
+  box-shadow: inset 3px 0 0 #22c55e;
+}
+
+/* Kill +/- next to DMG — compact so 1280-wide rows stay on one line with the DMG selector */
+/* Keep DEPLOY / DMG / kills / moments on the same line as the name at 1280px:
+   kills+moments add width, so ar-b is tightened just enough to still fit beside ar-a. */
+html body :is(#rosterLances, .ar-ghost-host) .ar-b { min-width: 0; gap: 4px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-b .ar-st { padding: 0 2px; gap: 4px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-b .ar-dmg { padding: 0 2px; gap: 4px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-dmg > .ar-cap { display: none; }
+@media (min-width: 1100px) {
+  html body :is(#rosterLances, .ar-ghost-host) .ar-b .ar-st select { width: 96px !important; max-width: 96px !important; min-width: 0 !important; }
+  html body :is(#rosterLances, .ar-ghost-host) .ar-b .ar-dmg select { width: 68px !important; max-width: 68px !important; min-width: 0 !important; }
+}
+html body :is(#rosterLances, .ar-ghost-host) .ar-sk { padding: 0 2px; gap: 2px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-b .ar-chk { padding: 0 6px; gap: 4px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-b .ar-del { width: 36px; min-width: 36px; padding: 4px 0; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-row { gap: 6px 6px; }
+html body :is(#rosterLances, .ar-ghost-host) .ar-kills-pm {
+  display: inline-flex; align-items: center; gap: 0; flex: 0 0 auto;
+  min-height: 36px; border: 1px solid var(--fl-line, #3a3830); background: var(--fl-field, #161410);
+  padding: 0; position: relative;
+}
+html body :is(#rosterLances, .ar-ghost-host) .ar-kills-pm .ar-cap {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+}
+html body :is(#rosterLances, .ar-ghost-host) .ar-kills-pm button {
+  width: 22px; min-width: 22px; height: 36px; padding: 0; border: 0; background: transparent;
+  color: var(--fl-bone, #f4efe4); font-size: 1rem; line-height: 1; cursor: pointer;
+}
+html body :is(#rosterLances, .ar-ghost-host) .ar-kills-pm b {
+  min-width: 1rem; text-align: center; font-family: 'Russo One', sans-serif; font-size: .9rem;
+  color: var(--fl-bone, #f4efe4);
+}
+html body :is(#rosterLances, .ar-ghost-host) .ar-kills-pm.zero b { color: var(--fl-muted, #9a9588); }
+html body :is(#rosterLances, .ar-ghost-host) .ar-mom {
+  width: 26px; min-width: 26px; height: 36px; padding: 0; flex: 0 0 auto;
+}
+
+/* Tappable warchest */
+.sp-counter.aces-only, #acesSitrep .ar-sr-co h3 small, .bt1206-wc-hit {
+  cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px;
+}
+.sp-counter.aces-only:hover, .bt1206-wc-hit:hover { color: var(--fl-bone, #f4efe4); }
+
+/* Ledger / picker / moment / Reach helper overlays */
+.bt1206-back {
+  position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.72);
+  display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px 40px;
+  overflow: auto;
+}
+.bt1206-dlg {
+  width: min(640px, 100%); background: #100e0c; color: var(--fl-bone, #f4efe4);
+  border: 2px solid var(--fl-steel, #8a8f7a); padding: 16px 16px 18px;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+.bt1206-dlg h3 { font-family: 'Russo One', sans-serif; font-size: 1.05rem; margin: 0 0 8px; letter-spacing: .04em; }
+.bt1206-dlg p, .bt1206-help { font-size: .82rem; color: var(--fl-muted, #9a9588); margin: 0 0 10px; line-height: 1.4; }
+.bt1206-cite { font-size: .72rem; letter-spacing: .06em; color: #dbb848; margin: 0 0 8px; }
+.bt1206-tbl { width: 100%; border-collapse: collapse; font-size: .82rem; font-family: ui-monospace, monospace; }
+.bt1206-tbl th, .bt1206-tbl td { padding: 5px 6px; border-bottom: 1px solid #2a2722; text-align: left; }
+.bt1206-tbl th { color: var(--fl-muted, #9a9588); font-weight: 700; font-size: .7rem; letter-spacing: .08em; }
+.bt1206-pos { color: #86efac; } .bt1206-neg { color: #f87171; }
+.bt1206-foot { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; justify-content: flex-end; }
+.bt1206-card { margin: 12px 0; padding: 12px; border: 1px solid var(--fl-line, #3a3830); background: var(--fl-panel2, #1a1814); }
+.bt1206-card h2 { font-family: 'Russo One', sans-serif; font-size: .95rem; margin: 0 0 6px; }
+.bt1206-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bt1206-grid label, .bt1206-card label { display: flex; flex-direction: column; gap: 3px; font-size: .75rem; color: var(--fl-muted); }
+.bt1206-card input, .bt1206-card select, .bt1206-dlg input, .bt1206-dlg select, .bt1206-dlg textarea {
+  min-height: 40px; background: #0c0b09; color: var(--fl-bone, #f4efe4); border: 1px solid #3a3830; padding: 4px 8px;
+  font-size: .9rem;
+}
+.bt1206-out { margin-top: 8px; padding: 8px; background: #0c0b09; border: 1px dashed #3a3830; font-size: .85rem; line-height: 1.45; }
+.bt1206-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.bt1206-tags button { font-size: .75rem; }
+.bt1206-mom-line { font-size: .8rem; border-bottom: 1px solid #2a2722; padding: 4px 0; }
+.ar-sr-sortie { display: block; font-size: .75rem; color: #dbb848; font-weight: 700; }
+#acesSitrep .ar-sr-co h3 small.bt1206-wc-hit { cursor: pointer; }
+@media (max-width: 700px) { .bt1206-grid { grid-template-columns: 1fr; } }
+
+</style>
+<script id="bt1206Batch">
+/* 20261206 — Aces ledger, deployed PV, deploy highlight, lance tools, kills,
+   sortie column, moments, Reach handicap / debt / OpFor scaler.
+   Additive: optional fields only (moments, acesSortie, isBA, debt*, pvCap). */
+(function () {
+  'use strict';
+  function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function toast(t) { if (window.toast) return window.toast(t); var d = document.createElement('div'); d.className = 'bt-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2400); }
+  function today() {
+    try { return new Date().toLocaleString('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    catch (e) { return new Date().toLocaleString(); }
+  }
+  function copyText(t, okMsg) {
+    function fb() { var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); toast(ok ? (okMsg || 'Copied') : 'Copy blocked'); }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { toast(okMsg || 'Copied'); }, fb); return; } } catch (e) {}
+    fb();
+  }
+  function closeDlg() { var b = document.getElementById('bt1206Back'); if (b) b.remove(); document.removeEventListener('keydown', escDlg, true); }
+  function escDlg(e) { if (e.key === 'Escape') { e.preventDefault(); closeDlg(); } }
+  function openDlg(html) {
+    closeDlg();
+    var back = document.createElement('div'); back.id = 'bt1206Back'; back.className = 'bt1206-back'; back.innerHTML = '<div class="bt1206-dlg" role="dialog" aria-modal="true">' + html + '</div>';
+    back.addEventListener('click', function (e) { if (e.target === back) closeDlg(); });
+    document.addEventListener('keydown', escDlg, true);
+    document.body.appendChild(back);
+    return back;
+  }
+
+  /* ---- official / known Aces campaign + sortie names (library + app only; no invented titles) ---- */
+  /* Scouring Sands: campaign name in the app BSP set ("Battletech Aces: Scouring Sands").
+     Snowblind: campaign Jp owns; not found as a titled sortie in the library excerpts.
+     Official sortie titles in /workspace/battletech/library/aces-sortie-example/:
+       Sortie 09 "Shatterstrike", Sortie 10 "Face of the Enemy" (Aces Campaign Book pp.38–41). */
+  var CAMPAIGNS = ['Scouring Sands', 'Snowblind'];
+  var OFFICIAL_SORTIES = { 9: 'Shatterstrike', 10: 'Face of the Enemy' };
+  function sortieLabel(l) {
+    if (!l || !l.acesSortie) return '';
+    var s = l.acesSortie, n = parseInt(s.num, 10), name = String(s.name || '').trim(), camp = String(s.campaign || '').trim();
+    var title = name || camp;
+    if (!n && !title) return '';
+    if (n && title) return 'Sortie ' + n + ' \u2013 ' + title;
+    if (n) return 'Sortie ' + n;
+    return title;
+  }
+  window.bt1206SortieLabel = sortieLabel;
+  window.bt1206SortieShort = function (l) {
+    var s = l && l.acesSortie, n = parseInt(s && s.num, 10);
+    return n > 0 ? ('S' + n) : 'SORTIE';
+  };
+
+  /* ---- deployed PV (command list) ---- */
+  function deployedPvOf(c) {
+    var tot = 0, n = 0, all = 0;
+    if (!c) return { tot: 0, n: 0, all: 0 };
+    (c.lances || []).forEach(function (l) {
+      (l.units || []).forEach(function (u) {
+        var pv = parseInt(u.pv, 10) || 0; all += pv;
+        if (u.participated && u.status !== 'KIA') { tot += pv; n++; }
+      });
+    });
+    return { tot: tot, n: n, all: all };
+  }
+  function paintDeployedPv() {
+    var el = document.getElementById('acesDeployedPv'); if (!el) return;
+    var c = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+    var d = deployedPvOf(c);
+    var num = el.querySelector('.adp-num'), sub = el.querySelector('.adp-sub');
+    if (num) num.textContent = d.tot;
+    if (sub) sub.textContent = d.n + ' deployed \u00b7 ' + d.all + ' force';
+    var cap = c && c.pvCap != null ? parseInt(c.pvCap, 10) : NaN;
+    if (typeof capPaint === 'function') capPaint(el, d.tot, cap > 0 ? cap : 0);
+    else { el.className = 'aces-deployed-pv'; }
+  }
+  window.bt1206PaintDeployedPv = paintDeployedPv;
+
+  var _updPv = window.updatePVSums;
+  window.updatePVSums = function () {
+    if (typeof _updPv === 'function') _updPv.apply(this, arguments);
+    paintDeployedPv();
+  };
+
+  /* ---- kill +/- (reuses u.kills; never below 0) ---- */
+  window.bt1206KillHtml = function (lid, idx, u) {
+    var k = (typeof kills === 'function') ? kills(u) : (parseInt(u && u.kills, 10) || 0);
+    if (k < 0) k = 0;
+    return '<span class="ar-kills-pm' + (k ? '' : ' zero') + '" title="Kill marks (tracker tally, not a book rule). Feeds Force Sitrep and Force MVP.">' +
+      '<span class="ar-cap">KILLS</span>' +
+      '<button type="button" onclick="acesKill(\'' + lid + '\', ' + idx + ', -1)" aria-label="Remove a kill">\u2212</button>' +
+      '<b data-bt1206-kills="' + lid + '|' + idx + '">' + k + '</b>' +
+      '<button type="button" onclick="acesKill(\'' + lid + '\', ' + idx + ', 1)" aria-label="Add a kill">+</button></span>';
+  };
+  var _kill = window.acesKill;
+  window.acesKill = function (lid, idx, d) {
+    if (typeof _kill === 'function') _kill(lid, idx, d);
+    else {
+      var u = typeof findUnit === 'function' ? findUnit(getActiveCompany(), lid, idx) : null;
+      if (!u) return;
+      var k = parseInt(u.kills, 10) || 0; k = Math.max(0, k + (parseInt(d, 10) || 0));
+      if (k) u.kills = k; else delete u.kills;
+      if (typeof saveState === 'function') saveState();
+    }
+    try { if (typeof acesRenderSitrep === 'function') acesRenderSitrep(); } catch (e) {}
+  };
+
+  /* ---- moments (optional array on the pilot/unit) ---- */
+  var MOM_TAGS = [
+    { id: 'clutch', label: 'Clutch shot' },
+    { id: 'kill', label: 'Kill' },
+    { id: 'near-death', label: 'Near-death' },
+    { id: 'rival-escaped', label: 'Rival escaped' },
+    { id: 'blunder', label: 'Blunder' },
+    { id: 'other', label: 'Other' }
+  ];
+  function currentTrackLabel() {
+    var c = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+    var parts = [];
+    if (c && c.lances) {
+      (c.lances || []).forEach(function (l) { var s = sortieLabel(l); if (s && parts.indexOf(s) < 0) parts.push(s); });
+    }
+    var f = typeof hsForce === 'function' ? hsForce() : null;
+    if (f && f.contracts) {
+      var act = (f.contracts || []).filter(function (x) { return x.status === 'Active'; })[0];
+      if (act) parts.push(act.name || 'Contract');
+    }
+    return parts[0] || '';
+  }
+  function momentList(p) { return (p && Array.isArray(p.moments)) ? p.moments : []; }
+  function formatMoments(p) {
+    return momentList(p).map(function (m) {
+      return (m.at || '') + (m.track ? ' \u00b7 ' + m.track : '') + (m.tag ? ' \u00b7 ' + m.tag : '') + (m.text ? ' \u2014 ' + m.text : '');
+    }).join('\n');
+  }
+  function storyExport(p, who) {
+    var lines = [];
+    lines.push('BT NARRATIVE BOT \u2014 PILOT MOMENTS');
+    lines.push('Pilot: ' + (who || (p && (p.pilot || p.name)) || 'Unknown'));
+    lines.push('Exported: ' + today() + ' (America/Chicago)');
+    lines.push('');
+    var ms = momentList(p);
+    if (!ms.length) lines.push('(no moments logged)');
+    ms.forEach(function (m, i) {
+      lines.push((i + 1) + '. [' + (m.tag || 'other') + '] ' + (m.at || '') + (m.track ? ' \u2014 ' + m.track : ''));
+      if (m.text) lines.push('   ' + m.text);
+    });
+    return lines.join('\n');
+  }
+  function forceStoryExport() {
+    var blocks = [];
+    var c = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+    if (c) {
+      blocks.push('=== ACES \u2014 ' + (c.name || 'Company') + ' ===');
+      (c.lances || []).forEach(function (l) {
+        (l.units || []).forEach(function (u) {
+          if (!momentList(u).length) return;
+          blocks.push(storyExport(u, (u.pilot || 'Pilot') + ' (' + (l.name || 'Lance') + ')'));
+          blocks.push('');
+        });
+      });
+    }
+    var f = typeof hsForce === 'function' ? hsForce() : null;
+    if (f) {
+      blocks.push('=== HOT SPOTS \u2014 ' + (f.name || 'Force') + ' ===');
+      (f.pilots || []).forEach(function (p) {
+        if (!momentList(p).length) return;
+        blocks.push(storyExport(p, p.name || 'Pilot'));
+        blocks.push('');
+      });
+    }
+    if (blocks.length < 2) blocks.push('(no moments logged in this force)');
+    return blocks.join('\n');
+  }
+  window.bt1206StoryExportForce = function () { copyText(forceStoryExport(), 'Story log copied'); return forceStoryExport(); };
+  window.bt1206StoryExportPilot = function (kind, id) {
+    var p = findMomentPilot(kind, id); if (!p) return '';
+    var t = storyExport(p, p.pilot || p.name); copyText(t, 'Pilot story log copied'); return t;
+  };
+  function findMomentPilot(kind, id) {
+    if (kind === 'aces') {
+      var c = getActiveCompany(); if (!c) return null;
+      var found = null;
+      (c.lances || []).forEach(function (l) { (l.units || []).forEach(function (u) { if (u.id === id) found = u; }); });
+      return found;
+    }
+    var f = typeof hsForce === 'function' ? hsForce() : null;
+    return f ? (f.pilots || []).filter(function (p) { return p.id === id; })[0] : null;
+  }
+  window.bt1206MomentOpen = function (kind, id) {
+    var p = findMomentPilot(kind, id); if (!p) return;
+    var who = p.pilot || p.name || 'Pilot';
+    var rows = momentList(p).map(function (m) {
+      return '<div class="bt1206-mom-line"><b>' + E(m.tag || 'other') + '</b> \u00b7 ' + E(m.at || '') + (m.track ? ' \u00b7 ' + E(m.track) : '') + (m.text ? '<br>' + E(m.text) : '') + '</div>';
+    }).join('') || '<p class="bt1206-help">No moments yet.</p>';
+    var tags = MOM_TAGS.map(function (t) { return '<button type="button" class="btn-grey btn-sm" data-tag="' + t.id + '">' + E(t.label) + '</button>'; }).join('');
+    openDlg('<div class="bt1206-cite">PILOT MOMENTS</div><h3>' + E(who) + '</h3>' +
+      rows + '<div class="bt1206-sub" style="margin-top:10px;font-size:.75rem;color:#9a9588;">ADD A MOMENT</div>' +
+      '<div class="bt1206-tags">' + tags + '</div>' +
+      '<textarea id="bt1206MomTxt" rows="3" placeholder="What happened (good or bad)"></textarea>' +
+      '<p class="bt1206-help">Auto-stamped with ' + E(today()) + (currentTrackLabel() ? ' and ' + E(currentTrackLabel()) : '') + '.</p>' +
+      '<div class="bt1206-foot"><button type="button" class="btn-grey" data-x>CLOSE</button>' +
+      '<button type="button" class="btn-grey" data-exp>STORY EXPORT</button>' +
+      '<button type="button" class="btn" data-add>SAVE MOMENT</button></div>');
+    var back = document.getElementById('bt1206Back');
+    var picked = 'other';
+    back.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.getAttribute('data-x') != null) return closeDlg();
+      if (b.getAttribute('data-exp') != null) return window.bt1206StoryExportPilot(kind, id);
+      if (b.getAttribute('data-tag')) { picked = b.getAttribute('data-tag'); back.querySelectorAll('[data-tag]').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
+      if (b.getAttribute('data-add') != null) {
+        var txt = ((document.getElementById('bt1206MomTxt') || {}).value || '').trim();
+        if (!txt && picked === 'other') { toast('Add a note or pick a tag'); return; }
+        if (!Array.isArray(p.moments)) p.moments = [];
+        p.moments.push({ at: today(), tag: picked, text: txt, track: currentTrackLabel() });
+        if (typeof saveState === 'function') saveState();
+        if (typeof hsSave === 'function' && kind === 'hs') hsSave();
+        closeDlg(); toast('Moment saved');
+        window.bt1206MomentOpen(kind, id);
+      }
+    });
+  };
+  window.bt1206MomBtn = function (kind, id) {
+    return '<button type="button" class="btn-grey btn-sm ar-mom" title="Pilot moments" aria-label="Add or view pilot moments" onclick="bt1206MomentOpen(\'' + kind + '\',\'' + String(id || '').replace(/'/g, '') + '\')">\u2726</button>';
+  };
+
+  /* ---- ledger modal (uses existing c.ledger; no new key) ---- */
+  function ledgerRows(c) {
+    var raw = (c && Array.isArray(c.ledger)) ? c.ledger.slice() : [];
+    var rows = raw.map(function (r) { return { t: r.t, label: r.label, diff: r.diff | 0, balance: r.balance | 0, synth: false }; });
+    if (rows.length) {
+      var first = rows[0];
+      var open = (first.balance | 0) - (first.diff | 0);
+      rows.unshift({ t: first.t || '', label: 'Opening balance', diff: 0, balance: open, synth: true });
+    }
+    return rows;
+  }
+  function ledgerHtml(c) {
+    var rows = ledgerRows(c);
+    if (!rows.length) return '<p class="bt1206-help">No ledger entries yet. Settles, repairs, hires and sales appear here from the existing Warchest ledger.</p>';
+    var body = rows.map(function (r) {
+      var when = r.t ? String(r.t).replace('T', ' ').slice(0, 16) : '';
+      var cls = r.synth ? '' : (r.diff < 0 ? 'bt1206-neg' : (r.diff > 0 ? 'bt1206-pos' : ''));
+      var d = r.synth ? '\u2014' : ((r.diff > 0 ? '+' : '') + r.diff);
+      return '<tr' + (r.synth ? ' class="bt1206-open"' : '') + '><td>' + E(when) + '</td><td>' + E(r.label) + '</td><td class="' + cls + '">' + d + '</td><td>' + (r.balance | 0) + '</td></tr>';
+    }).join('');
+    return '<table class="bt1206-tbl"><thead><tr><th>DATE</th><th>ENTRY</th><th>+/\u2212</th><th>BALANCE</th></tr></thead><tbody>' + body + '</tbody></table>';
+  }
+  window.bt1206OpenLedger = function () {
+    var c = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+    if (!c) { toast('No active company'); return; }
+    openDlg('<div class="bt1206-cite">WARCHEST LEDGER \u00b7 Aces Campaign Book pp.33\u201336</div>' +
+      '<h3>WARCHEST: ' + (c.sp | 0) + ' SP \u2014 ' + E(c.name || 'Company') + '</h3>' +
+      '<p>Full debit/credit list from the existing company ledger. An Opening balance row is shown for older saves (first entry\u2019s balance minus its change). That row is display-only and is not written back.</p>' +
+      ledgerHtml(c) +
+      '<div class="bt1206-foot"><button type="button" class="btn-grey" onclick="document.getElementById(\'bt1206Back\')&&document.getElementById(\'bt1206Back\').click()">CLOSE</button></div>');
+  };
+  window.bt1206LedgerRows = ledgerRows;
+  function bindWarchestHits() {
+    document.querySelectorAll('.sp-counter.aces-only').forEach(function (el) {
+      if (el.getAttribute('data-bt1206-wc')) return;
+      el.setAttribute('data-bt1206-wc', '1');
+      el.setAttribute('role', 'button');
+      el.setAttribute('title', 'Open the full Warchest ledger');
+      el.setAttribute('tabindex', '0');
+      el.addEventListener('click', function (e) { e.preventDefault(); window.bt1206OpenLedger(); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.bt1206OpenLedger(); } });
+    });
+    document.querySelectorAll('#acesSitrep .ar-sr-co h3 small').forEach(function (el) {
+      if (el.getAttribute('data-bt1206-wc')) return;
+      el.setAttribute('data-bt1206-wc', '1');
+      el.classList.add('bt1206-wc-hit');
+      el.setAttribute('role', 'button');
+      el.setAttribute('title', 'Open the full Warchest ledger');
+      el.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); window.bt1206OpenLedger(); });
+    });
+  }
+
+  /* ---- sortie picker (stored on the lance) ---- */
+  window.bt1206SortiePick = function (lid) {
+    var c = getActiveCompany(), l = typeof findLance === 'function' ? findLance(c, lid) : null;
+    if (!l) return;
+    var s = l.acesSortie || { campaign: '', num: '', name: '' };
+    var camps = ['<option value="">\u2014 campaign \u2014</option>'].concat(CAMPAIGNS.map(function (n) {
+      return '<option value="' + E(n) + '"' + (s.campaign === n ? ' selected' : '') + '>' + E(n) + '</option>';
+    })).join('');
+    openDlg('<div class="bt1206-cite">ACES CAMPAIGN SORTIE</div><h3>' + E(l.name || 'Lance') + '</h3>' +
+      '<p>Assign the sortie this lance is playing. Official titles from the Aces library: Sortie 9 Shatterstrike, Sortie 10 Face of the Enemy. Campaign and name are otherwise free text so homebrew (including Snowblind / Scouring Sands) fits. Stored on the lance; shown on Force Sitrep and in COPY SITREP / EXPORT .TXT.</p>' +
+      '<div class="bt1206-grid"><label>CAMPAIGN<select id="bt1206Camp">' + camps + '</select></label>' +
+      '<label>OR TYPE <input id="bt1206CampFree" type="text" value="' + E(CAMPAIGNS.indexOf(s.campaign) >= 0 ? '' : (s.campaign || '')) + '" placeholder="homebrew campaign"></label>' +
+      '<label>SORTIE # <input id="bt1206SNum" type="number" min="1" step="1" value="' + E(s.num || '') + '"></label>' +
+      '<label>NAME <input id="bt1206SName" type="text" value="' + E(s.name || '') + '" placeholder="e.g. Face of the Enemy"></label></div>' +
+      '<p class="bt1206-help" id="bt1206SHint"></p>' +
+      '<div class="bt1206-foot"><button type="button" class="btn-grey" data-x>CANCEL</button>' +
+      '<button type="button" class="btn-grey" data-clr>CLEAR</button>' +
+      '<button type="button" class="btn" data-ok>SAVE</button></div>');
+    function hint() {
+      var n = parseInt((document.getElementById('bt1206SNum') || {}).value, 10);
+      var h = document.getElementById('bt1206SHint'); if (!h) return;
+      if (OFFICIAL_SORTIES[n]) h.textContent = 'Official library title for Sortie ' + n + ': ' + OFFICIAL_SORTIES[n] + ' (Aces Campaign Book).';
+      else h.textContent = n ? 'No official title in the library for Sortie ' + n + '. Type a name, or leave the name blank.' : '';
+    }
+    hint();
+    var back = document.getElementById('bt1206Back');
+    document.getElementById('bt1206SNum').addEventListener('input', function () {
+      var n = parseInt(this.value, 10), name = document.getElementById('bt1206SName');
+      if (OFFICIAL_SORTIES[n] && name && !name.value) name.value = OFFICIAL_SORTIES[n];
+      hint();
+    });
+    back.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.getAttribute('data-x') != null) return closeDlg();
+      if (b.getAttribute('data-clr') != null) { delete l.acesSortie; if (typeof saveState === 'function') saveState(); closeDlg(); if (typeof renderRoster === 'function') renderRoster(); return; }
+      if (b.getAttribute('data-ok') != null) {
+        var campSel = (document.getElementById('bt1206Camp') || {}).value || '';
+        var campFree = ((document.getElementById('bt1206CampFree') || {}).value || '').trim();
+        var num = parseInt((document.getElementById('bt1206SNum') || {}).value, 10);
+        var name = ((document.getElementById('bt1206SName') || {}).value || '').trim();
+        var campaign = campFree || campSel;
+        if (!campaign && !num && !name) { delete l.acesSortie; }
+        else l.acesSortie = { campaign: campaign, num: num > 0 ? num : '', name: name };
+        if (typeof saveState === 'function') saveState();
+        closeDlg();
+        if (typeof renderRoster === 'function') renderRoster();
+      }
+    });
+  };
+
+  /* ---- wrap sitrep text/render already patched in HTML; enhance after render ---- */
+  function enhanceSitrep() {
+    bindWarchestHits();
+    /* story export button on sitrep */
+    var btns = document.querySelector('.ar-sr-btns');
+    if (btns && !document.getElementById('bt1206StoryAll')) {
+      var b = document.createElement('button'); b.type = 'button'; b.id = 'bt1206StoryAll'; b.className = 'btn-grey';
+      b.textContent = 'STORY EXPORT'; b.title = 'Copy a plain-text pilot moments log for BT Narrative Bot';
+      b.onclick = function () { window.bt1206StoryExportForce(); };
+      btns.appendChild(b);
+    }
+  }
+
+  /* ---- Reach: handicap balancer (p.30 / p.35 + official errata) ---- */
+  function ceil(n) { return Math.ceil(n - 1e-9); }
+  function baHalf(h) { return ceil((parseInt(h, 10) || 0) / 2); }
+  function avgHandicap(entries, optNonNamed) {
+    /* entries: { h, isBA, isNamed, bv, deployed } \u2014 only deployed named used, plus optional 0s */
+    var vals = [];
+    (entries || []).forEach(function (e) {
+      if (!e.deployed) return;
+      if (e.isNamed) vals.push(e.isBA ? baHalf(e.h) : (parseInt(e.h, 10) || 0));
+      else if (optNonNamed && (parseInt(e.bv, 10) || 0) >= 500) vals.push(0);
+    });
+    if (!vals.length) return { avg: 0, n: 0, vals: vals };
+    var sum = vals.reduce(function (a, b) { return a + b; }, 0);
+    return { avg: ceil(sum / vals.length), n: vals.length, vals: vals };
+  }
+  function extraBsp(myAvg, oppAvg, isAS) {
+    var d = Math.abs((myAvg | 0) - (oppAvg | 0));
+    if (!d) return { side: 'even', raw: 0, bsp: 0 };
+    var bsp = isAS ? ceil(d / 3) : d;
+    return { side: myAvg < oppAvg ? 'you' : 'opponent', raw: d, bsp: bsp };
+  }
+  window.bt1206AvgHandicap = avgHandicap;
+  window.bt1206ExtraBsp = extraBsp;
+  function hsPilotIsBA(p, f) {
+    if (p && (p.isBA || p.unitType === 'BA' || p.ba)) return true;
+    if (!f || !p) return false;
+    return (f.units || []).some(function (u) { return u.assignedPilotId === p.id && (u.type === 'BA' || u.type === 'Battle armor'); });
+  }
+  function collectedHsEntries(opt) {
+    var f = typeof hsForce === 'function' ? hsForce() : null;
+    if (!f) return [];
+    return (f.pilots || []).map(function (p) {
+      var u = (f.units || []).filter(function (x) { return x.assignedPilotId === p.id; })[0];
+      var h = (typeof hsPilotHandicap === 'function') ? hsPilotHandicap(p) : (p.handicap | 0);
+      var deployed = !!(p.deployed || p.participated);
+      return { h: h, isBA: hsPilotIsBA(p, f), isNamed: p.isNamed !== false && !p.unnamed, bv: u ? (u.bv | 0) : (p.bv | 0), deployed: deployed, name: p.name };
+    });
+  }
+  function renderHandicapCard() {
+    var f = typeof hsForce === 'function' ? hsForce() : null;
+    var isAS = f && typeof hsIsAS === 'function' ? hsIsAS(f) : false;
+    var opt = !!(f && f.hsHandicapOpt500);
+    var entries = collectedHsEntries(opt);
+    var mine = avgHandicap(entries, opt);
+    var opp = f && f.hsOppHandicap != null ? parseInt(f.hsOppHandicap, 10) : NaN;
+    var res = isNaN(opp) ? null : extraBsp(mine.avg, opp, isAS);
+    var extra = '';
+    if (res && res.bsp) extra = 'Lower average is <b>' + (res.side === 'you' ? 'you' : 'the opponent') + '</b>: +' + res.bsp + ' BSP' + (isAS ? ' (Alpha Strike: difference ' + res.raw + ' \u00f7 3, round up \u2014 official Reach errata, p.30)' : ' (Classic)') + ' this track.';
+    else if (res) extra = 'Averages are even \u2014 no extra BSP.';
+    else extra = 'Enter the opponent\u2019s average handicap to see the BSP suggestion.';
+    return '<div class="bt1206-card" id="bt1206Handicap"><div class="bt1206-cite">HOT SPOTS: DRACONIS REACH pp.30 &amp; 35 \u00b7 official errata 27 Nov 2026 (p.30)</div>' +
+      '<h2>HANDICAP BALANCER</h2>' +
+      '<p>Average H of named pilots you are using this track, rounded up. Battle armor named-pilot H is halved and rounded up first. Optional: non-named pilots in units of 500+ BV count as 0. The side with the lower average gains the difference as additional BSP; in Alpha Strike divide that BSP by 3 (round up). Display only \u2014 it does not change your BSP total.</p>' +
+      '<div class="bt1206-grid">' +
+      '<label>YOUR AVERAGE (from DEPLOYED named pilots)<input type="text" readonly value="' + (mine.n ? mine.avg : '\u2014') + '"></label>' +
+      '<label>OPPONENT AVERAGE <input id="bt1206OppH" type="number" min="0" step="1" value="' + (isNaN(opp) ? '' : opp) + '"></label>' +
+      '</div>' +
+      '<label style="margin-top:6px;flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" id="bt1206Opt500"' + (opt ? ' checked' : '') + '> Optional: non-named pilots in units \u2265 500 BV count as 0 (p.35)</label>' +
+      '<p class="bt1206-help">Mark a named pilot as battle armor with the BA flag on the pilot (or assign them to a BA unit) so their H is halved first. Unassigned / no-pilot units are not part of this average. Deployed = the existing DEPLOY checkbox on named pilots.</p>' +
+      '<div class="bt1206-out" id="bt1206HOut">' + extra + (mine.n ? ' \u00b7 ' + mine.n + ' value(s) averaged.' : ' \u00b7 No deployed named pilots yet.') + '</div></div>';
+  }
+
+  /* ---- Reach: Warchest Debt (p.36 + p.25) ---- */
+  function debtView(f) {
+    if (!f) return { amount: 0, mapped: false, months: 0, skipUsed: false, drop: false };
+    var stored = (f.hsDebt && typeof f.hsDebt.amount === 'number') ? f.hsDebt.amount : null;
+    var wc = f.warchest | 0;
+    var mapped = stored == null && wc < 0;
+    var amount = stored != null ? Math.max(0, stored | 0) : (mapped ? -wc : 0);
+    var months = (f.hsDebt && f.hsDebt.months) || 0;
+    var skipUsed = !!(f.hsDebt && f.hsDebt.skipUsed);
+    var drop = !!(f.hsDebt && f.hsDebt.pendingRightsDrop);
+    return { amount: amount, mapped: mapped, months: months, skipUsed: skipUsed, drop: drop, wc: wc };
+  }
+  window.bt1206DebtView = debtView;
+  function inDebt(f) { return debtView(f).amount > 0; }
+  function availableSp(f) { var wc = (f && f.warchest) | 0; return wc > 0 ? wc : 0; }
+  function ensureDebt(f) {
+    if (!f.hsDebt) f.hsDebt = { amount: 0, months: 0, skipUsed: false, pendingRightsDrop: false };
+    return f.hsDebt;
+  }
+  window.bt1206HsCanSpend = function (cost, kind) {
+    var f = typeof hsForce === 'function' ? hsForce() : null; if (!f) return { ok: true };
+    cost = parseInt(cost, 10) || 0;
+    var d = debtView(f), avail = availableSp(f);
+    var maint = kind === 'maintenance' || kind === 'transport';
+    if (maint) return { ok: true, debt: true };
+    if (d.amount > 0 && cost > avail) return { ok: false, reason: 'Warchest Debt may not fund purchases or MechWarrior improvement (Reach p.36). Available SP after paydown: ' + avail + '.' };
+    if (cost > avail) return { ok: false, reason: 'Insufficient Support Points (' + avail + ' available, cost ' + cost + ').' };
+    return { ok: true };
+  };
+  window.bt1206HsGain = function (sp, label) {
+    var f = typeof hsForce === 'function' ? hsForce() : null; if (!f) return 0;
+    sp = parseInt(sp, 10) || 0; if (sp <= 0) { f.warchest = (f.warchest | 0) + sp; return sp; }
+    var d = debtView(f);
+    if (d.amount <= 0) { f.warchest = (f.warchest | 0) + sp; return 0; }
+    var half = Math.ceil(sp / 2);
+    var pay = half;
+    /* editable-up is handled in the UI; this default is at least half */
+    var use = Math.min(d.amount, pay);
+    if (d.mapped) {
+      /* display-mapped negative warchest: paying down means adding to warchest */
+      f.warchest = (f.warchest | 0) + use;
+      var leftover = sp - use;
+      f.warchest = (f.warchest | 0) + leftover;
+      if ((f.warchest | 0) >= 0 && f.hsDebt) { f.hsDebt.amount = 0; }
+    } else {
+      ensureDebt(f);
+      f.hsDebt.amount = Math.max(0, (f.hsDebt.amount | 0) - use);
+      f.warchest = (f.warchest | 0) + (sp - use);
+      if (f.hsDebt.amount === 0) { f.hsDebt.skipUsed = false; }
+    }
+    return use;
+  };
+  window.bt1206ApplyRightsDrop = function (f) {
+    f = f || (typeof hsForce === 'function' ? hsForce() : null); if (!f) return null;
+    var cur = String((f.commandRights || (f.contracts || []).filter(function (c) { return c.status === 'Active'; }).map(function (c) { return c.commandRights; })[0] || '')).toLowerCase();
+    var next = /liaison/.test(cur) ? 'House' : /house/.test(cur) ? 'Integrated' : null;
+    return next;
+  };
+
+  function renderDebtCard() {
+    var f = typeof hsForce === 'function' ? hsForce() : null;
+    var d = debtView(f);
+    var dropTo = window.bt1206ApplyRightsDrop(f);
+    var mapNote = d.mapped ? ' This save has a negative warchest of ' + d.wc + ' SP. That is shown here as ' + d.amount + ' SP of debt without changing any stored amounts.' : '';
+    var warn = d.months >= 6 ? '<div class="bt1206-out" style="border-color:#f59e0b;">6-month Warchest Debt limit (p.36). If you still cannot pay maintenance or transport: Sell Assets, Retire, or Skip a Track (once per debt period). Reputation \u22121 per full 6 months in debt, cumulative, until cleared (p.25) \u2014 suggestion only.</div>' : '';
+    return '<div class="bt1206-card" id="bt1206Debt"><div class="bt1206-cite">HOT SPOTS: DRACONIS REACH p.36 (Warchest Debt) \u00b7 p.25 (Reputation)</div>' +
+      '<h2>WARCHEST DEBT</h2>' +
+      '<p>Debt may cover maintenance and transport only. Purchases and MechWarrior improvement cannot be funded by debt. While in debt, at least half of every SP gained pays the debt first (you may pay more); leftover SP may still be used to train. Skip a Track only once per debt period; that track is repairs only; Command Rights drop one level for the next track (Liaison\u2192House, House\u2192Integrated).</p>' +
+      '<div class="bt1206-grid">' +
+      '<label>WARCHEST (unchanged)<input type="text" readonly value="' + (f ? (f.warchest | 0) : 0) + ' SP"></label>' +
+      '<label>DEBT ACCOUNT<input type="text" readonly value="' + d.amount + ' SP' + (d.mapped ? ' (mapped from negative warchest)' : '') + '"></label>' +
+      '<label>MONTHS IN DEBT <input id="bt1206DebtMo" type="number" min="0" step="1" value="' + (d.months || 0) + '"></label>' +
+      '<label>PAY DOWN (at least half of a gain)<input id="bt1206Pay" type="number" min="0" step="1" placeholder="SP to apply"></label>' +
+      '</div>' + warn +
+      '<p class="bt1206-help">' + mapNote + (d.skipUsed ? ' Skip has already been used during this debt period.' : '') + (d.drop && dropTo ? ' Pending Command Rights drop to ' + dropTo + ' for the next track.' : '') + '</p>' +
+      '<div class="bt1206-foot" style="justify-content:flex-start;">' +
+      '<button type="button" class="btn-grey btn-sm" id="bt1206DebtMoSave">SAVE MONTHS</button>' +
+      '<button type="button" class="btn-grey btn-sm" id="bt1206IncDebt">RECORD MAINT/TRANSPORT DEBT</button>' +
+      '<button type="button" class="btn btn-sm" id="bt1206DoPay">APPLY PAYDOWN</button>' +
+      '</div>' +
+      (d.amount > 0 ? '<div class="bt1206-out"><b>Unable to pay?</b> Sell Assets \u00b7 Retire (campaign ends) \u00b7 ' + (d.skipUsed ? 'Skip already used this debt period' : '<button type="button" class="btn-grey btn-sm" id="bt1206Skip">SKIP A TRACK</button> (repairs only; Command Rights drop one level next track)') + '</div>' : '') +
+      '</div>';
+  }
+
+  /* ---- Reach: OpFor scaler p.40 ---- */
+  function scaleAdvice(pct) {
+    pct = Number(pct);
+    if (!(pct > 0)) return { code: 'none', text: 'Enter the opposing force as a percent of the player force.' };
+    if (pct > 125) return { code: 'plus-scale', text: 'Over 125%: add 1 to the Scale instead (do not also add the two assets).' };
+    if (pct > 110) return { code: 'add-2', text: 'Over 110%: add the two most expensive assets of the opposing force (by BSP cost).' };
+    if (pct < 75) return { code: 'minus-or-pairs', text: 'Under 75%: subtract 1 from the Scale instead, or remove one of every pair of assets.' };
+    if (pct < 90) return { code: 'remove-2', text: 'Under 90%: remove the two most expensive assets (by BSP cost).' };
+    return { code: 'ok', text: 'Between 90% and 110%: no scaler adjustment.' };
+  }
+  function rightsAdvice(rights) {
+    var r = String(rights || '').toLowerCase();
+    if (/liaison/.test(r)) return 'Liaison: the player must select one option from their side (Attacker or Defender).';
+    if (/house/.test(r)) return 'House: the opposing player selects the option for the player instead.';
+    if (/integrated/.test(r)) return 'Integrated: the opposing player selects one option, and the player must also select one option.';
+    if (/independent/.test(r)) return 'Independent: not covered by p.40.';
+    return 'Set Command Rights on the contract to see who picks track options. If not enough options are listed, the player is lucky this time.';
+  }
+  window.bt1206ScaleAdvice = scaleAdvice;
+  window.bt1206RightsAdvice = rightsAdvice;
+  function currentRights(f) {
+    if (!f) return '';
+    var c = (f.contracts || []).filter(function (x) { return x.status === 'Active'; })[0];
+    return (c && (c.commandRights || c.command)) || f.commandRights || '';
+  }
+  function renderScalerCard() {
+    var f = typeof hsForce === 'function' ? hsForce() : null;
+    var rights = currentRights(f);
+    return '<div class="bt1206-card" id="bt1206Scaler"><div class="bt1206-cite">HOT SPOTS: DRACONIS REACH p.40 \u00b7 Other Chaos Campaign products only</div>' +
+      '<h2>OPFOR SCALER</h2>' +
+      '<p>For imported Chaos Campaign tracks that list the opposing force as a percentage of the player force (not Reach\u2019s own table-based tracks). Thresholds replace each other: over 125% is +1 Scale instead of adding assets; under 75% is \u22121 Scale or remove one of every pair, instead of removing the two most expensive.</p>' +
+      '<div class="bt1206-grid">' +
+      '<label>PLAYER FORCE (BV, PV or units \u2014 label only)<input id="bt1206Pf" type="number" min="0" step="1" placeholder="optional"></label>' +
+      '<label>OPFOR % OF PLAYER FORCE <input id="bt1206Pct" type="number" min="0" step="1" placeholder="e.g. 115"></label>' +
+      '</div>' +
+      '<div class="bt1206-out" id="bt1206ScOut">Enter a percent to see the scaler suggestion.</div>' +
+      '<div class="bt1206-out"><b>Command Rights' + (rights ? ' (' + E(String(rights)) + ')' : '') + ':</b> ' + E(rightsAdvice(rights)) + '</div></div>';
+  }
+
+  function mountReach() {
+    var host = document.getElementById('bt1206Reach');
+    if (!host) {
+      var tab = document.getElementById('hsCampaignTab') || document.getElementById('hsBuilderTab') || document.getElementById('hsContractTab');
+      if (!tab) return;
+      host = document.createElement('div'); host.id = 'bt1206Reach';
+      tab.insertBefore(host, tab.firstChild);
+    }
+    host.innerHTML = renderHandicapCard() + renderDebtCard() + renderScalerCard();
+    var opp = document.getElementById('bt1206OppH');
+    if (opp) opp.addEventListener('change', function () {
+      var f = hsForce(); if (!f) return;
+      var v = parseInt(this.value, 10); if (isNaN(v)) delete f.hsOppHandicap; else f.hsOppHandicap = v;
+      if (typeof hsSave === 'function') hsSave();
+      mountReach();
+    });
+    var opt = document.getElementById('bt1206Opt500');
+    if (opt) opt.addEventListener('change', function () {
+      var f = hsForce(); if (!f) return; f.hsHandicapOpt500 = !!this.checked; if (typeof hsSave === 'function') hsSave(); mountReach();
+    });
+    var pct = document.getElementById('bt1206Pct');
+    if (pct) pct.addEventListener('input', function () {
+      var a = scaleAdvice(this.value), o = document.getElementById('bt1206ScOut');
+      if (o) o.innerHTML = E(a.text);
+    });
+    var mo = document.getElementById('bt1206DebtMoSave');
+    if (mo) mo.addEventListener('click', function () {
+      var f = hsForce(); if (!f) return;
+      var n = parseInt((document.getElementById('bt1206DebtMo') || {}).value, 10) || 0;
+      ensureDebt(f); f.hsDebt.months = Math.max(0, n);
+      if (n >= 6 && n % 6 === 0) {
+        var steps = Math.floor(n / 6);
+        toast('Suggestion (Reach p.25): Reputation \u2212' + steps + ' while this debt remains (\u22121 per full 6 months, cumulative, until cleared). Not applied automatically.');
+      }
+      if (typeof hsSave === 'function') hsSave();
+      mountReach();
+    });
+    var rec = document.getElementById('bt1206IncDebt');
+    if (rec) rec.addEventListener('click', function () {
+      var f = hsForce(); if (!f) return;
+      var add = parseInt(prompt('Maintenance or transport cost to record as Warchest Debt (Reach p.36). Purchases cannot use this.', '0'), 10);
+      if (!(add > 0)) return;
+      ensureDebt(f);
+      var d = debtView(f);
+      if (d.mapped) {
+        /* keep amounts: do not rewrite the negative warchest; store formal debt only as the mapped amount + new costs, leave warchest as-is? */
+        /* Safer: add the new cost onto the formal account and leave warchest unchanged; show formal amount going forward. */
+        f.hsDebt.amount = d.amount + add;
+      } else {
+        f.hsDebt.amount = (f.hsDebt.amount | 0) + add;
+      }
+      if (typeof hsSave === 'function') hsSave();
+      mountReach();
+    });
+    var pay = document.getElementById('bt1206DoPay');
+    if (pay) pay.addEventListener('click', function () {
+      var f = hsForce(); if (!f) return;
+      var d = debtView(f); if (d.amount <= 0) { toast('Not in debt'); return; }
+      var req = Math.ceil((parseInt((document.getElementById('bt1206Pay') || {}).value, 10) || 0));
+      /* If they enter a gain, at least half must pay; this control is a direct paydown from available SP or a recorded gain. */
+      var avail = availableSp(f);
+      var use = req > 0 ? req : Math.min(d.amount, avail);
+      if (use < 1 && !d.mapped) { toast('Enter a paydown amount, or gain SP first'); return; }
+      if (d.mapped) {
+        var add = use > 0 ? use : 0;
+        if (add < 1) { toast('Enter how many SP of a gain (at least half) to apply to the mapped debt'); return; }
+        f.warchest = (f.warchest | 0) + add;
+        if ((f.warchest | 0) >= 0) { ensureDebt(f); f.hsDebt.amount = 0; }
+        if (typeof hsSave === 'function') hsSave();
+        mountReach(); return;
+      }
+      if (use > avail) { toast('Only ' + avail + ' SP available'); return; }
+      ensureDebt(f);
+      var app = Math.min(use, f.hsDebt.amount | 0, avail);
+      f.hsDebt.amount -= app; f.warchest = (f.warchest | 0) - app;
+      if (f.hsDebt.amount === 0) f.hsDebt.skipUsed = false;
+      if (typeof hsSave === 'function') hsSave();
+      mountReach();
+    });
+    var sk = document.getElementById('bt1206Skip');
+    if (sk) sk.addEventListener('click', function () {
+      var f = hsForce(); if (!f) return;
+      var d = debtView(f);
+      if (d.skipUsed) { toast('Skip already used during this debt period (p.36)'); return; }
+      if (!confirm('Skip a Track (Reach p.36): allowed only while in debt, once per debt period. Only repairs may be performed. Command Rights drop one level for the next track' + (window.bt1206ApplyRightsDrop(f) ? ' (to ' + window.bt1206ApplyRightsDrop(f) + ')' : '') + '. Continue?')) return;
+      ensureDebt(f); f.hsDebt.skipUsed = true; f.hsDebt.pendingRightsDrop = true;
+      if (typeof hsSave === 'function') hsSave();
+      toast('Track skipped \u2014 repairs only. Command Rights drop is pending for the next track.');
+      mountReach();
+    });
+  }
+  window.bt1206MountReach = mountReach;
+
+  /* ---- hooks ---- */
+  var _rr = window.renderRoster;
+  window.renderRoster = function () {
+    if (typeof _rr === 'function') _rr.apply(this, arguments);
+    paintDeployedPv();
+    bindWarchestHits();
+    enhanceSitrep();
+  };
+  var _rs = window.acesRenderSitrep;
+  if (typeof _rs === 'function') {
+    window.acesRenderSitrep = function () { _rs.apply(this, arguments); enhanceSitrep(); };
+  }
+  var _ra = window.renderAll;
+  if (typeof _ra === 'function') {
+    window.renderAll = function () { _ra.apply(this, arguments); paintDeployedPv(); bindWarchestHits(); enhanceSitrep(); try { mountReach(); } catch (e) {} };
+  }
+  var _hsr = window.hsRender || window.renderHotSpots || window.hsDraw;
+  ['hsRender', 'hsRenderAll', 'hsDrawForce', 'renderHotSpots'].forEach(function (n) {
+    if (typeof window[n] === 'function' && !window[n]._bt1206) {
+      var orig = window[n];
+      window[n] = function () { var r = orig.apply(this, arguments); try { mountReach(); enhanceHsPilots(); } catch (e) {} return r; };
+      window[n]._bt1206 = true;
+    }
+  });
+  function enhanceHsPilots() {
+    var body = document.getElementById('hsPilotsBody'); if (!body) return;
+    body.querySelectorAll('tr').forEach(function (tr) {
+      if (tr.querySelector('.ar-mom, [data-bt1206-hsmom]')) return;
+      var id = '';
+      var oc = tr.innerHTML.match(/hsUpdatePilot\('([^']+)'/);
+      if (oc) id = oc[1];
+      if (!id) return;
+      var host = tr.querySelector('td:last-child') || tr;
+      var wrap = document.createElement('span');
+      wrap.style.marginLeft = '6px';
+      wrap.innerHTML = '<button type="button" class="btn-grey btn-sm ar-mom" data-bt1206-hsmom title="Pilot moments" aria-label="Add or view pilot moments" onclick="bt1206MomentOpen(\'hs\',\'' + id.replace(/'/g, '') + '\')">\u2726</button>';
+      host.appendChild(wrap);
+    });
+  }
+
+  /* spend gate: wrap common HS spend entry points if present */
+  ['hsBuyUnit', 'hsPurchaseUnit', 'hsHireNamed', 'hsHirePilot', 'hsTrainPilot', 'hsSpendSp', 'hsApplyPurchase'].forEach(function (n) {
+    if (typeof window[n] !== 'function' || window[n]._bt1206) return;
+    var orig = window[n];
+    window[n] = function () {
+      var cost = arguments[0];
+      if (typeof cost === 'number') {
+        var g = window.bt1206HsCanSpend(cost, 'purchase');
+        if (!g.ok) { alert(g.reason); return; }
+      }
+      return orig.apply(this, arguments);
+    };
+    window[n]._bt1206 = true;
+  });
+
+  function boot() {
+    bindWarchestHits();
+    paintDeployedPv();
+    try { mountReach(); } catch (e) {}
+    try { enhanceHsPilots(); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else setTimeout(boot, 0);
 })();
 
 </script>
