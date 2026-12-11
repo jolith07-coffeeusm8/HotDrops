@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261206-a3a3b3ce">
+  <meta name="hdpwa-version" content="20261210-285db8b5">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -6615,7 +6615,7 @@ function msImportPasted() {
   if (!msState) msLoad();
   const el = document.getElementById('msImportTxt'); const t = el ? el.value : '';
   if (/mekbay/i.test(t) && msMekbayId(t)) return msImportMekbay();
-  const o = msParseCode(t); if (!o) { msMsg('That is not a Hot Drops share code or link.'); return; }
+  const o = msParseCode(t); if (!o) { msMsg('That is not a Hot Drops share code or link, a MekBay roster link (units=\u2026), or .mul / CSV text.', 'err'); return; }
   if (o._kind === 'hdr') { msAddResult(o); return; }
   const f = msForceFromCode(o, 'code'); msState.forces.push(f); msSave(); msMsg('Imported force "' + f.name + '" (' + f.units.length + ' units).');
 }
@@ -6843,7 +6843,7 @@ function msRender() {
   const sf = msForce(msState.shareId);
   if (sf && sf.sys === m.sys) { const link = msForceLink(sf); let qr; try { qr = BtQR.toSvg(link, 3); } catch (e) { qr = '<small>Too many units for one QR code; send the link instead.</small>'; }
     h += '<div class="ms-share"><div class="bld-flabel">Share "' + msE(sf.name) + '": link (copied when the browser allows) and QR code</div><textarea class="ms-in" rows="3" readonly onclick="this.select()">' + msE(link) + '</textarea><div class="ms-qr">' + qr + '</div><div class="bld-row">' + msBtn('CLOSE', 'msState.shareId=null;msSave()') + '</div></div>'; }
-  h += '<div class="ms-imp"><div class="bld-flabel">Import a force or result: paste a Hot Drops code / link, or a MekBay link <span class="bld-cite">MekBay: read-only, needs internet</span></div><textarea id="msImportTxt" class="ms-in" rows="2" placeholder="https://\u2026#hdm=\u2026  or  https://mekbay.com/?instance=\u2026"></textarea><div class="bld-row">' + msBtn('IMPORT', 'msImportPasted()', 'btn') + '</div></div></div>';
+  h += '<div class="ms-imp"><div class="bld-flabel">Import a force or result: paste a Hot Drops code / link, a MekBay roster link, or MekBay .mul / CSV text <span class="bld-cite">MekBay: read-only; unit-ID links download MekBay\u2019s unit list once</span></div><textarea id="msImportTxt" class="ms-in" rows="2" placeholder="https://\u2026#hdm=\u2026  or  https://mekbay.com/?gs=cbt&units=\u2026  or  https://mekbay.com/?instance=\u2026  or paste .mul / CSV text"></textarea><div class="bld-row">' + msBtn('IMPORT', 'msImportPasted()', 'btn') + '</div><div id="msImpMsg" class="bld-msg" role="status" aria-live="polite"></div></div></div>';
   const fm = msForce(m.myId), fo = msForce(m.oppId);
   h += '<div class="bld-sec"><div class="bld-sh">4. MATCH</div>' +
     msRow('Forces', '', msPickBtn('Me: ' + (fm ? fm.name : '(pick)'), "msPickForce('my')") + msPickBtn('Opponent: ' + (fo ? fo.name : '(pick)'), "msPickForce('opp')")) +
@@ -23476,8 +23476,10 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261206', date: '2026-12-06' };
+var BT_BUILD = { id: '20261210', date: '2026-12-10' };
 var BT_WHATSNEW = [
+  'MISSIONS MekBay import fixed: paste a MekBay roster link, a .mul or a force CSV next to IMPORT and the force is added to Missions with its units, skills and BV / PV. The result (or the reason it failed) now shows right under the button. Saved-force links (instance=) still ask MekBay directly and need internet.',
+  'MekBay roster links that use MekBay unit IDs (the current format) now work in Missions, Hot Spots and Aces. The first time one needs it, Hot Drops downloads MekBay\u2019s public unit list once (about 3 MB, \u201cDownloading MekBay unit list\u201d is shown) and keeps it on this device, so later imports are instant. If you are offline it says so and points you to Share Force \u25b8 .mul or CSV, which never need a download.',
   'ACES WARCHEST is now tappable (header and Force Sitrep) and opens the full debit/credit ledger already stored on the company \u2014 date, entry, +/\u2212, balance. Older saves get a display-only Opening balance row (first entry\u2019s balance minus its change); nothing new is written. The settle confirm now says repairs/rearm were already deducted, that the sortie form clears, and that the ledger keeps the record. Aces Campaign Book pp.33\u201336.',
   'The Aces command list has a large DEPLOYED PV total. If you set a PV cap on the company it uses the usual cap colors (blue well under, light blue, green, light green at/near cap, orange a little over, red well over).',
   'DEPLOY-checked Aces unit rows now get a green-tinted background and a green left edge, live as the box is toggled.',
@@ -29348,15 +29350,24 @@ html body .b26-ac .b26-ac-chk { text-transform: none; letter-spacing: 0; font-we
     if (!r.name) r.name = fn.replace(/\.[a-z0-9]+$/i, '').replace(/^mekbay-(cbt|as)-/i, '').replace(/-\d{4}-\d\d-\d\d$/, '').replace(/[-_]+/g, ' ').trim();
     return resolve(r);
   }
+  /** 20261210: like read(), but if the text is a link with MekBay unit IDs, load (once) the cached MekBay unit list first. say(msg) shows progress. */
+  function readAsync(text, fileName, say) {
+    var r; try { r = read(text, fileName); } catch (e) { return Promise.reject(e); }
+    var need = r.skipped.filter(function (u) { return u.token != null && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(u.token); });
+    if (!need.length || typeof window.btMbCatEnsure !== 'function') return Promise.resolve(r);
+    return window.btMbCatEnsure(need.map(function (u) { return u.token; }), say).then(function () { return read(text, fileName); });
+  }
   function readXlsx(buf, fileName) { return xlsxRows(buf).then(function (rows) { var r = parseRows(rows, 'MekBay Excel'); r.src = 'xlsx'; r.name = String(fileName || '').replace(/\.xlsx$/i, '').replace(/^mekbay-(cbt|as)-/i, '').replace(/-\d{4}-\d\d-\d\d$/, '').replace(/[-_]+/g, ' ').trim(); return resolve(r); }); }
 
   /** Match every unit against the embedded Master Unit List; build the damage text. */
   function resolve(r) {
     r.units.forEach(function (u) {
-      var hit = u.token != null ? (isUuid(u.token) ? null : matchName(u.token)) : matchCM(u.chassis, u.model);
-      u.uuid = u.token != null && isUuid(u.token);
+      var cr = (u.token != null && isUuid(u.token) && window.btMbUuidRec) ? window.btMbUuidRec(u.token) : null;   // 20261210: MekBay unit ID from the cached unit list
+      var hit = cr ? (matchCM(cr.c, cr.m) || matchName(cr.n)) : (u.token != null ? (isUuid(u.token) ? null : matchName(u.token)) : matchCM(u.chassis, u.model));
+      u.uuid = u.token != null && isUuid(u.token) && !cr;
       u.hit = hit || null;
-      u.name = hit ? hit.name : (u.token != null ? (u.uuid ? '' : u.token) : (u.chassis + ' ' + u.model).trim());
+      u.name = hit ? hit.name : (cr ? cr.n : (u.token != null ? (u.uuid ? '' : u.token) : (u.chassis + ' ' + u.model).trim()));
+      if (cr && !hit) { if (!u.bvFile) u.bvFile = cr.bv; if (!u.pvFile) u.pvFile = cr.pv; u.catTons = cr.t; u.catType = cr.ty; }
       var d = u.dmg || {}, bits = [], rs = 'operational';
       if (d.destroyed) { bits.push('destroyed in MekBay'); rs = 'destroyed'; }
       if (d.armorPts) bits.push(d.armorPts + ' armor dmg'); if (d.structPts) bits.push(d.structPts + ' structure dmg');
@@ -29446,7 +29457,7 @@ html body .b26-ac .b26-ac-chk { text-transform: none; letter-spacing: 0; font-we
     var tot = r.ok.reduce(function (s, u) { var h = u.hit; return s + (asT ? (h && h.pv > 0 ? h.pv : (u.pvFile || 0)) : (h && h.bv > 0 ? h.bv : (u.bvFile || 0))); }, 0);
     var warn = [];
     if (r.unmatched.length) warn.push(r.unmatched.length + ' name(s) not found in the Master Unit List: they come in with the file\u2019s ' + VL + ' (or 0). Fix the name on the ' + (t === 'hs' ? 'TO&E' : 'roster') + ' to fill ' + VL + '.');
-    if (r.skipped.length) warn.push(r.skipped.length + ' unit(s) in this link use MekBay unit IDs that only MekBay\u2019s server can turn into names, so they are skipped (' + r.skipped.slice(0, 3).map(function (u) { return String(u.token).slice(0, 13) + '\u2026'; }).join(', ') + '). Use Share Force \u25b8 .mul or CSV for these.');
+    if (r.skipped.length) warn.push(r.skipped.length + ' unit(s) in this link use MekBay unit IDs that are not in MekBay\u2019s public unit list (custom or newer units), so they are skipped (' + r.skipped.slice(0, 3).map(function (u) { return String(u.token).slice(0, 13) + '\u2026'; }).join(', ') + '). Use Share Force \u25b8 .mul or CSV for these.');
     var notes = t === 'hs' ? 'Named pilots: up to 4 (first two get the 150 SP starting Bank, Reach p.34). Skills set from the file; no hire SP is charged. Damage sets the Repair state (armor / structure; destroyed \u2192 Destroyed (repairable)); details show on the unit card. Units join the Active lane, same as + UNIT.'
       : 'Units join as Recruits in lances named after MekBay groups. No SP is charged (use the Ledger if this is a purchase). Pilot hits \u2192 Wounded. Damage details show on the unit.';
     shell('<h3 id="b29T">' + E(r.ok.length) + ' UNIT' + (r.ok.length === 1 ? '' : 'S') + ' \u00b7 ' + E(r.srcLabel) + '</h3>' +
@@ -29457,14 +29468,15 @@ html body .b26-ac .b26-ac-chk { text-transform: none; letter-spacing: 0; font-we
       (warn.length ? '<p class="b29-warn" role="status">' + warn.map(E).join('<br>') + '</p>' : '') + '<p class="b29-note">' + E(notes) + '</p>' +
       '<div class="b26-foot b29-foot"><button type="button" class="b26-cancel" data-b29="back">BACK</button><button type="button" class="b29-new" data-b29="new"' + (r.ok.length ? '' : ' disabled') + '>NEW FORCE</button><button type="button" class="b26-ok" data-b29="add"' + (r.ok.length ? '' : ' disabled') + '>ADD TO CURRENT FORCE</button></div>');
   }
+  function busy(m) { var d = $('b29Dl'); if (!d) { d = document.createElement('p'); d.id = 'b29Dl'; d.className = 'b29-warn'; d.setAttribute('role', 'status'); var f = document.querySelector('#b29Imp .b26-foot'); if (!f) return; f.parentNode.insertBefore(d, f); } d.textContent = m; }
   function got(r) { if (!r.units.length) return step1('No units found in that file or link.'); CUR.r = r; preview(); }
   function onChange(e) { var f = e.target; if (f.id === 'b29Pil') { CUR.pilots = f.checked; return; } if (f.id !== 'b29File' || !f.files || !f.files[0]) return; var file = f.files[0], fr = new FileReader();
     if (/\.xlsx$/i.test(file.name)) { fr.onload = function () { readXlsx(fr.result, file.name).then(got, function (er) { step1(er.message); }); }; fr.readAsArrayBuffer(file); return; }
-    fr.onload = function () { try { got(read(fr.result, file.name)); } catch (er) { step1(er.message); } }; fr.readAsText(file); }
+    fr.onload = function () { readAsync(fr.result, file.name, busy).then(got, function (er) { step1(er.message); }); }; fr.readAsText(file); }
   function onClick(e) { var b = e.target.closest('[data-b29]'); if (!b) { if (e.target === $('b29Imp')) close(); return; } var a = b.getAttribute('data-b29');
     if (a === 'x') return close();
     if (a === 'back') return step1();
-    if (a === 'read') { try { got(read(($('b29Paste') || {}).value || '', '')); } catch (er) { step1(er.message); } return; }
+    if (a === 'read') { var keep = ($('b29Paste') || {}).value || ''; readAsync(keep, '', busy).then(got, function (er) { step1(er.message); var pe = $('b29Paste'); if (pe) pe.value = keep; }); return; }
     if (a === 'sk-' || a === 'sk+') { CUR.skill = Math.max(0, Math.min(7, CUR.skill + (a === 'sk+' ? 1 : -1))); var s = $('b29Sk'); if (s) s.textContent = CUR.skill; return; }
     if (a === 'add' || a === 'new') { var r = CUR.r, t = CUR.target, nm = ($('b29Name') || {}).value;
       var res = apply(r, t, a, { name: nm, skill: CUR.skill, pilots: CUR.pilots }); close(); if (!res) return;
@@ -29475,6 +29487,7 @@ html body .b26-ac .b26-ac-chk { text-transform: none; letter-spacing: 0; font-we
 
   window.b29Import = open;
   window.b29Read = read;
+  window.b29ReadAsync = readAsync;
   window.b29ReadXlsx = readXlsx;
   window.b29Apply = apply;
   window.b29Preview = function (target, r) { close(); CUR = { target: target === 'aces' ? 'aces' : 'hs', skill: 4, pilots: true }; step1(); got(r); };
@@ -32502,6 +32515,96 @@ html body :is(#rosterLances, .ar-ghost-host) .ar-mom {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else setTimeout(boot, 0);
+})();
+
+</script>
+
+<style id="bt1210Css">
+/* ===== BATCH 20261210: MekBay import feedback ===== */
+#missionsTab #msImpMsg { color: #8fc899; min-height: 1.2em; margin: 6px 0 0; font-size: 14px; }
+#missionsTab #msImpMsg.err { color: #f0a090; }
+#missionsTab .ms-imp .ms-imp-hint { color: #aaa39a; font-size: 12px; margin: 4px 0 0; }
+
+</style>
+<script id="bt1210Batch">
+/* ===== BATCH 20261210: MekBay UUID roster links + Missions import =====
+   Additive. No new save keys. The unit list cache lives in IndexedDB "bt_mekbay_units_v1" (device cache only, never part of a save/export).
+   MekBay's current roster links name each unit by a MekBay UUID. db.mekbay.com/units.json (public, CORS open, ~3 MB on the wire, gzip) maps UUID -> unit.
+   It is fetched once, only when a link actually needs it, then cached. .mul / CSV / name-based links never download anything. */
+(function () {
+  'use strict';
+  var DBN = 'bt_mekbay_units_v1', URL_LIST = 'https://db.mekbay.com/units.json', MAXAGE = 6 * 3600 * 1000;
+  var mem = null /* {t, m:{uuid:[name, chassis, model, bv, pv, type, tons]}} */, inflight = null, refreshedThisSession = false;
+  function idb() { return new Promise(function (res, rej) { try { var q = indexedDB.open(DBN, 1); q.onupgradeneeded = function () { q.result.createObjectStore('c'); }; q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; } catch (e) { rej(e); } }); }
+  function idbGet() { return idb().then(function (d) { return new Promise(function (res) { try { var r = d.transaction('c').objectStore('c').get('all'); r.onsuccess = function () { res(r.result || null); }; r.onerror = function () { res(null); }; } catch (e) { res(null); } }); }, function () { return null; }); }
+  function idbPut(v) { return idb().then(function (d) { return new Promise(function (res) { try { var t = d.transaction('c', 'readwrite'); t.objectStore('c').put(v, 'all'); t.oncomplete = function () { res(true); }; t.onerror = function () { res(false); }; } catch (e) { res(false); } }); }, function () { return false; }); }
+  function download(say) {
+    say('Downloading MekBay unit list (one time, about 3 MB)\u2026');
+    return fetch(URL_LIST, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); say('Reading the MekBay unit list\u2026'); return r.json(); }).then(function (j) {
+      var a = Array.isArray(j) ? j : (j.units || []), m = {}, n = 0;
+      a.forEach(function (u) { if (u && u.uuid && u.chassis != null) { m[String(u.uuid).toLowerCase()] = [String(u.name || ''), String(u.chassis || ''), String(u.model || ''), u.bv | 0, u.pv | 0, String(u.type || ''), +u.tons || 0]; n++; } });
+      if (!n) throw new Error('the list had no units');
+      var rec = { t: Date.now(), n: n, m: m }; mem = rec; refreshedThisSession = true; return idbPut(rec).then(function () { return rec; });
+    });
+  }
+  /** Make sure the UUID -> unit list is in memory. tokens (optional): UUIDs the caller needs; if some are missing and the cache is older than 6 h, fetch a fresh list once. */
+  function ensure(tokens, say) {
+    say = say || function () {}; var need = (tokens || []).map(function (t) { return String(t).toLowerCase(); });
+    function missing() { return need.some(function (t) { return !mem.m[t]; }); }
+    var p = mem ? Promise.resolve(mem) : (inflight || (inflight = idbGet().then(function (rec) { if (rec && rec.m) mem = rec; inflight = null; return mem; })));
+    return p.then(function (rec) {
+      if (!rec) return download(say);
+      if (need.length && missing() && !refreshedThisSession && Date.now() - rec.t > MAXAGE) return download(say).catch(function () { return rec; });
+      return rec;
+    }).catch(function (e) {
+      throw new Error('Could not download the MekBay unit list (' + (e && e.message ? e.message : 'offline or blocked') + '). Links with MekBay unit IDs need it once. Use Share Force \u25b8 .mul or CSV instead: those work with no internet.');
+    });
+  }
+  window.btMbCatEnsure = ensure;
+  window.btMbUuidRec = function (tok) { var r = mem && mem.m[String(tok).toLowerCase()]; return r ? { n: (r[1] + ' ' + r[2]).trim(), c: r[1], m: r[2], bv: r[3], pv: r[4], ty: r[5], t: r[6] } : null; };
+  window.btMbCatStatus = function () { return { loaded: !!mem, n: mem ? mem.n : 0, t: mem ? mem.t : 0 }; };
+
+  /* ---------- Missions ---------- */
+  var impMsg = '', impErr = false;
+  var _msMsg = window.msMsg;
+  window.msMsg = function (t, kind) { _msMsg(t); impMsg = t || ''; impErr = kind === 'err' || /import failed|^That is not a Hot Drops|^Paste a (Hot Drops|MekBay)/i.test(impMsg); paint(); };
+  function paint() { var e = document.getElementById('msImpMsg'); if (!e) return; e.textContent = impMsg; e.classList.toggle('err', impErr); }
+  var _msRender = window.msRender;
+  window.msRender = function () { var r = _msRender.apply(this, arguments); paint(); return r; };
+
+  var _msImportPasted = window.msImportPasted, busyOff = false;
+  function looksOffline(t) {
+    if (/[?&]instance=/i.test(t)) return false;
+    if (/^\s*(<\?xml|<unit|<record)/i.test(t)) return true;
+    if (/(^|[?&\s])units=/i.test(t) && /(mekbay|gs=)/i.test(t)) return true;
+    var first = t.split(/\r?\n/)[0]; return /chassis/i.test(first) && first.indexOf(',') > 0 && /\r?\n/.test(t.trim());
+  }
+  function toForce(r) {
+    var sys = r.gs === 'as' ? 'as' : 'cbt';
+    var units = r.ok.slice(0, 60).map(function (u) { var h = u.hit;
+      var o = { n: h ? h.name : String(u.name), bv: h ? h.bv : (u.bvFile | 0), pv: h ? h.pv : (u.pvFile | 0), ty: h ? h.type : (u.catType || ''), tons: h ? h.tons : (u.catTons || 0), found: !!h, via: 'name' };
+      if (sys === 'as') o.s = u.skill != null ? u.skill | 0 : 4; else { o.g = u.gunnery != null ? u.gunnery | 0 : 4; o.p = u.piloting != null ? u.piloting | 0 : 5; }
+      return o; });
+    return { id: msFid(), name: String(r.name || 'MekBay force').slice(0, 40), sys: sys, units: units, src: 'mekbay-' + (r.src || 'link'), created: new Date().toISOString().slice(0, 10) };
+  }
+  window.msImportPasted = function () {
+    if (!msState) msLoad();
+    var el = document.getElementById('msImportTxt'), t = el ? String(el.value || '').trim() : '';
+    if (!t) { msMsg('Paste a Hot Drops code / link, a MekBay roster link, or MekBay .mul / CSV text first.', 'err'); return Promise.resolve(null); }
+    if (!looksOffline(t)) {
+      if (/[?&]instance=/i.test(t) && /mekbay/i.test(t) && !msMekbayId(t)) { msMsg('That MekBay link has no saved-force ID. In MekBay use Share Force \u25b8 .mul (paste its text here), or copy the roster link.', 'err'); return Promise.resolve(null); }
+      return Promise.resolve(_msImportPasted.apply(this, arguments)); }
+    if (busyOff) return Promise.resolve(null); busyOff = true;
+    msMsg('Reading the MekBay force\u2026');
+    return window.b29ReadAsync(t, '', function (m) { msMsg(m); }).then(function (r) {
+      if (!r.units.length) throw new Error('No units found in that text or link.');
+      if (!r.ok.length) throw new Error('None of the units could be named (' + r.skipped.length + ' unit ID(s) not in the MekBay list). Use Share Force \u25b8 .mul or CSV.');
+      var f = toForce(r); msState.forces.push(f); msSave();
+      var miss = f.units.filter(function (u) { return !u.found; }).length, tot = msForceTotal(f), VL = f.sys === 'as' ? 'PV' : 'BV';
+      msMsg('MekBay: imported "' + f.name + '" (' + f.units.length + ' units, ' + msN(tot) + ' ' + VL + (r.skipped.length ? '; ' + r.skipped.length + ' unit(s) skipped, no readable name' : '') + (miss ? '; ' + miss + ' not matched to the MUL (value ' + (f.units.some(function (u) { return !u.found && (u.bv || u.pv); }) ? 'from MekBay' : '0') + ')' : '') + '). Pilot names are not copied in Missions.');
+      busyOff = false; return f;
+    }).catch(function (e) { busyOff = false; msMsg('MekBay import failed: ' + (e && e.message ? e.message : e), 'err'); return null; });
+  };
 })();
 
 </script>
