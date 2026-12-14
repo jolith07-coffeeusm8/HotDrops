@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261210-285db8b5">
+  <meta name="hdpwa-version" content="20261213b-12b43cc1">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -9869,7 +9869,7 @@ function hsHealWoundsPrefill(f) {
   (f && f.pilots ? f.pilots : []).filter(p => p.isNamed).forEach(p => {
     const wounds = p.wounds | 0;
     const already = p.healedWounds | 0;
-    const room = Math.max(0, 2 - already);
+    const room = Math.max(0, (typeof bt13bHealCap === 'function' ? bt13bHealCap(f) : 2) - already);
     healable += Math.min(wounds, room);
   });
   return -(healable * 30);
@@ -10522,7 +10522,7 @@ function hsChecklistConfirm(id) {
     let remaining = Math.floor(Math.abs(amt) / 30);
     (f.pilots || []).filter(p => p.isNamed).forEach(p => {
       if (remaining <= 0) return;
-      const room = Math.max(0, 2 - (p.healedWounds | 0));
+      const room = Math.max(0, (typeof bt13bHealCap === 'function' ? bt13bHealCap(f) : 2) - (p.healedWounds | 0));
       const take = Math.min(p.wounds | 0, room, remaining);
       if (take > 0) {
         p.wounds = (p.wounds | 0) - take;
@@ -23476,8 +23476,18 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261210', date: '2026-12-10' };
+var BT_BUILD = { id: '20261213b', date: '2026-12-13' };
 var BT_WHATSNEW = [
+  'SALVAGE YARD (Hot Spots > Contract & Ledger): after a track, tap each enemy wreck from the unit list. It shows the selling price (BV \u00f7 2 or PV \u00d7 20) and your payout under the contract\u2019s Salvage Rights (Reach p.32), drops truly destroyed units (p.33), rolls the Alpha Strike salvage check in the open (p.156), and lets you TAKE SP or BUY IT for each wreck (BUY IT is locked on Exchange rights). One itemized ledger line; bought wrecks join the TO&E as Reserve, needing repair.',
+  'BATTLEFIELD SUPPORT play view: your cards now sit in a strip at the bottom of the deck (name, small photo, BSP cost). Tap one to bring it forward full size. Strikes: PLAY, then DISCARD or RETURN TO HAND; minefields and other strikes take their hex right on the card; artillery keeps its 5 pre-designated hexes and adds a log for coordinates, launch / arrival turns and notes. Assets show the damage calculator under the big card; RETURN TO HAND keeps the damage until it is destroyed, then the card is marked GONE (UNDO available). PEEK / HIDE is gone.',
+  'CONTRACT BUILDER: new HOT SPOTS: REACH mode rolls a random contract in book order (Reach pp.143\u2013144): type (Tybalt \u22121, Proserpina +1), employer, length, then Pay, Support, Transport, Salvage and Command Rights as Steps with the employer and contract-type modifiers \u2014 every die on screen, or enter your own. Optional opposing contract for multiplayer, Tybalt\u2019s one offer a month, then USE THIS OFFER to negotiate. The Campaign Ops mode is still there.',
+  'HIRING HALL panel on the Hot Spots month checklist: VISIT HALL rolls the Tybalt or Proserpina Mercenary Board and the \u2019Mechs-for-sale roll for the month (Reach pp.69\u201370, purchase tables pp.176\u2013179) \u2014 hire, buy or pass each result, with temporary-hire track pay. Tick \u201crepairs done at the hall\u201d and REPAIR CALC charges 75% (Support Rating C).',
+  'LE LION D\u2019OR DropShip (Reach pp.70\u201371): fund it when the Tybalt board rolls it, then buy upgrades against its 600 tons (colour-coded), 100 SP maintenance posts when you advance the month, transport one Scale cheaper, the once-per-contract combat drop, \u2019Mech Bay \u221220% repairs, MedBay (3 wounds healed a month) and the Weapons Bay free Air Strike.',
+  'CLASSIC ORDER (Battlefield Support tab) is now a one-glance chart: set each side\u2019s active units with big \u2212 / + buttons, tap WON INITIATIVE on the winner, and the Unequal Numbers chart (Core p.41) shows how many units each side moves, loser first. SHOW TABLE opens it full screen with ROTATE 180\u00b0 for the player across the table. No more click-through steps.',
+  'MISSIONS: every Classic mission card now has a top-down SETUP DIAGRAM \u2014 home edges, deployment zones, objective areas and the 1509 marker (Core pp.213\u2013218, battlefield p.223). Annihilation gets a ROLL 1D6 DEPLOYMENT button right under it. Also fixed: the Standard Mission Table order (Core p.213) and the Dominate / Extraction rules, which had been swapped.',
+  'SERVICE RIBBONS (custom, not official): pilots in Aces, Hot Spots and the Hall of Fame wear ribbons earned from what Hot Drops already records \u2014 First Blood, Ace (5 kills), MVP, Veteran / Old Guard, Purple Heart, Back in the Saddle, Walked Away, Clutch Shot, Unfinished Business, In Memoriam. Tap a ribbon to see why and when.',
+  'ACES PRE-SORTIE RECON (Aces roster, under SORTIE TURN): list the briefing\u2019s recon options with SP cost and Waypoint, tick the ones you take, PAY ALL posts one sortie expense (Aces p.30 step 3, p.34), then read the Waypoints in order. The Upkeep screen shows what recon cost.',
+  'HOT SPOTS: BOOK OPFOR SKILL ADVANCES card under the Reach helpers \u2014 a table-generated OpFor gets 1 Gunnery and 1 Piloting advance per 30 BSP of your named-pilot handicap or part of it (Reach p.186 as replaced by the official errata, 27 Nov 2026), with per-unit limits and AUTO-ASSIGN.',
   'MISSIONS MekBay import fixed: paste a MekBay roster link, a .mul or a force CSV next to IMPORT and the force is added to Missions with its units, skills and BV / PV. The result (or the reason it failed) now shows right under the button. Saved-force links (instance=) still ask MekBay directly and need internet.',
   'MekBay roster links that use MekBay unit IDs (the current format) now work in Missions, Hot Spots and Aces. The first time one needs it, Hot Drops downloads MekBay\u2019s public unit list once (about 3 MB, \u201cDownloading MekBay unit list\u201d is shown) and keeps it on this device, so later imports are instant. If you are offline it says so and points you to Share Force \u25b8 .mul or CSV, which never need a download.',
   'ACES WARCHEST is now tappable (header and Force Sitrep) and opens the full debit/credit ledger already stored on the company \u2014 date, entry, +/\u2212, balance. Older saves get a display-only Opening balance row (first entry\u2019s balance minus its change); nothing new is written. The settle confirm now says repairs/rearm were already deducted, that the sortie form clears, and that the ledger keeps the record. Aces Campaign Book pp.33\u201336.',
@@ -31675,8 +31685,103 @@ html body #upkeepTab .b03b-rnote.ok { color: var(--fl-green2, #8ec898); }
       (st.init.dieOn ? '<div class="clmo-fsdice">' + [0, 1, 2, 3].slice(0, n()).map(function (i) { return '<span style="--tc:' + C(i) + '">' + chip(i) + dieHtml(i) + '</span>'; }).join('') + '</div>' : '') +
       gridHtml() + tableHtml() + '</div></div>';
   }
+  /* ---------- 20261213 SIMPLE CHART (Jp: "a chart of units and how many need to go", no blow-by-blow).
+     Core Rulebook p.41 Unequal Numbers; p.39 Initiative (the loser moves first). Same save key; new optional fields st.ord / st.win only. ---------- */
+  function sOrder() {
+    var k = n(), o = [];
+    var src = Array.isArray(st.ord) ? st.ord : (st.init && st.init.result && Array.isArray(st.init.result.order) ? st.init.result.order : []);
+    src.forEach(function (i) { i = i | 0; if (i >= 0 && i < k && o.indexOf(i) < 0) o.push(i); });
+    for (var i = 0; i < k; i++) if (o.indexOf(i) < 0) o.push(i);
+    return o;
+  }
+  function sWin() { if (st.win != null && st.win < n()) return st.win | 0; var r = st.init && st.init.result; return (r && !r.tie && r.winner != null && r.winner < n()) ? r.winner : -1; }
+  function sTot() { var a = [0, 0, 0, 0]; for (var i = 0; i < n(); i++) a[i] = Math.max(0, st.sides[i].total | 0); return a; }
+  function sRows() { return plan(sTot()); }
+  function sGroups(rows, o) {
+    var g = [];
+    rows.forEach(function (r, k) { var key = o.map(function (i) { return r.moves[i]; }).join('/'); var last = g[g.length - 1];
+      if (last && last.key === key) last.to = k + 1; else g.push({ key: key, from: k + 1, to: k + 1, mv: o.map(function (i) { return r.moves[i]; }) }); });
+    return g;
+  }
+  window.clmoChart = function () { var o = sOrder(), rows = sRows(); return { order: o, win: sWin(), rows: rows.map(function (r) { return o.map(function (i) { return r.moves[i]; }); }), left: rows.map(function (r) { return o.map(function (i) { return r.left[i]; }); }), groups: sGroups(rows, o).map(function (x) { return { from: x.from, to: x.to, moves: x.mv }; }) }; };
+  window.clmoWinner = function (i) {
+    i = i | 0; if (i < 0 || i >= n()) return;
+    if (sWin() === i) { delete st.win; delete st.ord; if (st.init) st.init.result = null; save(); return; }   // tap again = clear
+    var o = sOrder().filter(function (x) { return x !== i; }); o.push(i);
+    st.ord = o; st.win = i; if (st.init) st.init.result = null; save();
+  };
+  window.clmoEarlier = function (i) { var o = sOrder(), k = o.indexOf(i | 0); if (k <= 0 || o[k] === sWin()) return; var t = o[k - 1]; if (t === sWin()) return; o[k - 1] = o[k]; o[k] = t; st.ord = o; save(); };
+  window.clmoCount = function (i, d) { var s = st.sides[i | 0]; if (!s) return; s.total = Math.max(0, Math.min(99, (s.total | 0) + (d | 0))); save(); };
+  function sChip(i) { return '<span class="clmo-chip" style="--tc:' + C(i) + '">' + E(st.sides[i].name) + '</span>'; }
+  function sSummary() {
+    var o = sOrder(), w = sWin(), s = '';
+    o.forEach(function (i) { s += '<span class="clmo-sumleft" style="--tc:' + C(i) + '">' + E(st.sides[i].name) + ' <b>' + (st.sides[i].total | 0) + '</b></span>'; });
+    s += w >= 0 ? '<span class="clmo-sumph">' + E(st.sides[o[0]].name) + ' FIRST</span>' : '<span class="clmo-sumph">WHO WON INITIATIVE?</span>';
+    return s;
+  }
+  function sGroupsHtml(big) {
+    var o = sOrder(), rows = sRows(), g = sGroups(rows, o);
+    if (!rows.length) return '<div class="clmo-s-empty">Set each side\u2019s active units with \u2212 / + and the chart appears here.</div>';
+    return '<div class="clmo-s-groups' + (big ? ' big' : '') + '" data-clmo-groups>' + g.map(function (x) {
+      return '<div class="clmo-s-grp"><span class="clmo-s-rng">' + (x.from === x.to ? 'MOVE ' + x.from : 'MOVES ' + x.from + '\u2013' + x.to) + '</span>' +
+        o.map(function (i, k) { return '<span class="clmo-s-pill" style="--tc:' + C(i) + '"><small>' + E(st.sides[i].name) + '</small><b>' + x.mv[k] + '</b></span>' + (k < o.length - 1 ? '<i class="clmo-s-arr">\u25b8</i>' : ''); }).join('') + '</div>';
+    }).join('') + '</div>';
+  }
+  function sTableHtml() {
+    var o = sOrder(), rows = sRows(); if (!rows.length) return '';
+    var h = '<table class="clmo-tab clmo-s-tab" data-clmo-chart><thead><tr><th>Move<br>No.</th>';
+    o.forEach(function (i) { h += '<th>' + sChip(i) + '<br>Units Left<br>to Move</th>'; });
+    o.forEach(function (i) { h += '<th>' + sChip(i) + '<br>Moves</th>'; });
+    h += '</tr></thead><tbody>';
+    rows.forEach(function (r, k) { h += '<tr><td>' + (k + 1) + '</td>'; o.forEach(function (i) { h += '<td>' + r.left[i] + '</td>'; }); o.forEach(function (i) { h += '<td class="mv" style="--tc:' + C(i) + '">' + r.moves[i] + '</td>'; }); h += '</tr>'; });
+    return h + '</tbody></table>';
+  }
+  function sSidesHtml() {
+    var w = sWin(), h = '<div class="clmo-s-sides">';
+    for (var i = 0; i < n(); i++) {
+      var s = st.sides[i];
+      h += '<div class="clmo-s-side' + (w === i ? ' won' : '') + '" style="--tc:' + s.color + '">' +
+        '<div class="clmo-sh"><input type="text" value="' + E(s.name) + '" maxlength="14" aria-label="Side name" onchange="clmoSet(\'name\',this.value,' + i + ')"><button type="button" class="clmo-sw" style="background:' + s.color + '" onclick="clmoSet(\'color\',0,' + i + ')" aria-label="Change team colour"></button>' + (i >= 2 ? '<em class="clmo-house">HOUSE</em>' : '') + '</div>' +
+        '<div class="clmo-s-cnt"><button type="button" class="clmo-s-pm" data-clmo-minus="' + i + '" onclick="clmoCount(' + i + ',-1)" aria-label="One fewer active unit">\u2212</button><b data-clmo-count="' + i + '">' + (s.total | 0) + '</b><button type="button" class="clmo-s-pm" data-clmo-plus="' + i + '" onclick="clmoCount(' + i + ',1)" aria-label="One more active unit">+</button></div>' +
+        '<div class="clmo-s-lbl">ACTIVE UNITS</div>' +
+        '<button type="button" class="clmo-s-win' + (w === i ? ' on' : '') + '" data-clmo-win="' + i + '" aria-pressed="' + (w === i) + '" onclick="clmoWinner(' + i + ')">' + (w === i ? '\u2605 WON INITIATIVE' : 'WON INITIATIVE?') + '</button>' +
+        '</div>';
+    }
+    return h + '</div>';
+  }
+  function sFirstHtml() {
+    var o = sOrder(), w = sWin();
+    if (w < 0) return '<div class="clmo-s-first dim" data-clmo-first>Tap <b>WON INITIATIVE?</b> on the winner \u2014 the loser moves first (Core p.39). Until then the chart lists sides in order.</div>';
+    var h = '<div class="clmo-s-first" data-clmo-first style="--tc:' + C(o[0]) + '"><b>' + E(st.sides[o[0]].name) + '</b> MOVES FIRST <small>(lost Initiative)</small></div>';
+    if (n() > 2) h += '<div class="clmo-s-order">ORDER: ' + o.map(function (i, k) { return sChip(i) + (k > 0 && i !== w && k > 0 ? '<button type="button" class="btn-grey btn-sm clmo-s-up" onclick="clmoEarlier(' + i + ')" aria-label="Move this side earlier">\u25c0</button>' : ''); }).join('<i class="clmo-s-arr">\u25b8</i>') + '</div>';
+    return h;
+  }
+  function sFsHtml() {
+    if (!showFs) return '';
+    return '<div class="clmo-fs' + (rot ? ' rot' : '') + '" id="clmoFs" role="dialog" aria-label="Unequal Numbers chart, table view"><div class="clmo-fsin">' +
+      '<div class="clmo-fshead"><b>UNEQUAL NUMBERS</b>' + sSummary() + '</div>' + sGroupsHtml(true) + sTableHtml() +
+      '<div class="clmo-fsbtns"><button type="button" class="btn-grey" onclick="clmoRotate()">ROTATE 180\u00b0</button><button type="button" class="btn" onclick="clmoShow(0)">CLOSE</button></div>' +
+      '<div class="clmo-s-cite">Core Rulebook p.41 Unequal Numbers \u00b7 p.39 Initiative</div></div></div>';
+  }
+  function renderSimple(host) {
+    var h = '<div class="clmo-card clmo-simple' + (st.collapsed ? ' clmo-collapsed' : '') + '"><div class="clmo-head">' +
+      '<button type="button" class="btn-grey btn-sm clmo-fold" onclick="clmoToggle()" aria-expanded="' + (!st.collapsed) + '" aria-label="' + (st.collapsed ? 'Expand' : 'Collapse') + ' the Classic order chart"></button>' +
+      '<b class="clmo-title">CLASSIC ORDER</b><small class="clmo-tag">Unequal Numbers \u00b7 Core p.41</small><span class="clmo-sum">' + sSummary() + '</span></div>';
+    if (!st.collapsed) {
+      h += '<div class="clmo-body">' +
+        '<div class="clmo-row1"><span class="clmo-f">SIDES</span><span class="clmo-s-nsides">' + [2, 3, 4].map(function (k) { return '<button type="button" class="' + (n() === k ? 'btn' : 'btn-grey') + ' btn-sm" data-clmo-n="' + k + '" onclick="clmoSides(' + k + ')">' + k + '</button>'; }).join('') + '</span>' +
+        '<button type="button" class="btn-grey btn-sm clmo-show" onclick="clmoShow(1)">SHOW TABLE</button><button type="button" class="btn-grey btn-sm" onclick="clmoReset()">RESET</button></div>' +
+        (n() > 2 ? '<div class="clmo-housebar">HOUSE EXTENSION (3\u20134 sides): each side uses the same ratio against the smallest side still to move, in reverse Initiative order. Not a book rule.</div>' : '') +
+        sSidesHtml() + sFirstHtml() +
+        '<div class="clmo-s-chart"><div class="clmo-sub">ACTIVATION CHART <small>Before each selection compare the units left: the side with more makes 2 selections, more than twice as many makes 3, and so on; once equal, 1:1. Leave out shut-down \u2019Mechs, unconscious MechWarriors and (Movement) immobile \u2019Mechs (p.41).</small></div>' +
+        sGroupsHtml(false) + sTableHtml() + '</div></div>';
+    }
+    h += '</div>' + sFsHtml();
+    host.innerHTML = h;
+  }
   function render() {
     var host = document.getElementById('clmoHost'); if (!host || !st) return;
+    if (!st.blowByBlow) { renderSimple(host); return; }   // 20261213: simple chart (the old step tracker is no longer shown)
     reflow();
     var h = '<div class="clmo-card' + (st.collapsed ? ' clmo-collapsed' : '') + '"><div class="clmo-head">' +
       '<button type="button" class="btn-grey btn-sm clmo-fold" onclick="clmoToggle()" aria-expanded="' + (!st.collapsed) + '" aria-label="' + (st.collapsed ? 'Expand' : 'Collapse') + ' the Classic order helper"></button>' +
@@ -32605,6 +32710,1561 @@ html body :is(#rosterLances, .ar-ghost-host) .ar-mom {
       busyOff = false; return f;
     }).catch(function (e) { busyOff = false; msMsg('MekBay import failed: ' + (e && e.message ? e.message : e), 'err'); return null; });
   };
+})();
+
+</script>
+
+<style id="bt1213Css">
+/* 20261213 — simple Classic order chart, Missions setup diagram, Service Ribbons, Aces recon, OpFor advances, polish */
+:root { --bt13-gold: #c9a227; --bt13-ink: #12100c; --bt13-line: #4a4738; --bt13-bone: #f4efe4; --bt13-glow: 0 0 0 1px rgba(201,162,39,.35), 0 10px 28px rgba(0,0,0,.45); }
+/* ---- polish: tactile buttons, focus rings ---- */
+.btn, .btn-grey { transition: transform .08s ease, filter .15s ease, box-shadow .15s ease; }
+.btn:active:not(:disabled), .btn-grey:active:not(:disabled) { transform: translateY(1px) scale(.985); filter: brightness(1.12); }
+.btn:focus-visible, .btn-grey:focus-visible, .bt13-rib:focus-visible, .clmo-s-pm:focus-visible, .clmo-s-win:focus-visible { outline: 2px solid var(--bt13-gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .btn, .btn-grey, .bt13-card, .clmo-s-pill { transition: none !important; animation: none !important; } }
+@keyframes bt13In { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---- Classic order: simple chart ---- */
+.clmo-simple .clmo-row1 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.clmo-s-nsides { display: inline-flex; gap: 4px; }
+.clmo-s-nsides .btn-sm { min-width: 44px; min-height: 44px; }
+.clmo-simple .clmo-show { margin-left: auto; }
+.clmo-s-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.clmo-s-side { position: relative; padding: 10px 10px 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 16%, #15130f), #100e0b); border: 2px solid color-mix(in srgb, var(--tc) 55%, #3a382f); border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.clmo-s-side.won { box-shadow: 0 0 0 2px var(--tc), 0 0 22px color-mix(in srgb, var(--tc) 45%, transparent); }
+.clmo-s-cnt { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 8px 0 2px; }
+.clmo-s-pm { width: 56px; height: 56px; border-radius: 50%; font: 700 2rem/1 'Russo One', sans-serif; color: var(--bt13-bone); background: radial-gradient(circle at 35% 30%, #3a372d, #17150f); border: 2px solid color-mix(in srgb, var(--tc) 60%, #555); cursor: pointer; touch-action: manipulation; }
+.clmo-s-pm:active { transform: scale(.94); }
+.clmo-s-cnt b { min-width: 2.2ch; text-align: center; font: 3rem/1 'Russo One', sans-serif; color: var(--bt13-bone); text-shadow: 0 0 18px color-mix(in srgb, var(--tc) 70%, transparent); }
+.clmo-s-lbl { text-align: center; font-size: .72rem; letter-spacing: .16em; color: #a49e8d; font-weight: 700; }
+.clmo-s-win { display: block; width: 100%; min-height: 44px; margin-top: 8px; font: .95rem 'Russo One', sans-serif; letter-spacing: .08em; color: #cfc6b4; background: #1a1813; border: 1px dashed #5a5646; border-radius: 4px; cursor: pointer; }
+.clmo-s-win.on { color: #15120a; background: var(--tc); border: 1px solid var(--tc); }
+.clmo-s-first { padding: 10px 12px; margin: 0 0 10px; border-left: 6px solid var(--tc, var(--bt13-gold)); background: #16140f; font: 1.15rem 'Russo One', sans-serif; letter-spacing: .06em; color: var(--bt13-bone); }
+.clmo-s-first b { color: var(--tc); } .clmo-s-first small { font-family: inherit; color: #a49e8d; font-size: .8rem; }
+.clmo-s-first.dim { font: 600 .95rem Barlow, 'Segoe UI', sans-serif; color: #b9b19f; letter-spacing: 0; }
+.clmo-s-order { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 10px; font-size: .85rem; color: #a49e8d; }
+.clmo-s-up { min-height: 36px !important; min-width: 36px; padding: 0 6px !important; }
+.clmo-s-groups { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 10px; }
+.clmo-s-grp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; background: linear-gradient(90deg, #1b1913, #13110d); border: 1px solid var(--bt13-line); border-radius: 5px; animation: bt13In .18s ease both; }
+.clmo-s-rng { min-width: 7.5em; font: .9rem 'Russo One', sans-serif; letter-spacing: .08em; color: var(--bt13-gold); }
+.clmo-s-pill { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--tc) 22%, #0e0d0a); border: 1px solid var(--tc); }
+.clmo-s-pill small { font-size: .72rem; letter-spacing: .1em; color: #d8d0bd; font-weight: 700; }
+.clmo-s-pill b { font: 1.5rem/1 'Russo One', sans-serif; color: #fff; }
+.clmo-s-arr { font-style: normal; color: #77725f; }
+.clmo-s-groups.big .clmo-s-grp { padding: 14px 16px; } .clmo-s-groups.big .clmo-s-rng { font-size: 1.3rem; } .clmo-s-groups.big .clmo-s-pill b { font-size: 2.6rem; } .clmo-s-groups.big .clmo-s-pill small { font-size: 1rem; }
+.clmo-s-empty { padding: 14px; text-align: center; color: #a49e8d; border: 1px dashed #4a4738; border-radius: 5px; }
+.clmo-s-tab td.mv { font-weight: 800; color: var(--tc); }
+.clmo-s-cite { margin-top: 10px; font-size: .8rem; color: #8b8574; text-align: center; }
+.clmo-fs .clmo-s-tab { font-size: 1.25rem; }
+
+/* ---- Missions setup diagram ---- */
+.bt13-diagwrap { margin: 10px 0 12px; padding: 10px; background: radial-gradient(ellipse at top, #1d1e16, #0f100b 70%); border: 1px solid #4b4c3c; border-radius: 6px; box-shadow: var(--bt13-glow); animation: bt13In .2s ease both; }
+.bt13-diaghd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.bt13-diaghd b { font: 1rem 'Russo One', sans-serif; letter-spacing: .14em; color: var(--bt13-gold); }
+.bt13-diagtag { display: inline-block; margin: 0 0 6px; padding: 3px 10px; font: .85rem 'Russo One', sans-serif; letter-spacing: .05em; color: #15120a; background: var(--bt13-gold); border-radius: 3px; }
+.bt13-diag { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; }
+.bt13-elab { font: 9px 'Russo One', sans-serif; letter-spacing: .08em; }
+.bt13-sheet { font: 6.5px 'Russo One', sans-serif; fill: #8d8a6a; letter-spacing: .1em; }
+.bt13-blab, .bt13-zlab { font: 700 7.5px Barlow, 'Segoe UI', sans-serif; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.75); stroke-width: 2px; }
+.bt13-olab { font: 700 7.5px Barlow, 'Segoe UI', sans-serif; fill: #f4efe4; paint-order: stroke; stroke: #000; stroke-width: 2px; }
+.bt13-diagnotes { margin-top: 6px; font-size: .9rem; line-height: 1.4; color: #ddd5c3; }
+.bt13-diagsmall { margin-top: 4px; font-size: .78rem; color: #8f8a78; }
+.bt13-roll { margin-top: 6px; }
+
+/* ---- Service ribbons ---- */
+.bt13-ribwrap { margin-top: 4px; }
+.bt13-ribs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; vertical-align: middle; }
+.bt13-rib { display: inline-flex; padding: 2px; min-width: 34px; min-height: 22px; align-items: center; justify-content: center; background: transparent; border: 0; cursor: pointer; border-radius: 2px; }
+.bt13-rib svg { display: block; width: 30px; height: 9px; box-shadow: 0 1px 2px rgba(0,0,0,.7); }
+.bt13-rib:hover svg { filter: brightness(1.2); transform: translateY(-1px); }
+.bt13-ribtag { margin-left: 4px; padding: 0 4px; font: 700 .6rem Barlow, sans-serif; letter-spacing: .12em; color: #a49e8d; border: 1px solid #4a4738; border-radius: 2px; }
+.bt13-pop { position: fixed; z-index: 100050; padding: 10px 12px; background: #17150f; color: #ece4d2; border: 1px solid var(--bt13-gold); border-radius: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.65); font: 600 .9rem/1.4 Barlow, 'Segoe UI', sans-serif; animation: bt13In .14s ease both; }
+.bt13-pophd { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.bt13-pophd svg { width: 45px; height: 14px; } .bt13-pophd b { font: .95rem 'Russo One', sans-serif; letter-spacing: .08em; color: var(--bt13-gold); }
+.bt13-popwho { font-size: .8rem; color: #a49e8d; }
+.bt13-popwhen { margin-top: 4px; color: #9ad0ff; font-size: .85rem; }
+.bt13-popc { margin-top: 6px; font-size: .72rem; color: #8b8574; }
+.bt13-hfdec { margin-top: 8px; }
+.bt13-hfrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px dotted #3c3a30; }
+.bt13-hfrow > span:first-child { font-weight: 700; }
+
+/* ---- shared card (recon / opfor) ---- */
+.bt13-card { margin: 0 0 14px; background: linear-gradient(180deg, #1a1813, #110f0b); border: 1px solid var(--bt13-line); border-left: 4px solid var(--bt13-gold); border-radius: 6px; box-shadow: var(--bt13-glow); animation: bt13In .18s ease both; }
+.bt13-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.bt13-hd b { font: 1.02rem 'Russo One', sans-serif; letter-spacing: .12em; color: var(--bt13-bone); }
+.bt13-fold { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid var(--bt13-gold); transition: transform .15s ease; }
+.shut .bt13-fold { transform: rotate(-90deg); }
+.bt13-cite { font-size: .72rem; letter-spacing: .06em; color: #8f8a78; }
+.bt13-hsum { margin-left: auto; font-weight: 700; color: #d8d0bd; }
+.bt13-paid { font-style: normal; color: #15120a; background: #3dcc6e; padding: 2px 8px; border-radius: 3px; font-family: 'Russo One', sans-serif; letter-spacing: .06em; }
+.bt13-bd { padding: 0 12px 12px; }
+.bt13-help { font-size: .85rem; color: #a49e8d; margin: 4px 0 8px; }
+.bt13-rrows, .bt13-oprows { display: flex; flex-direction: column; gap: 6px; }
+.bt13-rrow, .bt13-oprow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; background: #14120e; border: 1px solid #34322a; border-radius: 4px; }
+.bt13-rrow.on { border-color: #3dcc6e; background: linear-gradient(90deg, rgba(61,204,110,.12), #14120e 60%); }
+.bt13-in { min-height: 40px; padding: 4px 8px; background: #0c0b09; color: var(--bt13-bone); border: 1px solid #45422f; border-radius: 3px; font: 600 .95rem Barlow, 'Segoe UI', sans-serif; }
+.bt13-rl { flex: 1 1 180px; } .bt13-wp { width: 6.5em; text-transform: uppercase; font-family: 'Russo One', sans-serif; letter-spacing: .06em; }
+.bt13-sp { display: inline-flex; align-items: center; gap: 4px; } .bt13-sp .bt13-in { width: 5.5em; } .bt13-sp span { font-size: .8rem; color: #a49e8d; }
+.bt13-tick { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 4px; font: .9rem 'Russo One', sans-serif; color: var(--bt13-gold); }
+.bt13-tick input { width: 22px; height: 22px; }
+.bt13-one { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; color: #cfc6b4; }
+.bt13-rtot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 10px 0; padding: 8px 10px; background: #0d0c09; border: 1px solid #34322a; border-radius: 4px; }
+.bt13-rtot > span:first-child { font: .8rem 'Russo One', sans-serif; letter-spacing: .14em; color: #a49e8d; }
+.bt13-rtot > b { font: 1.7rem 'Russo One', sans-serif; }
+.bt13-warn { font-style: normal; color: #ff9b5a; font-weight: 700; font-size: .85rem; }
+.bt13-pay { min-width: 9em; }
+.bt13-read { margin-top: 10px; padding: 8px 10px; border: 1px dashed #5a5646; border-radius: 4px; }
+.bt13-read.live { border-style: solid; border-color: #3dcc6e; background: rgba(61,204,110,.07); }
+.bt13-sub { font: .78rem 'Russo One', sans-serif; letter-spacing: .14em; color: var(--bt13-gold); margin-bottom: 4px; }
+.bt13-read ol { margin: 0; padding-left: 1.6em; } .bt13-read li { padding: 3px 0; } .bt13-read li b { font: 1.2rem 'Russo One', sans-serif; color: var(--bt13-bone); margin-right: 6px; } .bt13-read li span { color: #b9b19f; font-size: .88rem; }
+.bt13-empty { padding: 10px; color: #8f8a78; border: 1px dashed #3c3a30; border-radius: 4px; text-align: center; }
+.bt13-upk { padding: 10px 12px; border-left-color: #3dcc6e; font-size: .92rem; }
+.bt13-opsum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.bt13-opb { padding: 4px 10px; border: 1px solid #45422f; border-radius: 999px; font: .82rem 'Russo One', sans-serif; letter-spacing: .06em; background: #0d0c09; }
+.bt13-gp { display: inline-flex; align-items: center; gap: 4px; font: .8rem 'Russo One', sans-serif; color: #a49e8d; } .bt13-gp .bt13-in { width: 3.6em; }
+.bt13-advb { min-height: 40px; padding: 0 10px; font: .85rem 'Russo One', sans-serif; letter-spacing: .05em; color: #cfc6b4; background: #1a1813; border: 1px dashed #5a5646; border-radius: 4px; cursor: pointer; }
+.bt13-advb.on { color: #15120a; background: #3dcc6e; border: 1px solid #3dcc6e; }
+.bt13-res { font-size: .9rem; color: #b9b19f; } .bt13-res b { color: #c4f59a; font-family: 'Russo One', sans-serif; }
+.bt13-opfor .bt13-hd { padding-left: 0; padding-right: 0; }
+.bt13-opfor .bt13-bd { padding: 0; }
+
+/* Aces roster rows: ribbons float on the name box's lower edge so rows keep their one-line height (test 20261123) */
+#rosterLances .bt13-ribhost { position: relative; }
+#rosterLances .bt13-ribwrap { position: absolute; left: 4px; bottom: -9px; margin: 0; z-index: 2; line-height: 0; max-width: calc(100% - 8px); overflow: hidden; pointer-events: none; }
+#rosterLances .bt13-ribs { flex-wrap: nowrap; gap: 1px; pointer-events: auto; }
+#rosterLances .bt13-rib { min-width: 24px; min-height: 14px; padding: 2px 1px; }
+#rosterLances .bt13-rib svg { width: 22px; height: 7px; }
+#rosterLances .bt13-ribtag { display: none; }
+
+</style>
+<script id="bt1213Batch">
+/* 20261213 — Hot Drops build 20261213. Additive only: no save key is renamed or rewritten on load.
+   1) Missions: top-down SETUP DIAGRAM on the mission card (Core pp.213–218, battlefield p.223) + Standard Mission Table / Dominate–Extraction fix (Core p.213, p.215).
+   2) Service Ribbons (CUSTOM) on Aces roster, Hot Spots pilots and Hall of Fame — computed from data already saved; nothing written.
+   3) Aces PRE-SORTIE RECON (Aces Campaign Book p.30 step 3; expenses p.34) — optional c.recon on the company.
+   4) Reach OpFor skill advances (Reach p.186 Named Pilot Handicap, replaced by the official errata list 27 Nov 2026) — optional f.hsOpForAdv. */
+(function () {
+  'use strict';
+  function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function N(n) { return (Number(n) || 0).toLocaleString('en-US'); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function capCls(v, cap) { return typeof capColorClass === 'function' ? capColorClass(v, cap) : (v > cap ? 'cap-red' : 'cap-green'); }
+
+  /* =====================================================================
+     1) MISSIONS — table fix + setup diagram
+     ===================================================================== */
+  /* Core p.213 Standard Mission Table: 1st 1D6 1–3: Ambush, Annihilation, Dominate, Extraction, Focal Point, General Melee;
+     4–6: Control the Field, Hold the Line, Objective Raid, Sensor Check, Steel Rain, Urban Sweep.
+     Core p.215: Dominate = short-edge home edges + exits on turn 6+; Extraction = Defender half within 2 hexes of 1509. Earlier builds had those two texts swapped.
+     Array order (= saved mission index) is NOT changed, so old saves keep pointing at the same mission name. */
+  var MS_TABLE = { 'Ambush': ['A', 1], 'Annihilation': ['A', 2], 'Dominate': ['A', 3], 'Extraction': ['A', 4], 'Focal Point': ['A', 5], 'General Melee': ['A', 6],
+    'Control the Field': ['B', 1], 'Hold the Line': ['B', 2], 'Objective Raid': ['B', 3], 'Sensor Check': ['B', 4], 'Steel Rain': ['B', 5], 'Urban Sweep': ['B', 6] };
+  function msFix() {
+    if (typeof MS_CORE === 'undefined' || !Array.isArray(MS_CORE) || MS_CORE._bt1213) return;
+    var by = {}; MS_CORE.forEach(function (x) { by[x.name] = x; if (MS_TABLE[x.name]) { x.t = MS_TABLE[x.name][0]; x.d = MS_TABLE[x.name][1]; } });
+    var D = by['Dominate'], X = by['Extraction'];
+    if (D && X && /1509/.test(D.setup || '') && /short edges/.test(X.setup || '')) {
+      ['comp', 'compNote', 'dur', 'sc', 'setup', 'obj', 'exitScores'].forEach(function (k) { var a = D[k], b = X[k]; if (b === undefined) delete D[k]; else D[k] = b; if (a === undefined) delete X[k]; else X[k] = a; });
+      D.obj = 'Unit VP (p.227). Each side may leave via its opponent\u2019s home edge: a unit leaving on turn 6 or later is removed and its controller scores its Unit VP value.';
+    }
+    var F = by['Focal Point']; if (F && F.setup) F.setup = F.setup.replace('same forbidden maps as Dominate', 'same forbidden maps as Extraction');
+    try { Object.defineProperty(MS_CORE, '_bt1213', { value: true }); } catch (e) {}
+  }
+  window.bt1213MsFix = msFix;
+
+  var CA = '#3d8bff', CB = '#e0473c', CN = '#c9a227';
+  var CW = 12, RH = 10, COLS = 30, ROWS = 17, PAD = 30, uidN = 0;
+  function hx(sheet, col) { return (sheet * 15 + col - 0.5) * CW; }
+  function hy(row) { return (row - 0.5) * RH; }
+  function msSpec(mi, m) {
+    var s = { edges: [], bands: [], zones: [], objs: [], notes: [], roll: null, tag: '' };
+    var std = function (la, lb) { s.edges.push({ side: 'N', c: CA, label: la || 'SIDE A HOME EDGE' }, { side: 'S', c: CB, label: lb || 'SIDE B HOME EDGE' }); };
+    var rad = function (k) { var v = m.subs && m.subs[k]; var r = v && /Radius (\d)/.exec(v); return r ? parseInt(r[1], 10) : null; };
+    switch (mi.name) {
+      case 'Ambush':
+        s.edges.push({ side: 'S', c: CB, label: 'DEFENDER \u2014 standard deployment' }, { side: 'W', c: CA, label: 'ATTACKER group 1' }, { side: 'E', c: CA, label: 'ATTACKER group 2' });
+        s.notes.push('Attacker splits into two even groups, one per short edge; an all-\u2019Mech group may Combat Drop instead (p.227).', 'Attacker wins Initiative on turns 1\u20132 (Initiative Die starts turn 3).'); break;
+      case 'Annihilation':
+        var dv = (m.subs && m.subs.deploy) || '';
+        if (/short/i.test(dv)) { s.edges.push({ side: 'W', c: CA, label: 'SIDE A (short edge)' }, { side: 'E', c: CB, label: 'SIDE B (short edge)' }); s.tag = 'Deployment roll: 3\u20136 \u2192 short edges'; }
+        else if (/standard/i.test(dv)) { std(); s.tag = 'Deployment roll: 1\u20132 \u2192 standard (long edges)'; }
+        else { std(); s.edges.push({ side: 'W', c: CA, label: '3\u20136: short edges', dash: true }, { side: 'E', c: CB, label: '3\u20136: short edges', dash: true }); s.tag = 'Roll 1D6: 1\u20132 long edges, 3\u20136 short edges'; }
+        s.roll = { k: 'deploy', label: 'ROLL 1D6 DEPLOYMENT' }; break;
+      case 'Control the Field':
+        std(); var r1 = rad('radius');
+        [0, 1].forEach(function (sh) { s.zones.push({ sheet: sh, c1: 6, c2: 10, r1: 5, r2: 5, c: CA, label: 'A' }, { sheet: sh, c1: 6, c2: 10, r1: 12, r2: 12, c: CB, label: 'B' }); });
+        s.notes.push('Each side places 2 counters: one in columns 06\u201310 of each mapsheet, 5 hexes in from its own home edge (e.g. 0605 / 0612). Alternate, home-edge picker first.' + (r1 != null ? ' Control radius ' + r1 + '.' : ' Roll the control radius below.'));
+        if (m.subs && /Hidden/.test(m.subs.place || '')) s.notes.push('Hidden placement: record positions, reveal before deployment.'); break;
+      case 'Dominate':
+        s.edges.push({ side: 'W', c: CA, label: 'SIDE A (short edge)' }, { side: 'E', c: CB, label: 'SIDE B (short edge)' });
+        s.exits = true; s.notes.push('Units may leave via the OPPONENT\u2019s home edge; from turn 6 a unit that leaves scores its Unit VP for its side.'); break;
+      case 'Extraction':
+        s.edges.push({ side: 'N', c: CA, label: 'ATTACKER \u2014 standard deployment' }, { side: 'S', c: CB, label: 'DEFENDER \u2014 rest enters turn 1' });
+        s.objs.push({ sheet: 0, col: 15, row: 9, r: 2, c: CB, label: '1509', zone: 'Defender half' });
+        s.notes.push('Defender splits into halves; the Attacker picks one half, which sets up within 2 hexes of hex 1509 (left mapsheet). Attacker BFS: no emplacements, mines or artillery hexes within 2 of 1509.'); break;
+      case 'Focal Point':
+        std(); s.objs.push({ sheet: 0, col: 15, row: 9, r: 2, c: CN, label: '1509', zone: 'radius 2' }); s.notes.push('One objective on hex 1509 (left mapsheet), control radius 2. Controller scores 3 VP each End Phase.'); break;
+      case 'General Melee':
+        s.edges.push({ side: 'N', c: CA, label: 'SIDE A home edge (no move-on)', noArrow: true }, { side: 'S', c: CB, label: 'SIDE B home edge (no move-on)', noArrow: true });
+        s.bands.push({ r1: 7, r2: 8, c: CA, label: 'A Fog counters: rows -07/-08' }, { r1: 11, r2: 12, c: CB, label: 'B Fog counters: rows -11/-12' });
+        s.notes.push('Forces do not move on: alternate placing Fog of War counters 6\u20137 hexes from your home edge (Thicker Fog always in use).'); break;
+      case 'Hold the Line':
+        std('SIDE A (chose the maps)', 'SIDE B'); var r2 = rad('radius');
+        s.bands.push({ r1: 7, r2: 7, c: CA, label: 'A: counters exactly 7 hexes in (row -07)' }, { r1: 8, r2: 11, c: CB, label: 'B: one counter 7\u201310 hexes in' });
+        s.notes.push('Map-chooser places one counter exactly 7 hexes in, the other side one 7\u201310 hexes in, then the map-chooser a third. Counters 8\u201312 hexes apart.' + (r2 != null ? ' Control radius ' + r2 + '.' : '')); break;
+      case 'Objective Raid':
+        std(); s.bands.push({ r1: 7, r2: 17, c: CA, label: 'A may place: \u2265 7 hexes from A\u2019s edge', hatch: true }, { r1: 1, r2: 11, c: CB, label: 'B may place: \u2265 7 hexes from B\u2019s edge', hatch: true });
+        var cnt = m.subs && m.subs.count; s.notes.push((cnt ? cnt + '. ' : 'Roll 1D6+6 counters below. ') + 'Alternate placing, home-edge picker first; each \u2265 3 hexes from other objectives.'); break;
+      case 'Sensor Check':
+        std(); s.exits = 'own'; s.notes.push('Scan enemy units (p.233). From turn 5 a unit that scanned may leave via its OWN home edge: 1 VP per successful scan.'); break;
+      case 'Steel Rain':
+        s.edges.push({ side: 'N', c: CA, label: 'ATTACKER picks edge first (after counters)' }, { side: 'S', c: CB, label: 'DEFENDER non-\u2019Mechs enter turn 1' });
+        s.bands.push({ r1: 5, r2: 13, c: CB, label: 'Defender\u2019s 5 Mobile objectives: \u2265 5 hexes from home edges', hatch: true });
+        s.notes.push('Defender \u2019Mechs Combat Drop: half on turn 1 (round up), half on turn 2. Attacker may leave via its own home edge carrying objectives.'); break;
+      case 'Urban Sweep':
+        std(); s.bands.push({ r1: 4, r2: 14, c: CN, label: '6 counters in buildings \u2265 4 hexes from any home edge', hatch: true });
+        s.notes.push('Needs \u2265 6 buildings or building counters. Non-map-picker places first; roll off for home edge after the counters.'); break;
+      default: std();
+    }
+    if ((m.comps || []).some(function (c) { return /Knife-Fight/.test(c || ''); })) s.notes.push('Knife-Fight complication rolled: it replaces this deployment (Core p.231).');
+    return s;
+  }
+  function edgeSvg(e) {
+    var W = COLS * CW, H = ROWS * RH, o = '', dash = e.dash ? ' stroke-dasharray="6 4"' : '', t = 7;
+    var L = { N: [0, -t, W, -t], S: [0, H + t, W, H + t], W: [-t, 0, -t, H], E: [W + t, 0, W + t, H] }[e.side];
+    o += '<line x1="' + L[0] + '" y1="' + L[1] + '" x2="' + L[2] + '" y2="' + L[3] + '" stroke="' + e.c + '" stroke-width="6" stroke-linecap="round"' + dash + ' class="bt13-edge"/>';
+    if (!e.noArrow) ((e.side === 'N' || e.side === 'S') ? [0.25, 0.75] : [0.3, 0.7]).forEach(function (f) {
+      var p;
+      if (e.side === 'N') p = 'M' + (W * f - 6) + ',4 L' + (W * f + 6) + ',4 L' + (W * f) + ',14 Z';
+      if (e.side === 'S') p = 'M' + (W * f - 6) + ',' + (H - 4) + ' L' + (W * f + 6) + ',' + (H - 4) + ' L' + (W * f) + ',' + (H - 14) + ' Z';
+      if (e.side === 'W') p = 'M4,' + (H * f - 6) + ' L4,' + (H * f + 6) + ' L14,' + (H * f) + ' Z';
+      if (e.side === 'E') p = 'M' + (W - 4) + ',' + (H * f - 6) + ' L' + (W - 4) + ',' + (H * f + 6) + ' L' + (W - 14) + ',' + (H * f) + ' Z';
+      o += '<path d="' + p + '" fill="' + e.c + '" opacity="' + (e.dash ? 0.45 : 0.9) + '" class="bt13-arrow"/>';
+    });
+    var lab = E(e.label);
+    if (e.side === 'N') o += '<text x="' + W / 2 + '" y="-14" text-anchor="middle" class="bt13-elab" fill="' + e.c + '">' + lab + '</text>';
+    if (e.side === 'S') o += '<text x="' + W / 2 + '" y="' + (H + 23) + '" text-anchor="middle" class="bt13-elab" fill="' + e.c + '">' + lab + '</text>';
+    if (e.side === 'W') o += '<text transform="translate(-15,' + H / 2 + ') rotate(-90)" text-anchor="middle" class="bt13-elab" fill="' + e.c + '">' + lab + '</text>';
+    if (e.side === 'E') o += '<text transform="translate(' + (W + 21) + ',' + H / 2 + ') rotate(90)" text-anchor="middle" class="bt13-elab" fill="' + e.c + '">' + lab + '</text>';
+    return o;
+  }
+  function msDiagramSvg(mi, m) {
+    var s = msSpec(mi, m), W = COLS * CW, H = ROWS * RH, id = 'bt13hx' + (++uidN), o = '';
+    o += '<svg class="bt13-diag" viewBox="' + (-PAD) + ' ' + (-PAD) + ' ' + (W + PAD * 2) + ' ' + (H + PAD * 2) + '" role="img" aria-label="Setup diagram: ' + E(mi.name) + '" data-bt13-diag="' + E(mi.name) + '">';
+    o += '<defs><pattern id="' + id + '" width="' + (CW * 1.5) + '" height="' + (RH * 1.732 / 1.5 * 1.5) + '" patternUnits="userSpaceOnUse"><path d="M0,' + (RH * 0.866) + ' L' + (CW * 0.25) + ',0 H' + (CW * 0.75) + ' L' + CW + ',' + (RH * 0.866) + ' L' + (CW * 0.75) + ',' + (RH * 1.732) + ' H' + (CW * 0.25) + ' Z" fill="none" stroke="#3a3b30" stroke-width=".6"/></pattern>' +
+      '<pattern id="' + id + 'h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#fff" stroke-width="2" opacity=".35"/></pattern>' +
+      '<radialGradient id="' + id + 'g" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#26271d"/><stop offset="1" stop-color="#14150f"/></radialGradient></defs>';
+    [0, 1].forEach(function (sh) { o += '<rect x="' + (sh * 15 * CW) + '" y="0" width="' + (15 * CW) + '" height="' + H + '" fill="url(#' + id + 'g)" stroke="#6f705c" stroke-width="1.2"/><rect x="' + (sh * 15 * CW) + '" y="0" width="' + (15 * CW) + '" height="' + H + '" fill="url(#' + id + ')"/>' +
+      '<text x="' + (sh * 15 * CW + 4) + '" y="' + (H - 4) + '" class="bt13-sheet">' + (sh ? 'RIGHT MAPSHEET' : 'LEFT MAPSHEET') + '</text>'; });
+    o += '<line x1="0" y1="' + H / 2 + '" x2="' + W + '" y2="' + H / 2 + '" stroke="#8d8a6a" stroke-width=".8" stroke-dasharray="3 4" opacity=".7"/><text x="' + (W - 3) + '" y="' + (H / 2 - 3) + '" text-anchor="end" class="bt13-sheet">CENTRE LINE (row -09)</text>';
+    s.bands.forEach(function (b) {
+      var y = (b.r1 - 1) * RH, h = (b.r2 - b.r1 + 1) * RH;
+      o += '<rect x="0" y="' + y + '" width="' + W + '" height="' + h + '" fill="' + b.c + '" opacity="' + (b.hatch ? 0.16 : 0.28) + '" class="bt13-band"/>';
+      if (b.hatch) o += '<rect x="0" y="' + y + '" width="' + W + '" height="' + h + '" fill="url(#' + id + 'h)" opacity=".5"/>';
+      o += '<text x="' + (W / 2) + '" y="' + (y + h / 2 + 3.5) + '" text-anchor="middle" class="bt13-blab">' + E(b.label) + '</text>';
+    });
+    s.zones.forEach(function (z) {
+      var x = (z.sheet * 15 + z.c1 - 1) * CW, y = (z.r1 - 1) * RH, w = (z.c2 - z.c1 + 1) * CW, h = (z.r2 - z.r1 + 1) * RH;
+      o += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" fill="' + z.c + '" opacity=".55" stroke="' + z.c + '" class="bt13-zone"/><text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 3.5) + '" text-anchor="middle" class="bt13-zlab">' + E(z.label) + '</text>';
+    });
+    s.objs.forEach(function (b) {
+      var cx = hx(b.sheet, b.col), cy = hy(b.row);
+      if (b.r) o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + ((b.r + 0.5) * CW) + '" fill="' + b.c + '" fill-opacity=".18" stroke="' + b.c + '" stroke-dasharray="4 3" class="bt13-rad"/>';
+      o += '<g class="bt13-obj"><circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="#15120a" stroke="' + b.c + '" stroke-width="2"/><circle cx="' + cx + '" cy="' + cy + '" r="2" fill="' + b.c + '"/></g>';
+      o += '<text x="' + (cx + 8) + '" y="' + (cy - 8) + '" class="bt13-olab">' + E(b.label + (b.zone ? ' \u00b7 ' + b.zone : '')) + '</text>';
+    });
+    s.edges.forEach(function (e) { o += edgeSvg(e); });
+    o += '</svg>';
+    return { svg: o, s: s };
+  }
+  window.bt1213MsDiagram = function (missionIndex, mOverride) { msFix(); var mi = MS_CORE[missionIndex]; if (!mi) return ''; return msDiagramSvg(mi, mOverride || { subs: {}, comps: [] }).svg; };
+  function msDiagramMount() {
+    var body = document.getElementById('msBody'); if (!body || typeof msM !== 'function') return;
+    if (typeof msState === 'undefined' || !msState) return;   // never create Missions state here (msRender does that)
+    var m; try { m = msM(); } catch (e) { return; }
+    var card = body.querySelector('.ms-mcard');
+    var old = body.querySelector('.bt13-diagwrap');
+    if (!m || m.sys === 'as' || m.mission == null || !card || typeof MS_CORE === 'undefined') { if (old) old.remove(); return; }
+    msFix();
+    var mi = MS_CORE[m.mission]; if (!mi) return;
+    var sig = [m.mission, JSON.stringify(m.subs || {}), JSON.stringify(m.comps || []), m.scale].join('|');
+    if (old && old.getAttribute('data-sig') === sig && card.contains(old)) return;
+    if (old) old.remove();
+    var d = msDiagramSvg(mi, m);
+    var w = document.createElement('div'); w.className = 'bt13-diagwrap'; w.setAttribute('data-sig', sig);
+    w.innerHTML = '<div class="bt13-diaghd"><b>SETUP DIAGRAM</b><span class="bld-cite">Core p.213 setup \u00b7 p.223 battlefield \u00b7 p.' + E(mi.page) + ' ' + E(mi.name) + '</span></div>' +
+      (d.s.tag ? '<div class="bt13-diagtag">' + E(d.s.tag) + '</div>' : '') + d.svg +
+      '<div class="bt13-diagnotes">' + d.s.notes.map(function (t) { return '<div>\u25b8 ' + E(t) + '</div>'; }).join('') +
+      '<div class="bt13-diagsmall">Battlefield = two mapsheets side by side (each 15 \u00d7 17 hexes). It stays this size at every Core Scale (now Core Scale ' + E(m.scale) + ', p.223). Standard setup (p.213): roll off, the winner picks the maps, the loser picks its home edge first; standard deployment moves on from the home edges (long edges unless the mission says otherwise).</div></div>' +
+      (d.s.roll ? '<div class="bld-row"><button type="button" class="btn btn-sm bt13-roll" data-bt13-roll="' + d.s.roll.k + '" onclick="msRollSub(\'' + d.s.roll.k + '\')">' + E(d.s.roll.label) + '</button></div>' : '');
+    var setupDiv = null; card.querySelectorAll(':scope > div').forEach(function (x) { if (!setupDiv && /^\s*Setup/.test(x.textContent)) setupDiv = x; });
+    if (setupDiv) card.insertBefore(w, setupDiv); else card.appendChild(w);
+  }
+
+  /* =====================================================================
+     2) SERVICE RIBBONS (CUSTOM) — read-only, from saved data
+     ===================================================================== */
+  var RIB = [
+    { id: 'kia', name: 'IN MEMORIAM', st: ['#111', '#111', '#8a1c1c', '#111', '#111'] },
+    { id: 'first', name: 'FIRST BLOOD', st: ['#7a0d12', '#f2efe6', '#7a0d12'] },
+    { id: 'ace', name: 'ACE', st: ['#c9a227', '#141414', '#c9a227', '#141414', '#c9a227'] },
+    { id: 'mvp', name: 'MVP CITATION', st: ['#1d3f8f', '#e8d27a', '#1d3f8f'] },
+    { id: 'vet', name: 'VETERAN', st: ['#2d5a2d', '#d8c79a', '#2d5a2d'] },
+    { id: 'old', name: 'OLD GUARD', st: ['#3b2f5e', '#c9a227', '#f2efe6', '#c9a227', '#3b2f5e'] },
+    { id: 'ph', name: 'PURPLE HEART', st: ['#f2efe6', '#5b1f7a', '#5b1f7a', '#5b1f7a', '#f2efe6'] },
+    { id: 'back', name: 'BACK IN THE SADDLE', st: ['#5b1f7a', '#3dcc6e', '#5b1f7a'] },
+    { id: 'walk', name: 'WALKED AWAY', st: ['#e07a1f', '#222', '#e07a1f'] },
+    { id: 'clutch', name: 'CLUTCH SHOT', st: ['#0f6f73', '#f2efe6', '#0f6f73', '#f2efe6', '#0f6f73'] },
+    { id: 'rival', name: 'UNFINISHED BUSINESS', st: ['#3a3a3a', '#c21f1f', '#3a3a3a'] }
+  ];
+  function momOf(p, tag) { return (p && Array.isArray(p.moments) ? p.moments : []).filter(function (x) { return x && x.tag === tag; }); }
+  function momWhen(x) { if (!x) return ''; return [x.track ? String(x.track) : '', x.at ? String(x.at) : ''].filter(Boolean).join(' \u00b7 '); }
+  /** Normalised pilot -> list of earned ribbons {id,name,st,why,when}. ctx.service = force tracks/sorties played, ctx.unit = assigned unit (HS). */
+  function ribbonsFor(P, ctx) {
+    var out = [], kills = Math.max(0, parseInt(P.kills, 10) || 0), mvp = Math.max(0, P.mvp | 0), dead = !!P.kia;
+    var add = function (id, why, when) { var r = RIB.filter(function (x) { return x.id === id; })[0]; out.push({ id: id, name: r.name, st: r.st, why: why, when: when || '' }); };
+    var km = momOf(P, 'kill');
+    if (dead) add('kia', 'Killed in action.', '');
+    if (kills >= 1) add('first', 'First confirmed kill (kill tally ' + kills + ').', km[0] ? momWhen(km[0]) : 'From the kill counter');
+    if (kills >= 5) add('ace', '5 or more kills (tally ' + kills + ').', km[4] ? momWhen(km[4]) : 'From the kill counter');
+    if (mvp >= 1) add('mvp', 'Named MVP ' + mvp + ' time' + (mvp === 1 ? '' : 's') + '.', 'From the MVP count');
+    var sv = ctx.service | 0;
+    if (!dead && sv >= 5) add(sv >= 10 ? 'old' : 'vet', 'Served through ' + sv + ' ' + ctx.unitWord + (sv === 1 ? '' : 's') + ' of this force (' + (sv >= 10 ? '10+' : '5+') + '). Counted from the force record: Hot Drops does not log per-pilot attendance.', 'Force record');
+    var nd = momOf(P, 'near-death'), wounded = (P.wounds | 0) > 0 || (P.healed | 0) > 0 || P.wounded || nd.length > 0;
+    if (wounded) add('ph', 'Wounded in action' + ((P.wounds | 0) > 0 ? ' (' + (P.wounds | 0) + ' wound' + ((P.wounds | 0) === 1 ? '' : 's') + ' now)' : '') + ((P.healed | 0) > 0 ? ', ' + (P.healed | 0) + ' healed' : '') + (nd.length ? ', near-death moment logged' : '') + '.', nd[0] ? momWhen(nd[0]) : '');
+    if (!dead && !P.wounded && ((P.healed | 0) > 0 || (nd.length && !(P.wounds | 0)))) add('back', 'Wounded and back in the cockpit.', nd[0] ? momWhen(nd[0]) : 'From healed wounds');
+    if (!dead && P.crippled) add('walk', 'Walked away from a ' + P.crippled + ' unit.', 'Current unit damage');
+    var cm = momOf(P, 'clutch'); if (cm.length) add('clutch', 'Clutch shot' + (cm.length > 1 ? ' \u00d7' + cm.length : '') + (cm[0].text ? ': \u201c' + String(cm[0].text).slice(0, 80) + '\u201d' : '') + '.', momWhen(cm[0]));
+    var rv = momOf(P, 'rival-escaped'); if (rv.length) add('rival', 'A rival got away' + (rv[0].text ? ': \u201c' + String(rv[0].text).slice(0, 80) + '\u201d' : '') + '.', momWhen(rv[0]));
+    return out;
+  }
+  window.bt1213Ribbons = ribbonsFor;
+  function acesP(u) { var d = u && u.damage; return { name: u.pilot, kills: u.kills, mvp: u.mvpCount, kia: u.status === 'KIA', wounded: u.status === 'Wounded', wounds: u.wounds, healed: 0, moments: u.moments, crippled: (d === 'crippled' || d === 'destroyed') ? (d === 'crippled' ? 'Crippled' : 'Destroyed (repairable)') : '' }; }
+  function hsP(p, f) {
+    var u = (f && f.units || []).filter(function (x) { return x.assignedPilotId === p.id; })[0];
+    var rs = u ? String(u.repairState || u.damage || u.status || '') : '';
+    return { name: p.name, kills: p.kills, mvp: p.mvpCount, kia: p.kia === true || p.status === 'KIA', wounded: (p.wounds | 0) > 0, wounds: p.wounds, healed: p.healedWounds, moments: p.moments, crippled: /crippl/i.test(rs) ? 'Crippled' : '' };
+  }
+  function acesService(c) {
+    var n = (c && Array.isArray(c.ledger) ? c.ledger : []).filter(function (l) { return /^Sortie settled/i.test(String(l.label || '')); }).length;
+    try { var L = flS().forces['aces:' + (c.id || 'co')]; if (L && L.entries) n = Math.max(n, L.entries.filter(function (e) { return e.src === 'aces'; }).length); } catch (e) {}
+    return n;
+  }
+  function hsService(f) { var n = 0; (f && f.contracts || []).forEach(function (c) { n += (c.tracks || []).length; }); return n; }
+  function ribBar(list, label) {
+    if (!list.length) return '';
+    return '<span class="bt13-ribs" data-bt13-ribs role="list" aria-label="Service ribbons (custom)">' + list.map(function (r, k) {
+      var w = 30, h = 9, n = r.st.length, g = '';
+      r.st.forEach(function (c, i) { g += '<rect x="' + (i * w / n) + '" y="0" width="' + (w / n + 0.2) + '" height="' + h + '" fill="' + c + '"/>'; });
+      return '<button type="button" class="bt13-rib" role="listitem" data-rib="' + r.id + '" data-why="' + E(r.why) + '" data-when="' + E(r.when) + '" data-name="' + E(r.name) + '" data-who="' + E(label || '') + '" aria-label="' + E(r.name) + '"><svg viewBox="0 0 30 9" width="30" height="9" aria-hidden="true">' + g + '<rect x=".5" y=".5" width="29" height="8" fill="none" stroke="rgba(0,0,0,.55)"/><rect x="0" y="0" width="30" height="3" fill="#fff" opacity=".18"/></svg></button>';
+    }).join('') + '<span class="bt13-ribtag">CUSTOM</span></span>';
+  }
+  function ribPop(btn) {
+    closePop();
+    var d = document.createElement('div'); d.id = 'bt13RibPop'; d.className = 'bt13-pop'; d.setAttribute('role', 'dialog');
+    d.innerHTML = '<div class="bt13-pophd">' + btn.querySelector('svg').outerHTML + '<b>' + E(btn.getAttribute('data-name')) + '</b></div>' +
+      (btn.getAttribute('data-who') ? '<div class="bt13-popwho">' + E(btn.getAttribute('data-who')) + '</div>' : '') +
+      '<div>' + E(btn.getAttribute('data-why')) + '</div>' + (btn.getAttribute('data-when') ? '<div class="bt13-popwhen">When: ' + E(btn.getAttribute('data-when')) + '</div>' : '') +
+      '<div class="bt13-popc">CUSTOM award \u2014 a Hot Drops decoration, not an official BattleTech rule.</div>';
+    document.body.appendChild(d);
+    var r = btn.getBoundingClientRect(), pw = Math.min(300, innerWidth - 16);
+    d.style.width = pw + 'px'; d.style.left = Math.max(8, Math.min(innerWidth - pw - 8, r.left + r.width / 2 - pw / 2)) + 'px';
+    var top = r.bottom + 8; if (top + d.offsetHeight > innerHeight - 8) top = Math.max(8, r.top - d.offsetHeight - 8); d.style.top = top + 'px';
+  }
+  function closePop() { var p = document.getElementById('bt13RibPop'); if (p) p.remove(); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.bt13-rib');
+    if (b) { e.preventDefault(); e.stopPropagation(); ribPop(b); return; }
+    if (!(e.target.closest && e.target.closest('#bt13RibPop'))) closePop();
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
+  function putBar(host, html, after) {
+    var old = host.querySelector(':scope > .bt13-ribwrap');
+    if (old && old.getAttribute('data-h') === String(html.length) + html.slice(-60)) return;
+    if (old) old.remove(); if (!html) return;
+    var w = document.createElement('div'); w.className = 'bt13-ribwrap'; w.setAttribute('data-h', String(html.length) + html.slice(-60)); w.innerHTML = html;
+    if (after && after.parentNode === host) host.insertBefore(w, after.nextSibling); else host.appendChild(w);
+  }
+  function ribAces() {
+    var root = document.getElementById('rosterLances'); if (!root || typeof getActiveCompany !== 'function') return;
+    var c = getActiveCompany(); if (!c) return; var sv = acesService(c);
+    root.querySelectorAll('.callsign-input').forEach(function (inp) {
+      var m = /updateUnit\('([^']*)',\s*(\d+)/.exec(inp.getAttribute('onchange') || ''); if (!m) return;
+      var l = (c.lances || []).filter(function (x) { return String(x.id) === m[1]; })[0]; var u = l && l.units && l.units[+m[2]]; if (!u) return;
+      if (!inp.parentNode.classList.contains('bt13-ribhost')) inp.parentNode.classList.add('bt13-ribhost');
+      putBar(inp.parentNode, ribBar(ribbonsFor(acesP(u), { service: sv, unitWord: 'sortie' }), u.pilot), inp);
+    });
+  }
+  function ribHs() {
+    var body = document.getElementById('hsPilotsBody'); if (!body || typeof hsForce !== 'function') return;
+    var f = hsForce(); if (!f) return; var sv = hsService(f);
+    body.querySelectorAll('tr').forEach(function (tr) {
+      var m = /hsUpdatePilot\('([^']+)'/.exec(tr.innerHTML); if (!m) return;
+      var p = (f.pilots || []).filter(function (x) { return x.id === m[1]; })[0]; if (!p) return;
+      var td = tr.querySelector('td.hs-pilot-cell') || tr.querySelector('td'); if (!td) return;
+      putBar(td, ribBar(ribbonsFor(hsP(p, f), { service: sv, unitWord: 'track' }), p.name), null);
+    });
+  }
+  function ribHall() {
+    var tab = document.getElementById('hallTab'); if (!tab) return;
+    tab.querySelectorAll('article.b26-hf-card[id^="b26Hf_"], article.b26-hf-card[id^="b27Ac_"]').forEach(function (art) {
+      if (art.querySelector('.bt13-hfdec')) return;
+      var rows = [];
+      if (art.id.indexOf('b26Hf_') === 0) {
+        var fid = art.id.slice(6), f = (typeof hsState !== 'undefined' && hsState && hsState.forces || []).filter(function (x) { return String(x.id) === fid; })[0]; if (!f) return;
+        var sv = hsService(f); (f.pilots || []).forEach(function (p) { var r = ribbonsFor(hsP(p, f), { service: sv, unitWord: 'track' }); if (r.length) rows.push([p.name || 'Pilot', r]); });
+      } else {
+        var cid = art.id.slice(6), c = (typeof state !== 'undefined' && state && state.companies || []).filter(function (x) { return String(x.id) === cid; })[0]; if (!c) return;
+        var sv2 = acesService(c); (typeof allUnits === 'function' ? allUnits(c) : []).forEach(function (u) { var r = ribbonsFor(acesP(u), { service: sv2, unitWord: 'sortie' }); if (r.length) rows.push([u.pilot || 'Pilot', r]); });
+      }
+      var d = document.createElement('div'); d.className = 'bt13-hfdec';
+      d.innerHTML = '<div class="b26-hf-sub">DECORATIONS <span class="bt13-ribtag">CUSTOM</span></div>' + (rows.length ? rows.map(function (x) { return '<div class="bt13-hfrow"><span>' + E(x[0]) + '</span>' + ribBar(x[1], x[0]) + '</div>'; }).join('') : '<div class="bt13-hfrow"><small>No ribbons earned.</small></div>');
+      var act = art.querySelector('.b26-hf-act'); if (act) art.insertBefore(d, act); else art.appendChild(d);
+    });
+  }
+
+  /* =====================================================================
+     3) ACES PRE-SORTIE RECON (Aces Campaign Book p.30 step 3; p.34 Expenses: Reconnaissance)
+     ===================================================================== */
+  var reconOpen = null;
+  function rc(c) { return c && c.recon && typeof c.recon === 'object' ? c.recon : null; }
+  function rcEnsure(c) { if (!c.recon || typeof c.recon !== 'object') c.recon = { opts: [], one: false }; if (!Array.isArray(c.recon.opts)) c.recon.opts = []; return c.recon; }
+  function rcPaidLive(c, R) { if (!R || !R.paid) return false; if (!R.paid.xid) return true; return (c.sortieExpenses || []).some(function (x) { return x.id === R.paid.xid; }); }
+  function rcTotal(R) { return (R && R.opts || []).filter(function (o) { return o.on; }).reduce(function (a, o) { return a + Math.max(0, parseInt(o.sp, 10) || 0); }, 0); }
+  function rcSave() { try { saveState(); } catch (e) {} try { if (typeof renderAll === 'function') renderAll(); } catch (e) {} reconMount(true); upkeepMount(); }
+  window.bt1213Recon = {
+    add: function () { var c = getActiveCompany(); if (!c) return; var R = rcEnsure(c); R.opts.push({ id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: '', sp: 0, wp: '', on: false }); reconOpen = true; rcSave(); },
+    set: function (id, k, v) { var c = getActiveCompany(), R = rc(c); if (!R) return; var o = R.opts.filter(function (x) { return x.id === id; })[0]; if (!o) return;
+      if (k === 'sp') o.sp = Math.max(0, Math.min(99999, parseInt(v, 10) || 0)); else if (k === 'label') o.label = String(v || '').slice(0, 60); else if (k === 'wp') o.wp = String(v || '').toUpperCase().replace(/\s+/g, '').slice(0, 12);
+      else if (k === 'on') { if (rcPaidLive(c, R)) return; o.on = !!v; if (o.on && R.one) R.opts.forEach(function (x) { if (x !== o) x.on = false; }); }
+      rcSave(); },
+    del: function (id) { var c = getActiveCompany(), R = rc(c); if (!R || rcPaidLive(c, R)) return; R.opts = R.opts.filter(function (x) { return x.id !== id; }); rcSave(); },
+    one: function (v) { var c = getActiveCompany(); if (!c) return; var R = rcEnsure(c); if (rcPaidLive(c, R)) return; R.one = !!v; if (R.one) { var first = true; R.opts.forEach(function (x) { if (x.on) { if (!first) x.on = false; first = false; } }); } rcSave(); },
+    pay: function (silent) {
+      var c = getActiveCompany(), R = rc(c); if (!R) return false;
+      if (rcPaidLive(c, R)) { if (!silent) alert('Recon for this sortie is already paid (' + R.paid.total + ' SP). Settle the sortie or tap NEW SORTIE to start over.'); return false; }
+      var picks = R.opts.filter(function (o) { return o.on; }); if (!picks.length) { if (!silent) alert('Tick the recon options the team is taking first.'); return false; }
+      var tot = rcTotal(R), label = 'Recon (Aces p.30): ' + picks.map(function (o) { return (o.label || 'Option') + ' ' + (parseInt(o.sp, 10) || 0) + ' SP' + (o.wp ? ' \u2192 ' + o.wp : ''); }).join('; ');
+      if (!silent && !confirm('PAY ALL recon costs now?\n\n' + picks.map(function (o) { return '\u2022 ' + (o.label || 'Option') + ': ' + (parseInt(o.sp, 10) || 0) + ' SP' + (o.wp ? ' (read ' + o.wp + ')' : ''); }).join('\n') + '\n\nTotal ' + tot + ' SP comes off the Warchest (' + (c.sp | 0) + ' SP) as one sortie expense (Aces p.34: Expenses \u2192 Reconnaissance).')) return false;
+      var before = (c.sortieExpenses || []).length;
+      if (tot > 0) { addSortieExpense(c, 'recon', label, tot, true); }
+      var x = (c.sortieExpenses || [])[before];
+      R.paid = { at: new Date().toISOString(), total: tot, xid: x ? x.id : null, before: (c.sp | 0) + tot, picks: picks.map(function (o) { return { label: o.label, sp: parseInt(o.sp, 10) || 0, wp: o.wp }; }) };
+      rcSave(); return true;
+    },
+    reset: function () { var c = getActiveCompany(), R = rc(c); if (!R) return; if (rcPaidLive(c, R) && !confirm('Start a new sortie\u2019s recon? The paid expense stays in the ledger and sortie expenses.')) return; delete R.paid; R.opts.forEach(function (o) { o.on = false; }); rcSave(); },
+    clearAll: function () { var c = getActiveCompany(), R = rc(c); if (!R || rcPaidLive(c, R)) return; if (!confirm('Remove all recon options?')) return; R.opts = []; rcSave(); },
+    toggle: function () { reconOpen = !reconOpen; reconMount(true); },
+    state: function () { var c = getActiveCompany(); return c ? rc(c) : null; }
+  };
+  function reconHtml(c) {
+    var R = rc(c) || { opts: [], one: false }, paid = rcPaidLive(c, R), tot = paid ? R.paid.total : rcTotal(R), wc = c.sp | 0;
+    var open = reconOpen == null ? !!(R.opts.length) : reconOpen;
+    var cls = tot > 0 ? capCls(tot, Math.max(1, paid ? R.paid.before : wc)) : 'cap-none';
+    var picks = paid ? R.paid.picks : R.opts.filter(function (o) { return o.on; });
+    var h = '<div class="bt13-card bt13-recon' + (open ? '' : ' shut') + '"><div class="bt13-hd" role="button" tabindex="0" onclick="bt1213Recon.toggle()"><span class="bt13-fold"></span><b>PRE-SORTIE RECON</b><span class="bt13-cite">Aces Campaign Book p.30 step 3 \u00b7 Expenses p.34</span>' +
+      '<span class="bt13-hsum">' + (paid ? '<em class="bt13-paid">PAID ' + N(R.paid.total) + ' SP</em>' : (tot ? '<b class="' + cls + '">' + N(tot) + ' SP</b> picked' : (R.opts.length ? R.opts.length + ' option' + (R.opts.length === 1 ? '' : 's') : 'tap to set up'))) + '</span></div>';
+    if (open) {
+      h += '<div class="bt13-bd"><p class="bt13-help">Enter the sortie\u2019s Reconnaissance options from the briefing (label, SP cost, Waypoint). Tick the ones the team takes, PAY ALL first, then read the Waypoints aloud in the order listed (p.30).</p>' +
+        '<div class="bt13-rrows">' + (R.opts.length ? R.opts.map(function (o, k) {
+          return '<div class="bt13-rrow' + (o.on ? ' on' : '') + '" data-rid="' + E(o.id) + '"><label class="bt13-tick"><input type="checkbox" ' + (o.on ? 'checked ' : '') + (paid ? 'disabled ' : '') + 'onchange="bt1213Recon.set(\'' + E(o.id) + '\',\'on\',this.checked)" aria-label="Take this option"><span>' + (k + 1) + '</span></label>' +
+            '<input class="bt13-in bt13-rl" value="' + E(o.label) + '" placeholder="Option (e.g. Aerial survey)" maxlength="60" onchange="bt1213Recon.set(\'' + E(o.id) + '\',\'label\',this.value)" aria-label="Option">' +
+            '<label class="bt13-sp"><input class="bt13-in" type="number" min="0" inputmode="numeric" value="' + (parseInt(o.sp, 10) || 0) + '" onchange="bt1213Recon.set(\'' + E(o.id) + '\',\'sp\',this.value)" aria-label="SP cost"><span>SP</span></label>' +
+            '<input class="bt13-in bt13-wp" value="' + E(o.wp) + '" placeholder="10-X" maxlength="12" onchange="bt1213Recon.set(\'' + E(o.id) + '\',\'wp\',this.value)" aria-label="Waypoint">' +
+            '<button type="button" class="btn-grey btn-sm" ' + (paid ? 'disabled ' : '') + 'onclick="bt1213Recon.del(\'' + E(o.id) + '\')" aria-label="Remove option">\u2715</button></div>';
+        }).join('') : '<div class="bt13-empty">No options yet. Tap + ADD OPTION for each recon choice in the briefing.</div>') + '</div>' +
+        '<div class="bld-row bt13-rbtns"><button type="button" class="btn-grey btn-sm" onclick="bt1213Recon.add()">+ ADD OPTION</button>' +
+        '<label class="bt13-one"><input type="checkbox" ' + (R.one ? 'checked ' : '') + (paid ? 'disabled ' : '') + 'onchange="bt1213Recon.one(this.checked)"> Briefing allows only ONE option</label></div>' +
+        '<div class="bt13-rtot"><span>RECON COST</span><b class="' + cls + '" data-bt13-rtot>' + N(tot) + ' SP</b><span>of Warchest <b>' + N(paid ? R.paid.before : wc) + ' SP</b></span>' + (!paid && tot > wc ? '<em class="bt13-warn">More than the Warchest \u2014 the balance would go negative.</em>' : '') + '</div>' +
+        '<div class="bld-row"><button type="button" class="btn bt13-pay" data-bt13-pay ' + (paid || !picks.length ? 'disabled ' : '') + 'onclick="bt1213Recon.pay()">' + (paid ? '\u2714 PAID' : 'PAY ALL') + '</button><button type="button" class="btn-grey btn-sm" onclick="bt1213Recon.reset()">NEW SORTIE</button>' + (R.opts.length && !paid ? '<button type="button" class="btn-grey btn-sm" onclick="bt1213Recon.clearAll()">CLEAR OPTIONS</button>' : '') + '</div>';
+      if (picks.length) h += '<div class="bt13-read' + (paid ? ' live' : '') + '"><div class="bt13-sub">' + (paid ? 'READ ALOUD, IN THIS ORDER' : 'WAYPOINTS TO READ AFTER PAYING') + '</div><ol data-bt13-read>' + picks.map(function (o) { return '<li><b>' + E(o.wp || '\u2014') + '</b> <span>' + E(o.label || 'Option') + ' \u00b7 ' + (parseInt(o.sp, 10) || 0) + ' SP</span></li>'; }).join('') + '</ol></div>';
+      if (R.last) h += '<div class="bt13-help">Last sortie\u2019s recon: ' + N(R.last.total) + ' SP (' + E((R.last.picks || []).map(function (o) { return (o.wp || o.label || '?'); }).join(', ')) + ').</div>';
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  function reconMount(force) {
+    var tab = document.getElementById('rosterTab'); if (!tab || typeof getActiveCompany !== 'function') return;
+    var c = getActiveCompany(); if (!c) return;
+    var host = document.getElementById('bt13Recon');
+    if (!host) { host = document.createElement('div'); host.id = 'bt13Recon'; var a = document.getElementById('acstHost'); if (a && a.parentNode === tab) tab.insertBefore(host, a.nextSibling); else tab.insertBefore(host, tab.firstChild); force = true; }
+    var sig = JSON.stringify([c.id, c.recon || null, c.sp, (c.sortieExpenses || []).length, reconOpen]);
+    if (!force && host.getAttribute('data-sig') === sig) return;
+    if (host.contains(document.activeElement) && !force) return;
+    host.setAttribute('data-sig', sig); host.innerHTML = reconHtml(c);
+  }
+  function upkeepMount() {
+    var tab = document.getElementById('upkeepTab'); if (!tab || typeof getActiveCompany !== 'function') return;
+    var c = getActiveCompany(); if (!c) return; var R = rc(c), paid = rcPaidLive(c, R);
+    var host = document.getElementById('bt13ReconUp');
+    if (!paid && !(R && R.last)) { if (host) host.remove(); return; }
+    var h = paid ? '<b>RECON THIS SORTIE: ' + N(R.paid.total) + ' SP</b> paid before the sortie and already in the expenses below (Aces p.34: Expenses \u2192 Reconnaissance). Warchest before recon ' + N(R.paid.before) + ' SP \u2192 after ' + N(R.paid.before - R.paid.total) + ' SP. Waypoints read: ' + E(R.paid.picks.map(function (o) { return o.wp || o.label || '?'; }).join(' \u2192 ')) + '.'
+      : '<b>Last sortie\u2019s recon:</b> ' + N(R.last.total) + ' SP (' + E((R.last.picks || []).map(function (o) { return o.wp || o.label || '?'; }).join(', ')) + ').';
+    var sig = h;
+    if (host && host.getAttribute('data-sig') === sig) return;
+    if (!host) { host = document.createElement('div'); host.id = 'bt13ReconUp'; host.className = 'bt13-card bt13-upk'; tab.insertBefore(host, tab.firstChild); }
+    host.setAttribute('data-sig', sig); host.innerHTML = '<div class="bt13-upkin" data-bt13-upk>' + h + '</div>';
+  }
+  /* settle: paid recon becomes "last", ticks clear (nothing else changes) */
+  if (typeof window.finalizeSortieSequence === 'function') {
+    var _fin = window.finalizeSortieSequence;
+    window.finalizeSortieSequence = function () {
+      var c0 = getActiveCompany(), n0 = c0 && Array.isArray(c0.ledger) ? c0.ledger.length : 0, lastT = c0 && c0.ledger && c0.ledger.length ? c0.ledger[c0.ledger.length - 1].t : null;
+      var r = _fin.apply(this, arguments);
+      try { var c = getActiveCompany(), R = rc(c);
+        var settled = c && c.ledger && c.ledger.length && c.ledger[c.ledger.length - 1].t !== lastT && /^Sortie settled/.test(c.ledger[c.ledger.length - 1].label || '');
+        if (settled && R && R.paid) { R.last = { total: R.paid.total, picks: R.paid.picks, at: R.paid.at }; delete R.paid; R.opts.forEach(function (o) { o.on = false; }); saveState(); reconMount(true); upkeepMount(); } } catch (e) {}
+      return r;
+    };
+  }
+
+  /* =====================================================================
+     4) REACH OPFOR SKILL ADVANCES — Reach p.186 Named Pilot Handicap as replaced by the official errata (27 Nov 2026)
+     "For every 30 BSP handicap (or part thereof) from the players" -> 1 Gunnery (or AS Skill) advance and 1 Piloting advance (ignore Piloting for AS),
+     may go on different units; a unit's Gunnery improves at most once, its Piloting at most twice; excess advances are lost. 15 -> 1 each, 31 -> 2 each.
+     ===================================================================== */
+  function opAdv(h, isAS) { h = Math.max(0, parseInt(h, 10) || 0); var k = h > 0 ? Math.ceil(h / 30) : 0; return { g: k, p: isAS ? 0 : k }; }
+  window.bt1213OpForAdvances = opAdv;
+  function opCaps(adv, units, isAS) { var n = units.length; var g = Math.min(adv.g, n), p = isAS ? 0 : Math.min(adv.p, 2 * n); return { g: g, p: p, lostG: adv.g - g, lostP: (isAS ? 0 : adv.p - p) }; }
+  window.bt1213OpForCaps = opCaps;
+  function hsF() { return typeof hsForce === 'function' ? hsForce() : null; }
+  function isASf(f) { return f && typeof hsIsAS === 'function' ? !!hsIsAS(f) : false; }
+  function opSt(f) { return f && f.hsOpForAdv && typeof f.hsOpForAdv === 'object' ? f.hsOpForAdv : null; }
+  function opEnsure(f) { if (!f.hsOpForAdv || typeof f.hsOpForAdv !== 'object') f.hsOpForAdv = { h: null, units: [] }; if (!Array.isArray(f.hsOpForAdv.units)) f.hsOpForAdv.units = []; return f.hsOpForAdv; }
+  function myAvgH(f) { try { if (typeof bt1206AvgHandicap !== 'function') return 0; var es = (f.pilots || []).map(function (p) { var u = (f.units || []).filter(function (x) { return x.assignedPilotId === p.id; })[0]; return { h: typeof hsPilotHandicap === 'function' ? hsPilotHandicap(p) : (p.handicap | 0), isBA: !!(p.isBA || (u && (u.type === 'BA' || u.type === 'Battle armor'))), isNamed: p.isNamed !== false && !p.unnamed, bv: u ? (u.bv | 0) : 0, deployed: !!(p.deployed || p.participated) }; }); return bt1206AvgHandicap(es, !!f.hsHandicapOpt500).avg | 0; } catch (e) { return 0; } }
+  function opSave() { try { if (typeof hsSave === 'function') hsSave(); } catch (e) {} opMount(true); }
+  window.bt1213OpFor = {
+    h: function (v) { var f = hsF(); if (!f) return; var S = opEnsure(f); var x = parseInt(v, 10); S.h = isNaN(x) ? null : Math.max(0, Math.min(999, x)); opSave(); },
+    add: function () { var f = hsF(); if (!f) return; var S = opEnsure(f); S.units.push({ n: '', g: 4, p: 5, ag: 0, ap: 0 }); opSave(); },
+    set: function (i, k, v) { var f = hsF(), S = opSt(f); if (!S || !S.units[i]) return; var u = S.units[i];
+      if (k === 'n') u.n = String(v || '').slice(0, 40); else if (k === 'g' || k === 'p') u[k] = Math.max(0, Math.min(8, parseInt(v, 10) || 0)); opSave(); },
+    adv: function (i, k) { var f = hsF(), S = opSt(f); if (!S || !S.units[i]) return; var isAS = isASf(f); var A = opCaps(opAdv(S.h != null ? S.h : myAvgH(f), isAS), S.units, isAS);
+      var u = S.units[i], usedG = S.units.reduce(function (a, x) { return a + (x.ag | 0); }, 0), usedP = S.units.reduce(function (a, x) { return a + (x.ap | 0); }, 0);
+      if (k === 'g') { if (u.ag) u.ag = 0; else if (usedG < A.g) u.ag = 1; }
+      if (k === 'p' && !isAS) { var nx = ((u.ap | 0) + 1) % 3; if (nx > (u.ap | 0) && usedP >= A.p) nx = 0; u.ap = nx; }
+      opSave(); },
+    del: function (i) { var f = hsF(), S = opSt(f); if (!S) return; S.units.splice(i, 1); opSave(); },
+    auto: function () { var f = hsF(), S = opSt(f); if (!S || !S.units.length) return; var isAS = isASf(f); var A = opCaps(opAdv(S.h != null ? S.h : myAvgH(f), isAS), S.units, isAS);
+      S.units.forEach(function (u) { u.ag = 0; u.ap = 0; }); for (var i = 0; i < A.g; i++) S.units[i].ag = 1;
+      var p = A.p; for (var pass = 0; pass < 2 && p > 0; pass++) S.units.forEach(function (u) { if (p > 0 && (u.ap | 0) < 2) { u.ap = (u.ap | 0) + 1; p--; } }); opSave(); },
+    clear: function () { var f = hsF(), S = opSt(f); if (!S) return; S.units.forEach(function (u) { u.ag = 0; u.ap = 0; }); opSave(); }
+  };
+  var opOpen = false;
+  window.bt1213OpForToggle = function () { opOpen = !opOpen; opMount(true); };
+  function opHtml(f) {
+    var isAS = isASf(f), S = opSt(f) || { h: null, units: [] }, auto = myAvgH(f), h = S.h != null ? S.h : auto;
+    var adv = opAdv(h, isAS), A = opCaps(adv, S.units, isAS);
+    var usedG = S.units.reduce(function (a, x) { return a + (x.ag | 0); }, 0), usedP = S.units.reduce(function (a, x) { return a + (x.ap | 0); }, 0);
+    var out = '<div class="bt1206-card bt13-opfor' + (opOpen ? '' : ' shut') + '" id="bt13OpFor"><div class="bt13-hd" role="button" tabindex="0" onclick="bt1213OpForToggle()"><span class="bt13-fold"></span><b>BOOK OPFOR SKILL ADVANCES</b><span class="bt13-cite">HOT SPOTS: DRACONIS REACH p.186 \u00b7 official errata 27 Nov 2026</span><span class="bt13-hsum">H ' + h + ' \u2192 <b>' + adv.g + ' G</b>' + (isAS ? '' : ' + <b>' + adv.p + ' P</b>') + '</span></div>';
+    if (!opOpen) return out + '</div>';
+    out += '<div class="bt13-bd"><p>For an opposing force generated from the Reach tables (not a player force): it gets no extra BSP for your named-pilot handicap. Instead, for every <b>30 BSP of handicap or part of 30</b>, improve (lower) one Gunnery ' + (isAS ? '(Alpha Strike: Skill)' : '') + ' by 1' + (isAS ? '' : ' and one Piloting by 1 (may be on a different unit)') + '. A unit\u2019s Gunnery may improve only once' + (isAS ? '' : ', its Piloting at most twice') + '; extra advances are lost. Examples: H 15 \u2192 1 and 1; H 31 \u2192 2 and 2.</p>' +
+      '<div class="bt1206-grid"><label>PLAYER HANDICAP (BSP)<input type="number" min="0" id="bt13OpH" value="' + h + '" onchange="bt1213OpFor.h(this.value)"></label><label>FROM YOUR DEPLOYED NAMED PILOTS<input type="text" readonly value="' + auto + '"></label></div>' +
+      (S.h != null && S.h !== auto ? '<p class="bt1206-help">Using your typed value. Clear the box to go back to the average H from the Handicap Balancer (Reach pp.30, 35).</p>' : '<p class="bt1206-help">Pre-filled with the average H of your DEPLOYED named pilots (Handicap Balancer). Type to override.</p>') +
+      '<div class="bt13-opsum"><span class="bt13-opb ' + capCls(usedG, Math.max(1, A.g)) + '">GUNNERY ' + usedG + ' / ' + A.g + '</span>' + (isAS ? '<span class="bt13-opb">PILOTING n/a (Alpha Strike)</span>' : '<span class="bt13-opb ' + capCls(usedP, Math.max(1, A.p)) + '">PILOTING ' + usedP + ' / ' + A.p + '</span>') +
+      ((A.lostG || A.lostP) ? '<em class="bt13-warn">' + (A.lostG ? A.lostG + ' Gunnery ' : '') + (A.lostP ? A.lostP + ' Piloting ' : '') + 'advance(s) lost \u2014 not enough OpFor units (' + S.units.length + ').</em>' : '') + '</div>' +
+      '<div class="bt13-oprows">' + (S.units.length ? S.units.map(function (u, i) {
+        var g2 = Math.max(0, (u.g | 0) - (u.ag | 0)), p2 = Math.max(0, (u.p | 0) - (u.ap | 0));
+        return '<div class="bt13-oprow"><input class="bt13-in" value="' + E(u.n) + '" placeholder="OpFor unit ' + (i + 1) + '" maxlength="40" onchange="bt1213OpFor.set(' + i + ',\'n\',this.value)" aria-label="OpFor unit">' +
+          '<label class="bt13-gp">' + (isAS ? 'SKILL' : 'G') + '<input class="bt13-in" type="number" min="0" max="8" value="' + (u.g | 0) + '" onchange="bt1213OpFor.set(' + i + ',\'g\',this.value)"></label>' + (isAS ? '' : '<label class="bt13-gp">P<input class="bt13-in" type="number" min="0" max="8" value="' + (u.p | 0) + '" onchange="bt1213OpFor.set(' + i + ',\'p\',this.value)"></label>') +
+          '<button type="button" class="bt13-advb' + (u.ag ? ' on' : '') + '" data-bt13-g="' + i + '" onclick="bt1213OpFor.adv(' + i + ',\'g\')">' + (isAS ? 'SKILL' : 'G') + ' \u22121' + (u.ag ? ' \u2714' : '') + '</button>' +
+          (isAS ? '' : '<button type="button" class="bt13-advb' + (u.ap ? ' on' : '') + '" data-bt13-p="' + i + '" onclick="bt1213OpFor.adv(' + i + ',\'p\')">P \u2212' + Math.max(1, u.ap | 0) + (u.ap ? ' \u2714' : '') + '</button>') +
+          '<span class="bt13-res">' + (isAS ? 'Skill ' + (u.g | 0) + ' \u2192 <b>' + g2 + '</b>' : (u.g | 0) + '/' + (u.p | 0) + ' \u2192 <b>' + g2 + '/' + p2 + '</b>') + '</span>' +
+          '<button type="button" class="btn-grey btn-sm" onclick="bt1213OpFor.del(' + i + ')" aria-label="Remove OpFor unit">\u2715</button></div>';
+      }).join('') : '<div class="bt13-empty">Add the OpFor\u2019s units (with the G/P the Reach table lists) to assign advances.</div>') + '</div>' +
+      '<div class="bld-row"><button type="button" class="btn-grey btn-sm" onclick="bt1213OpFor.add()">+ OPFOR UNIT</button><button type="button" class="btn-grey btn-sm" onclick="bt1213OpFor.auto()" ' + (S.units.length ? '' : 'disabled') + '>AUTO-ASSIGN</button><button type="button" class="btn-grey btn-sm" onclick="bt1213OpFor.clear()" ' + (S.units.length ? '' : 'disabled') + '>CLEAR</button></div>' +
+      '<p class="bt1206-help">Display only: nothing here changes your force, BSP or Warchest. Original p.186 text (20 BSP rule) was replaced by the errata; this follows the errata.</p></div>';
+    return out + '</div>';
+  }
+  function opMount(force) {
+    var reach = document.getElementById('bt1206Reach'); if (!reach || !reach.parentNode) return;
+    var f = hsF(); var host = document.getElementById('bt13OpForHost');
+    if (!f) { if (host) host.remove(); return; }
+    if (!host || host.previousElementSibling !== reach) { if (host) host.remove(); host = document.createElement('div'); host.id = 'bt13OpForHost'; reach.parentNode.insertBefore(host, reach.nextSibling); force = true; }
+    var sig = JSON.stringify([f.id, f.hsOpForAdv || null, myAvgH(f), isASf(f), opOpen]);
+    if (!force && host.getAttribute('data-sig') === sig) return;
+    if (!force && host.contains(document.activeElement)) return;
+    host.setAttribute('data-sig', sig); host.innerHTML = opHtml(f);
+  }
+
+  /* =====================================================================
+     wiring: one throttled observer; every injector is idempotent
+     ===================================================================== */
+  var busy = false, queued = false;
+  function runAll() {
+    if (busy) return; busy = true;
+    try { msFix(); } catch (e) {}
+    try { msDiagramMount(); } catch (e) { console.warn('bt1213 diag', e); }
+    try { ribAces(); } catch (e) { console.warn('bt1213 ribAces', e); }
+    try { ribHs(); } catch (e) { console.warn('bt1213 ribHs', e); }
+    try { ribHall(); } catch (e) { console.warn('bt1213 ribHall', e); }
+    try { reconMount(false); upkeepMount(); } catch (e) { console.warn('bt1213 recon', e); }
+    try { opMount(false); } catch (e) { console.warn('bt1213 opfor', e); }
+    busy = false;
+  }
+  window.bt1213Run = runAll;
+  function schedule() { if (queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function () { queued = false; runAll(); }); }
+  function boot() {
+    msFix(); runAll();
+    try { new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.closest && t.closest('.bt13-diagwrap, .bt13-ribwrap, #bt13Recon, #bt13ReconUp, #bt13OpForHost, .bt13-hfdec, #bt13RibPop')) continue; schedule(); return; } }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  }
+  msFix();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+})();
+
+</script>
+
+<style id="bt1213bCss">
+/* 20261213b — Salvage Yard, BSP thumbnail strip + full-view card, Reach random contracts, Hiring Hall, Le Lion d'Or */
+.b13b-ov{position:fixed;inset:0;z-index:100050;background:rgba(6,5,3,.82);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:18px 10px}
+.b13b-box{background:#16140f;border:2px solid #5a5340;border-radius:6px;box-shadow:0 14px 40px rgba(0,0,0,.7);width:min(640px,100%);max-height:calc(100vh - 36px);overflow:auto;padding:14px 16px;color:#e8e0d0}
+.b13b-box.wide{width:min(980px,100%)}
+.b13b-head{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;margin-bottom:8px}
+.b13b-head h2{margin:0;font-size:1.15rem;letter-spacing:.06em}
+.b13b-head > div{flex:1}
+.b13b-cite{font-size:.8rem;color:var(--text-muted,#a39a86);margin:6px 0}
+.b13b-muted{color:var(--text-muted,#a39a86);font-size:.85rem}
+.b13b-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.b13b-row input[type=search]{flex:1;min-width:200px;min-height:44px;padding:6px 10px;background:#0c0b09;border:2px solid #555248;color:#f4efe4;border-radius:4px;font-size:1rem}
+.b13b-row input[type=number],.b13b-man input{min-height:40px;background:#0c0b09;border:2px solid #555248;color:#f4efe4;border-radius:4px;padding:4px 6px}
+.b13b-hits{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.b13b-hit{min-height:44px;padding:6px 12px;background:#221f17;border:1px solid #6a6148;color:#f4efe4;border-radius:4px;cursor:pointer;font-size:.95rem}
+.b13b-hit small{color:#c9a227}
+.b13b-tbl{width:100%;border-collapse:collapse;font-size:.9rem;margin:6px 0}
+.b13b-tbl th,.b13b-tbl td{border-bottom:1px solid #3a362a;padding:6px 5px;text-align:left;vertical-align:middle}
+.b13b-tbl th{color:#c9a227;font-weight:600;font-size:.78rem;letter-spacing:.06em}
+.b13b-tbl select{max-width:240px;min-height:40px;background:#0c0b09;color:#f4efe4;border:1px solid #555248}
+tr.b13b-dropped td{opacity:.55;text-decoration:line-through}
+tr.b13b-dropped td:nth-child(4),tr.b13b-dropped td:nth-child(7){text-decoration:none;opacity:1}
+.b13b-seg{display:inline-flex;border:1px solid #6a6148;border-radius:4px;overflow:hidden}
+.b13b-seg button{min-height:44px;padding:0 12px;background:#1c1a15;color:#cfc6b4;border:0;border-right:1px solid #3a362a;cursor:pointer;font-weight:600;letter-spacing:.05em}
+.b13b-seg button:last-child{border-right:0}
+.b13b-seg button.on{background:#c9a227;color:#15120a}
+.b13b-seg button:disabled{opacity:.4;cursor:not-allowed}
+.b13b-rights{padding:8px 10px;border-left:4px solid #c9a227;background:#1f1c14;margin:6px 0;font-size:.92rem}
+.b13b-rights.ex{border-color:#e08a2c}.b13b-rights.no{border-color:#e0473c}
+.b13b-sum{display:flex;flex-wrap:wrap;gap:14px;padding:10px;background:#0f0e0b;border:1px solid #3a362a;border-radius:4px;margin:8px 0;font-size:.95rem}
+.b13b-net b{color:#c9a227;font-size:1.15rem}
+.b13b-acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.b13b-acts .btn,.b13b-acts .btn-grey{min-height:48px;padding:0 18px;font-size:1rem}
+.b13b-acts-main .btn,.b13b-acts-main .btn-grey{flex:1;min-height:56px;font-size:1.1rem;letter-spacing:.08em}
+.b13b-good{color:#5fd07a}.b13b-bad{color:#ff6b5e}
+.b13b-chk{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0;font-size:.9rem}
+.b13b-log{margin-top:8px;font-size:.85rem;color:var(--text-muted,#a39a86)}
+.b13b-note{font-size:.82rem;color:#e0c070;margin-top:3px}
+.b13b-done{display:inline-block;padding:4px 10px;border:1px solid #6a6148;border-radius:3px;color:#c9a227;font-weight:700;letter-spacing:.08em;font-size:.8rem}
+/* hiring hall panel */
+.b13b-hall{margin:10px 0;border:1px solid #4a4434;border-radius:5px;background:#14120e}
+.b13b-hallbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 8px}
+.b13b-fold{min-width:44px;min-height:44px;background:#1c1a15;color:#e8e0d0;border:1px solid #555248;border-radius:4px;cursor:pointer;font-size:1.1rem}
+.b13b-chip{display:inline-block;padding:4px 9px;border:1px solid #555248;border-radius:12px;font-size:.8rem;color:#cfc6b4}
+.b13b-chip.on{border-color:#c9a227;color:#c9a227}
+.b13b-hallbody{padding:4px 10px 10px}
+.b13b-res{border-top:1px solid #3a362a;padding:8px 0}
+.b13b-reshead{font-weight:700;letter-spacing:.06em;color:#c9a227;margin-bottom:4px;font-size:.9rem}
+.b13b-merc{margin:4px 0}.b13b-merc span{color:var(--text-muted,#a39a86);font-size:.88rem}
+.b13b-sale{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #2e2a20}
+.b13b-sale > span:first-child{flex:1;min-width:220px}
+.b13b-tons{display:flex;align-items:center;gap:10px;margin:6px 0}
+.b13b-tonsbar{flex:1;max-width:320px;height:14px;background:#0c0b09;border:1px solid #555248;border-radius:7px;overflow:hidden}
+.b13b-tonsbar i{display:block;height:100%;background:currentColor}
+.b13b-eff{margin:6px 0 6px 18px;font-size:.88rem}
+/* random contracts */
+.b13b-modebar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}
+.b13b-modebar > span{font-weight:700;letter-spacing:.08em;color:#c9a227;font-size:.85rem}
+.b13b-man{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.b13b-man label{display:flex;flex-direction:column;font-size:.75rem;color:var(--text-muted,#a39a86)}
+.b13b-man input{width:70px}
+.b13b-rcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.b13b-rcc{border:1px solid #3a362a;border-radius:4px;padding:8px;background:#100f0c}
+.b13b-rcc .btn{min-height:48px;width:100%;margin-top:6px}
+.b13b-rc{grid-column:1 / -1}
+/* BSP strip + full view */
+.b13b-strip-lbl{font-size:.78rem;letter-spacing:.12em;color:#c9a227;margin:10px 0 4px;font-weight:700}
+.b13b-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.b13b-thumb{position:relative;flex:0 0 auto;width:118px;min-height:132px;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;background:#1c1a15;border:2px solid #555248;border-radius:6px;color:#f4efe4;cursor:pointer;scroll-snap-align:start;text-align:left}
+.b13b-thumb:hover,.b13b-thumb:focus-visible{border-color:#c9a227;outline:none}
+.b13b-thumb.st-play{border-color:#3d8bff}
+.b13b-thumb.st-hand{border-style:dashed}
+.b13b-thumb.st-spent{min-height:60px;opacity:.6;background:#121110}
+.b13b-thumb.st-gone{opacity:.55;filter:grayscale(1)}
+.b13b-ph{display:block;height:64px;border-radius:3px;overflow:hidden;background:#0c0b09}
+.b13b-ph-img{width:100%;height:100%;object-fit:cover;display:block}
+.b13b-ph-none{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;background:repeating-linear-gradient(135deg,#1a1812 0 8px,#15130e 8px 16px);color:#c9a227}
+.b13b-ph-none b{font-size:1.4rem;line-height:1}.b13b-ph-none small{font-size:.6rem;letter-spacing:.1em}
+.b13b-ph-none.big{min-height:180px;border-radius:6px}.b13b-ph-none.big b{font-size:3rem}
+.b13b-nm{font-size:.82rem;font-weight:600;line-height:1.15;max-height:2.4em;overflow:hidden;padding-right:26px}
+.b13b-bsp{position:absolute;top:4px;right:4px;min-width:26px;height:26px;padding:0 4px;border-radius:13px;background:#c9a227;color:#15120a;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.b13b-thumb .b13b-ph + .b13b-nm{padding-right:0}
+.b13b-thumb .b13b-ph ~ .b13b-bsp{top:8px;right:8px}
+.b13b-bsp.big{position:static;min-width:56px;height:56px;border-radius:28px;font-size:1.4rem;flex-direction:column;line-height:1}
+.b13b-bsp.big small{font-size:.55rem;letter-spacing:.1em}
+.b13b-st{font-size:.65rem;letter-spacing:.1em;color:var(--text-muted,#a39a86)}
+.st-play .b13b-st{color:#7fb2ff}.st-gone .b13b-st{color:#ff6b5e}
+.b13b-dmgpip{font-size:.7rem;color:#ffb35c}
+.b13b-x{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:4rem;color:#e0473c;pointer-events:none;opacity:.9}
+.b13b-full{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 10px}
+.b13b-full img{max-width:100%;max-height:52vh;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.b13b-full.gone img{filter:grayscale(1) brightness(.6)}
+.b13b-x.big{font-size:9rem}
+.b13b-cardbody .bsp-card{margin:0;border-width:1px}
+.b13b-gone{margin:10px 0;padding:14px;text-align:center;font-size:1.4rem;font-weight:800;letter-spacing:.12em;color:#ff6b5e;border:2px solid #e0473c;border-radius:6px;background:repeating-linear-gradient(135deg,#2a1210 0 10px,#1f0e0c 10px 20px)}
+.b13b-spent{padding:10px;text-align:center;font-weight:700;letter-spacing:.1em;color:#a39a86;border:1px dashed #555248;border-radius:4px}
+.b13b-hex{margin:8px 0}.b13b-hex input{min-height:44px;width:140px;background:#0c0b09;border:2px solid #555248;color:#f4efe4;border-radius:4px;padding:4px 8px;font-size:1rem}
+.b13b-artlog{margin:10px 0;padding:8px;border:1px solid #3a362a;border-radius:4px;display:flex;flex-wrap:wrap;gap:8px}
+.b13b-artlog .b13b-reshead{flex-basis:100%}
+.b13b-artlog label{display:flex;flex-direction:column;font-size:.78rem;color:var(--text-muted,#a39a86);flex:1;min-width:120px}
+.b13b-artlog label.wide{flex-basis:100%}
+.b13b-artlog input{min-height:44px;background:#0c0b09;border:2px solid #555248;color:#f4efe4;border-radius:4px;padding:4px 8px;font-size:1rem}
+.b13b-lionnote{border-left:3px solid #c9a227;padding-left:8px}
+@media (max-width:700px){.b13b-tbl{font-size:.8rem}.b13b-thumb{width:100px}}
+
+</style>
+<script id="bt1213bBatch">
+/* 20261213b — Hot Drops build 20261213b. Additive only: no save key renamed; every new field is optional and only written on use.
+   1) Hot Spots SALVAGE YARD (Reach p.32 salvage value / rights / purchase, p.33 truly destroyed + selling price, p.156 Alpha Strike salvage check) — optional f.salvYard.
+   2) Battlefield Support play view: thumbnail strip + full-view card (Core Rulebook pp.138-157) — PEEK/HIDE removed; optional item fields artLog, hex (all strikes).
+   3) Reach Random Contracts generator in the Contract Builder (Reach pp.143-144, Contract Steps Table p.146) — optional draft.genMode / draft.reach.
+   4) Hiring Hall monthly visit (Reach pp.69-70, purchase tables pp.176-179) — optional f.hallVisit.
+   5) Le Lion d'Or DropShip (Reach pp.70-71) — optional f.lionDor. */
+(function () {
+  'use strict';
+  function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function N(n) { return (Number(n) || 0).toLocaleString('en-US'); }
+  function d6() { return 1 + Math.floor(Math.random() * 6); }
+  function capCls(v, cap) { return typeof capColorClass === 'function' ? capColorClass(v, cap) : (v > cap ? 'cap-red' : 'cap-green'); }
+  function hsF() { try { return typeof hsForce === 'function' ? hsForce() : null; } catch (e) { return null; } }
+  function isAS(f) { try { return typeof hsIsAS === 'function' && hsIsAS(f); } catch (e) { return false; } }
+  function month(f) { try { return (f && f.checklist) ? (parseInt(f.checklist.month, 10) || 1) : 1; } catch (e) { return 1; } }   /* read-only: never creates f.checklist on old saves */
+  function save() { try { hsSave(); } catch (e) { try { hsPersist(); } catch (e2) {} } }
+  function intOr(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+  function sgn(n) { return n > 0 ? '+' + n : String(n); }
+  /* a 2D6 roll: manual (typed physical roll) or rolled here with both dice shown */
+  function roll2(manual) { var m = intOr(manual, NaN); if (m >= 2 && m <= 12) return { t: m, manual: true }; var a = d6(), b = d6(); return { d: [a, b], t: a + b }; }
+  function rollTxt(r) { return r ? (r.manual ? r.t + ' (entered)' : r.d[0] + '+' + r.d[1] + '=' + r.t) : '\u2014'; }
+  function modal(id, html, wide) {
+    var el = document.getElementById(id);
+    if (!el) { el = document.createElement('div'); el.id = id; el.className = 'b13b-ov'; el.addEventListener('click', function (e) { if (e.target === el) closeModal(id); }); document.body.appendChild(el); }
+    var keep = el.querySelector('.b13b-box'); var sc = keep ? keep.scrollTop : 0;
+    el.innerHTML = '<div class="b13b-box' + (wide ? ' wide' : '') + '" role="dialog" aria-modal="true">' + html + '</div>';
+    el.classList.add('show'); var nb = el.querySelector('.b13b-box'); if (nb && sc) nb.scrollTop = sc;
+    return el;
+  }
+  function closeModal(id) { var el = document.getElementById(id); if (el) el.remove(); if (id === 'b13bCard') { CARD.iid = null; } }
+  window.b13bClose = closeModal;
+
+  /* =====================================================================
+     DATA — Hot Spots: Draconis Reach (verified against the book text and page images)
+     ===================================================================== */
+  /* p.143 Contract Type (2D6, +1 Proserpina, -1 Tybalt) */
+  var RC = {
+    typeOf: function (t) { return t <= 4 ? 'exp' : t <= 6 ? 'gar' : t <= 9 ? 'raid' : 'inv'; },
+    typeName: { exp: 'Expedition', gar: 'Garrison', raid: 'Raid', inv: 'Invasion' },
+    sub: function (k, t) { if (k === 'exp') return t <= 8 ? 'Standard Expedition' : t <= 11 ? 'Pirate Hunt' : 'Guerilla Operation'; if (k === 'gar') return t <= 5 ? 'Cadre Duty' : 'Garrison'; return null; },
+    opp: function (k, t) {
+      if (k === 'exp') return t <= 8 ? 'gar' : 'raid';
+      if (k === 'gar') return t <= 4 ? 'exp' : t <= 8 ? 'raid' : 'inv';
+      if (k === 'raid') return t <= 7 ? 'exp' : t <= 10 ? 'gar' : t === 11 ? 'raid' : 'inv';
+      return t <= 4 ? 'exp' : t <= 8 ? 'gar' : t === 9 ? 'raid' : 'inv';
+    },
+    /* p.143 Employer */
+    emp: [null, null, 'civ', 'plan', 'merc', 'corp', 'house', 'house', 'noble', 'corp', 'plan', 'house', 'merc'],
+    empName: { civ: 'Civilian organization (rebels, militia, business group)', plan: 'Planetary Government (the government of this specific system)', merc: 'Mercenary subcontract', corp: 'Corporation',
+      house: 'House Government', noble: 'Noble (local)' },
+    /* p.144 Length of Contract */
+    len: { raid: 3, exp: 3, gar: 6, inv: 6 },
+    /* p.144 term tables: [maxRoll, step] rows + Step modifiers by employer / contract type */
+    T: {
+      pay: { name: 'Pay Rate', rows: [[3, 3], [5, 4], [7, 5], [9, 6], [11, 7], [12, 8]], mods: { civ: -2, merc: -1, house: 1, corp: 2, gar: 1, inv: -1 }, s7: 5, field: 'basePayStep' },
+      tra: { name: 'Transportation', rows: [[5, 5], [7, 6], [9, 7], [11, 8], [12, 9]], mods: { civ: -1, corp: 1, house: 1, gar: 1, inv: -1 }, s7: 6, field: 'transportStep' },
+      sal: { name: 'Salvage Rights', rows: [[5, 3], [7, 4], [9, 5], [11, 6], [12, 7]], mods: { civ: 4, corp: 2, plan: 1, house: -2, raid: -1, gar: -2, inv: 1 }, s7: 4, field: 'salvageStep' },
+      sup: { name: 'Support', rows: [[5, 3], [7, 4], [9, 5], [11, 6], [12, 7]], mods: { civ: -2, corp: -2, plan: 1, house: 2, exp: 1, inv: 2 }, s7: 4, field: 'supportStep' },
+      cmd: { name: 'Command Rights', rows: [[5, 3], [7, 7], [9, 8], [11, 11], [12, 11]], mods: { civ: 4, merc: 3, house: -3, inv: -2, exp: 2 }, s7: 7, field: 'commandStep' }
+    },
+    order: ['pay', 'sup', 'tra', 'sal', 'cmd'],
+    modName: { civ: 'Civilian organization', plan: 'Planetary government', merc: 'Mercenary subcontract', corp: 'Corporation', house: 'House government', noble: 'Noble', exp: 'Expedition', gar: 'Garrison', raid: 'Raid', inv: 'Invasion' }
+  };
+  /* Contract Steps Table p.146 — which steps are printed (a dash = not printed) */
+  RC.valid = {
+    pay: function (s) { return s >= 1 && s <= 17; },
+    sup: function (s) { return s >= 1 && s <= 15; },
+    tra: function (s) { return s >= 5 && s <= 9; },
+    sal: function (s) { return s === 1 || (s >= 3 && s <= 13); }
+  };
+  RC.cmdStep = function (s) { return s <= 3 ? 3 : s <= 7 ? 7 : s <= 10 ? 8 : 11; };   /* p.143: Steps 1-3 Integrated, 4-7 House, 8-10 Liaison, 11+ Independent */
+  RC.cmdName = { 3: 'Integrated', 7: 'House', 8: 'Liaison', 11: 'Independent' };
+  /* p.143: "If there is a dash listed for a term, then use the next step closer to the 7 result." */
+  RC.resolve = function (k, raw) {
+    if (k === 'cmd') return RC.cmdStep(raw);
+    var s = Math.max(1, Math.min(17, raw)), t = RC.T[k], g = 0;
+    while (!RC.valid[k](s) && g++ < 20) s += (s < t.s7 ? 1 : -1);
+    return s;
+  };
+  RC.stepLabel = function (k, s) {
+    try {
+      if (k === 'pay') { var p = hsFindStep(HS_STEPS_BASE_PAY, s); return p ? p.pct + '%' : '?'; }
+      if (k === 'sup') { var q = hsFindStep(HS_STEPS_SUPPORT, s); return q ? q.key : '?'; }
+      if (k === 'tra') { var r = hsFindStep(HS_STEPS_TRANSPORT, s); return r ? r.pct + '%' : '?'; }
+      if (k === 'sal') { var v = hsFindStep(HS_STEPS_SALVAGE, s); return v ? v.key : '?'; }
+    } catch (e) {}
+    return RC.cmdName[s] || '?';
+  };
+  function rowStep(rows, t) { for (var i = 0; i < rows.length; i++) if (t <= rows[i][0]) return rows[i][1]; return rows[rows.length - 1][1]; }
+  RC.term = function (k, emp, typeKey, manual) {
+    var t = RC.T[k], r = roll2(manual), base = rowStep(t.rows, r.t), mods = [];
+    if (t.mods[emp]) mods.push({ k: emp, v: t.mods[emp] });
+    if (t.mods[typeKey]) mods.push({ k: typeKey, v: t.mods[typeKey] });
+    var raw = base + mods.reduce(function (a, m) { return a + m.v; }, 0), step = RC.resolve(k, raw);
+    return { k: k, roll: r, base: base, mods: mods, raw: raw, step: step, label: RC.stepLabel(k, step), note: (k === 'cmd' && r.t === 12) ? 'A roll of 12 is not printed on the Command Rights table; read as the 10\u201311 row (Step 11). Interpretation.' : '' };
+  };
+  /* one contract (primary or opposing). typeKey given for the opposing contract. */
+  RC.contract = function (typeKey, sub, lengthMonths, M, pre) {
+    M = M || {}; pre = pre || '';
+    var er = roll2(M[pre + 'emp']), emp = RC.emp[er.t];
+    var out = { type: typeKey, sub: sub, employer: emp, empRoll: er, length: lengthMonths, terms: {} };
+    RC.order.forEach(function (k) { out.terms[k] = RC.term(k, emp, typeKey, M[pre + k]); });
+    return out;
+  };
+  RC.generate = function (loc, multi, M) {
+    M = M || {};
+    var tr = roll2(M.type), mod = loc === 'proserpina' ? 1 : -1, tot = tr.t + mod, k = RC.typeOf(tot);
+    var sr = (k === 'exp' || k === 'gar') ? roll2(M.sub) : null, sub = sr ? RC.sub(k, sr.t) : null;
+    var prim = RC.contract(k, sub, RC.len[k], M, '');
+    prim.typeRoll = tr; prim.typeMod = mod; prim.typeTotal = tot; prim.subRoll = sr;
+    var res = { loc: loc, primary: prim, opposing: null, at: new Date().toISOString().slice(0, 10) };
+    if (multi) {
+      var orr = roll2(M.oType), ok = RC.opp(k, orr.t);
+      res.opposing = RC.contract(ok, null, prim.length, M, 'o');   /* p.143: length tied to the primary contract */
+      res.opposing.typeRoll = orr;
+    }
+    return res;
+  };
+  RC.hsType = function (k, sub) {
+    if (sub === 'Pirate Hunt') return 'Pirate Hunt'; if (sub === 'Guerilla Operation') return 'Guerrilla'; if (sub === 'Cadre Duty') return 'Cadre Duty';
+    return { exp: 'Expedition', gar: 'Garrison', raid: 'Raid', inv: 'Invasion' }[k];
+  };
+  window.bt13bReach = RC;
+
+  /* Hiring halls (Reach pp.69-70) */
+  var HALL = {
+    tybalt: { name: 'Tybalt', rating: 'C', sale: [[10, 3], [7, 2], [2, 1]], saleTable: 'seafox', saleCite: 'Reach p.69: 2+ one, 7+ two, 10+ three; Clan Sea Fox table p.176',
+      board: function (t) { return t <= 7 ? 'regular' : t === 8 ? 'veteran' : t === 9 ? 'peretz' : t === 10 ? 'frankie' : 'lion'; } },
+    proserpina: { name: 'Proserpina', rating: 'C', sale: [[9, 3], [6, 2], [2, 1]], saleTable: 'dc', saleCite: 'Reach p.70: 2+ one, 6+ two, 9+ three; Draconis Combine table p.178',
+      board: function (t) { return t <= 5 ? 'regular' : t === 6 ? 'veteran' : t <= 9 ? 'vetmech' : t === 10 ? 'burdnak' : t === 11 ? 'raisho' : 'searcy'; } }
+  };
+  var RATING = { A: 50, B: 50, C: 75, D: 100, E: 100, F: 100 };   /* Hiring Hall Support Modifier Table, Reach p.69 */
+  var MERC = {
+    regular: { name: 'Regular Dispossessed', sk: 'Piloting 5, Gunnery 4', kind: 'crew', cost: 100, cite: 'Reach p.69: standard MechWarrior purchase cost (Hire a new non-named MechWarrior = 100 SP, p.33)' },
+    veteran: { name: 'Veteran Dispossessed', sk: 'Piloting 4, Gunnery 3', kind: 'named', cost: 500, cite: 'Reach p.69: named pilot for 500 SP, starts with 300 SP in Gunnery and 100 SP in Piloting' },
+    vetmech: { name: 'Veteran with \u2019Mech', sk: 'Piloting 4, Gunnery 3', kind: 'temp', fee: 50, bonus: 50, cite: 'Reach pp.69\u201370: temporary hire, 50 SP per track, +50 SP if the track is successful' },
+    peretz: { name: 'David Peretz', sk: 'Piloting 3, Gunnery 2 (Skill 2) \u00b7 5 Edge', mech: 'Lament LMT-2R', bv: 1999, pv: 43, kind: 'temp', fee: 150, cite: 'Reach p.69: 150 SP per track; will not work for a player that has joined the Roughriders (p.52)' },
+    frankie: { name: '\u201cFrankie\u201d Amir', sk: 'Piloting 4, Gunnery 2 (Skill 3) \u00b7 3 Edge \u00b7 Lucky (2)', mech: 'Nova Cat T \u201c9-Ball\u201d', bv: 2855, pv: 47, kind: 'temp', fee: null, cite: 'Reach pp.69\u201370: roll 2D6 when recruiting her \u2014 11+ 100 SP per track, 5 or less 300 SP, otherwise 200 SP' },
+    burdnak: { name: 'F. S. Burdnak', sk: 'Piloting 3, Gunnery 3 (Skill 3) \u00b7 2 Edge', mech: 'Shockwave SKW-6H', bv: 1364, pv: 33, kind: 'temp', fee: 125, cite: 'Reach p.70: 125 SP per track' },
+    raisho: { name: 'Rick Raisho', sk: 'Piloting 2, Gunnery 2 (Skill 2) \u00b7 2 Edge \u00b7 Coolant Flush', mech: 'Centurion CN-9Ar', bv: 1226, pv: 31, kind: 'temp', fee: 200, alt: 100, altWhy: 'you are the Defender in the track', cite: 'Reach p.70: 200 SP per track, 100 SP if the player is the Defender; will not hire on permanently' },
+    searcy: { name: 'Enlil Searcy', sk: 'Piloting 3, Gunnery 2 (Skill 2) \u00b7 3 Edge \u00b7 Patient', mech: 'Mangonel MNL-3L', bv: 1552, pv: 37, kind: 'temp', fee: 150, alt: 100, altWhy: 'you are the Centauri Lancers or have Erin Searcy', cite: 'Reach p.70: 150 SP per track, 100 SP if part of the Centauri Lancers or with Erin Searcy (Hinterlands)' },
+    lion: { name: 'Le Lion d\u2019Or', sk: 'Manatee-class DropShip', kind: 'lion', cite: 'Reach p.70: 1,000 SP and 100 SP / month maintenance (see Le Lion d\u2019Or, pp.70\u201371)' }
+  };
+  /* Purchase Options tables: 1D6 subtable (1-2 A, 3-4 B, 5-6 C), then 1D6 — [name, BV, PV] as printed */
+  var PT = {
+    seafox: { name: 'Clan Sea Fox Purchase Options', cite: 'Reach p.176', t: [
+      [['Dasher II', 522, 22], ['Locust LCT-7V', 585, 25], ['Spider SDR-8M', 621, 26], ['Jenner IIC', 1047, 29], ['Piranha 5', 1132, 33], ['Havoc HVC-P6', 1255, 36]],
+      [['Crab CRB-27b', 1308, 33], ['Shadow Hawk SHD-7H', 1394, 30], ['Griffin IIC', 1608, 31], ['Gravedigger GDR-1D', 1707, 65], ['Coyotl Prime', 1974, 48], ['Lament LMT-2R', 1999, 43]],
+      [['Vulture Mk IV Prime', 2110, 46], ['Cyclops CP-11-B', 2145, 50], ['Jade Hawk JHK-03', 2160, 47], ['Ostsol C', 2277, 41], ['Phoenix Hawk IIC 10', 2762, 46], ['Mad Cat Mk IV Prime', 2781, 52]]] },
+    dc: { name: 'Draconis Combine Purchase Options', cite: 'Reach p.178', t: [
+      [['Venom SDR-9KA', 865, 27], ['Panther PNT-12A', 982, 24], ['Jenner JR7-C3', 1069, 31], ['Cricket RWN-01', 1169, 31], ['Chimera CMA-1S', 1173, 26], ['Avatar AV-1O', 1395, 37]],
+      [['Jenner IIC 5', 1440, 38], ['Griffin IIC', 1608, 31], ['Mauler MAL-1K', 1622, 40], ['Black Hawk-KU-O', 1731, 46], ['Archer ARC-9M', 1811, 42], ['Shadow Cat III Prime', 2021, 45]],
+      [['Warhammer WHM-10K', 2033, 39], ['Lancelot LNC25-09', 2099, 42], ['Marauder II MAD-6C', 2346, 50], ['Katana (Crockett) CRK-5006-1', 2363, 48], ['Atlas AS8-KE', 2658, 53], ['Gunslinger GUN-3ERD', 2844, 49]]] },
+    fs: { name: 'Federated Suns Purchase Options', cite: 'Reach p.179', t: [
+      [['Javelin JVN-12N', 795, 26], ['Hatchetman HCT-6D', 585, 25], ['Ostscout OTT-8J', 894, 33], ['Legionnaire LGN-2D', 1386, 39], ['Enforcer ENF-5R', 1192, 24], ['Watchman WTC-4DM', 1225, 31]],
+      [['Gunsmith CH11-NG', 1465, 36], ['Ostsol OTL-8E3', 1671, 37], ['Argus AGS-4D', 1638, 42], ['Thanatos TNS-4T', 1760, 43], ['Victor VTR-12D', 1935, 38], ['Caesar CES-5R', 2192, 51]],
+      [['Falconer FLC-8R', 2231, 40], ['Marauder MAD-11D', 2263, 41], ['Black Knight BLK-NT-5H', 2423, 43], ['Atlas III AS7-D3', 2564, 58], ['Sagittaire SGT-14R', 2626, 49], ['Devastator DVS-11', 3170, 57]]] }
+  };
+  function ptRoll(key) { var a = d6(), b = d6(), si = a <= 2 ? 0 : a <= 4 ? 1 : 2, row = PT[key].t[si][b - 1]; return { table: key, sub: 'ABC'[si], d: [a, b], name: row[0], bv: row[1], pv: row[2] }; }
+  window.bt13bTables = { HALL: HALL, MERC: MERC, PT: PT, RATING: RATING, ptRoll: ptRoll };
+
+  /* Le Lion d'Or upgrades (Reach p.71) */
+  var LION_UP = [
+    { k: 'bayBasic', name: '\u2019Mech Bay, Basic', cost: 200, tons: 150, eff: 'Combat drop option only' },
+    { k: 'bayStd', name: '\u2019Mech Bay, Standard', cost: 400, tons: 150, eff: '\u221220% repair cost' },
+    { k: 'bayDeluxe', name: '\u2019Mech Bay, Deluxe', cost: 600, tons: 200, eff: '\u221220% repair cost and available same month' },
+    { k: 'medbay', name: 'MedBay', cost: 200, tons: 50, eff: 'Heal +1 MechWarrior wound per month' },
+    { k: 'sim', name: 'Simulator Pods', cost: 100, tons: 100, eff: 'Train one MechWarrior per month' },
+    { k: 'wbLight', name: 'Weapons Bay, Light', cost: 200, tons: 100, eff: 'Light Air Strike' },
+    { k: 'wbHeavy', name: 'Weapons Bay, Heavy', cost: 400, tons: 150, eff: 'Heavy Air Strike' }
+  ];
+  var LION_TONS = 600, LION_COST = 1000, LION_MAINT = 100;
+  function lion(f) { return f && f.lionDor && f.lionDor.owned ? f.lionDor : null; }
+  function lionN(L, k) { return L && L.up ? (parseInt(L.up[k], 10) || 0) : 0; }
+  function lionTons(L) { return LION_UP.reduce(function (a, u) { return a + lionN(L, u.k) * u.tons; }, 0); }
+  function lionBays(L) { return lionN(L, 'bayBasic') + lionN(L, 'bayStd') + lionN(L, 'bayDeluxe'); }
+  function lionRepairBays(L) { return lionN(L, 'bayStd') + lionN(L, 'bayDeluxe'); }
+  window.bt13bLion = { UP: LION_UP, tons: lionTons, bays: lionBays };
+  /* MedBay: "increases by one the number of Wounds healed each month (to 3/month)" — Reach p.71 */
+  window.bt13bHealCap = function (f) { f = f || hsF(); var L = lion(f); return (L && lionN(L, 'medbay') > 0) ? 3 : 2; };
+
+  /* =====================================================================
+     1) SALVAGE YARD (post-track)
+     ===================================================================== */
+  var YARD = { q: '', hits: [] };
+  function yardState(f, create) { if (!f) return null; if (!f.salvYard && create) f.salvYard = { wrecks: [], log: [] }; if (f.salvYard && !Array.isArray(f.salvYard.wrecks)) f.salvYard.wrecks = []; if (f.salvYard && !Array.isArray(f.salvYard.log)) f.salvYard.log = []; return f.salvYard || null; }
+  /* Reach p.156 Alpha Strike salvage check target numbers */
+  var AS_CLS = { mech: ['BattleMech', 4], v6: ['Aerospace fighter / combat vehicle / IndustrialMech', 6], v8: ['DropShip / ProtoMech / support vehicle', 8], inf: ['Infantry (not salvageable)', null] };
+  function asCls(w) {
+    if (w.cls && AS_CLS[w.cls]) return w.cls;
+    var t = String(w.type || '').toLowerCase();
+    if (t === 'mech') return 'mech'; if (t === 'vehicle') return 'v6'; if (t === 'proto') return 'v8'; if (t === 'ba' || /infantry/.test(t)) return 'inf';
+    return null;   // MUL "Other": pick the class
+  }
+  function asSalvTn(w) { var k = asCls(w); return k ? AS_CLS[k][1] : undefined; }   /* Reach p.156: 4+ 'Mechs; 6+ fighters, combat vehicles, IndustrialMechs; 8+ DropShips, ProtoMechs, support vehicles; infantry not salvageable */
+  function yardRights(c) {
+    var key = (typeof hsSalvageRightsKey === 'function') ? hsSalvageRightsKey(c) : 'None';
+    if (!c) key = 'None';
+    var pct = key === 'Exchange' ? 25 : key === 'None' ? 0 : (parseInt(key, 10) || 0);
+    return { key: key, pct: pct, exchange: key === 'Exchange', none: key === 'None' || pct <= 0 && key !== 'Exchange', canBuy: key !== 'Exchange' && key !== 'None' && pct > 0 };
+  }
+  function wreckValue(w, f) { return (typeof hsSalvPrice === 'function') ? hsSalvPrice(isAS(f) ? w.pv : w.bv, f) : Math.floor((w.bv || 0) / 2); }
+  function wreckSalvageable(w, f) {
+    if (w.truly) return false;
+    if (isAS(f)) {
+      if (w.cause === 'ammo') return false;
+      if (w.cause === 'crit') return true;
+      var tn = asSalvTn(w); if (tn == null) return false;
+      return !!(w.check && w.check.t >= tn);
+    }
+    return true;
+  }
+  function wreckPending(w, f) { if (!isAS(f) || w.truly || w.cause === 'ammo' || w.cause === 'crit') return false; var tn = asSalvTn(w); return tn === undefined || (tn != null && !w.check); }
+  function yardTotals(f, c) {
+    var Y = yardState(f, false), R = yardRights(c), list = Y ? Y.wrecks : [];
+    var value = 0, buy = 0, rows = [];
+    list.forEach(function (w) {
+      var ok = wreckSalvageable(w, f), v = wreckValue(w, f);
+      if (ok) value += v;
+      var b = ok && R.canBuy && w.choice === 'buy';
+      if (b) buy += v;
+      rows.push({ w: w, ok: ok, v: v, buy: b, share: ok ? Math.floor(v * R.pct / 100) : 0 });
+    });
+    var payout = Math.floor(value * R.pct / 100);
+    return { R: R, rows: rows, value: value, payout: payout, buy: buy, net: payout - buy, pending: list.some(function (w) { return wreckPending(w, f); }) };
+  }
+  window.bt13bYardTotals = function () { var f = hsF(); return yardTotals(f, typeof hsContract === 'function' ? hsContract() : null); };
+  function yardHtml() {
+    var f = hsF(); if (!f) return '<p>No Hot Spots force.</p>';
+    var c = hsContract(), T = yardTotals(f, c), R = T.R, as = isAS(f), VL = as ? 'PV' : 'BV';
+    var h = '<div class="b13b-head"><h2>SALVAGE YARD</h2><button type="button" class="btn-grey btn-sm" onclick="b13bClose(\'b13bYard\')">CLOSE</button></div>';
+    h += '<p class="b13b-cite">After a track you completed: tap each enemy wreck. Salvage is valued at its selling price (' + (as ? 'PV \u00d7 20' : 'BV \u00f7 2') + ', Reach p.33), then your contract\u2019s Salvage Rights are applied and paid; you may then buy any salvaged unit at its selling price (Reach p.32). Truly destroyed units cannot be salvaged (Reach p.33)' + (as ? '; Alpha Strike wrecks need a salvage check (Reach p.156)' : '') + '.</p>';
+    h += '<div class="b13b-rights ' + (R.canBuy ? 'ok' : R.exchange ? 'ex' : 'no') + '">Contract: <b>' + E(c ? c.name || 'Active contract' : 'no active contract') + '</b> \u00b7 Salvage Rights <b>' + E(R.key) + '</b>' +
+      (R.exchange ? ' \u2014 paid one-quarter of the salvage value, <b>cannot purchase</b> salvaged units; the SP must be used for repairs this month or is lost (Reach pp.27, 32)' : R.none ? ' \u2014 no salvage is paid; BUY IT is not offered (no salvage rights)' : ' \u2014 ' + R.pct + '% of the salvage value is paid') + '</div>';
+    h += '<div class="b13b-row"><input type="search" id="b13bYardQ" placeholder="enemy unit (2+ letters: atlas, AS7-D\u2026)" value="' + E(YARD.q) + '" oninput="b13bYardSearch(this.value)" autocomplete="off"><button type="button" class="btn-grey btn-sm" onclick="b13bYardManual()">+ MANUAL ' + VL + '</button></div>';
+    h += '<div id="b13bYardHits" class="b13b-hits">' + yardHitsHtml() + '</div>';
+    if (!T.rows.length) h += '<p class="b13b-muted">No wrecks yet.</p>';
+    else {
+      h += '<table class="b13b-tbl"><thead><tr><th>Wreck</th><th>' + VL + '</th><th>Value</th><th>' + (as ? 'Salvage check (p.156)' : 'Condition (p.33)') + '</th><th>Your share</th><th>Choice</th><th></th></tr></thead><tbody>';
+      T.rows.forEach(function (r, i) {
+        var w = r.w, cond;
+        if (as) {
+          var tn = asSalvTn(w), ck = asCls(w);
+          cond = '<select class="b13b-cls" onchange="b13bYardSet(' + i + ',\'cls\',this.value)">' + (ck ? '' : '<option value="">unit class?</option>') + Object.keys(AS_CLS).map(function (k) { return '<option value="' + k + '"' + (ck === k ? ' selected' : '') + '>' + AS_CLS[k][0] + (AS_CLS[k][1] ? ' (' + AS_CLS[k][1] + '+)' : '') + '</option>'; }).join('') + '</select>';
+          cond += '<select onchange="b13bYardSet(' + i + ',\'cause\',this.value)"><option value="">destroyed \u2014 roll</option><option value="crit"' + (w.cause === 'crit' ? ' selected' : '') + '>Unit Destroyed / Crew Killed crit (ground): always salvageable</option><option value="ammo"' + (w.cause === 'ammo' ? ' selected' : '') + '>Ammo / Fuel crit without CASE, or crashed: truly destroyed</option></select>';
+          if (!w.cause) cond += tn === undefined ? '<div class="b13b-note">Pick the unit class first.</div>' : tn == null ? '<div class="b13b-bad">Infantry: not salvageable</div>' :
+            '<div class="b13b-row"><span>2D6 \u2265 ' + tn + '</span><button type="button" class="btn-grey btn-sm" onclick="b13bYardRoll(' + i + ')">\ud83c\udfb2 ROLL</button><input type="number" min="2" max="12" placeholder="2D6" style="width:58px" value="' + (w.check && w.check.manual ? w.check.t : '') + '" onchange="b13bYardRoll(' + i + ',this.value)">' +
+              (w.check ? '<b class="' + (w.check.t >= tn ? 'b13b-good' : 'b13b-bad') + '">' + E(rollTxt(w.check)) + (w.check.t >= tn ? ' SALVAGEABLE' : ' TRULY DESTROYED') + '</b>' : '<span class="b13b-muted">not rolled</span>') + '</div>';
+        } else {
+          cond = '<label class="b13b-chk"><input type="checkbox"' + (w.truly ? ' checked' : '') + ' onchange="b13bYardSet(' + i + ',\'truly\',this.checked)"> truly destroyed (CT internal structure gone)</label>';
+        }
+        var dis = !r.ok || !R.canBuy;
+        h += '<tr class="' + (r.ok ? '' : 'b13b-dropped') + '"><td>' + E(w.name) + (w.type ? ' <small>' + E(w.type) + '</small>' : '') + '</td><td>' + N(as ? w.pv : w.bv) + '</td><td>' + N(r.v) + ' SP</td><td>' + cond + '</td><td>' + (r.ok ? N(r.share) + ' SP' : '\u2014 dropped') + '</td>' +
+          '<td><div class="b13b-seg"><button type="button" class="' + (w.choice !== 'buy' || dis ? 'on' : '') + '" onclick="b13bYardSet(' + i + ',\'choice\',\'sp\')"' + (r.ok ? '' : ' disabled') + '>TAKE SP</button><button type="button" class="' + (w.choice === 'buy' && !dis ? 'on' : '') + '" onclick="b13bYardSet(' + i + ',\'choice\',\'buy\')"' + (dis ? ' disabled title="' + (R.exchange ? 'Exchange rights: you cannot purchase salvaged units (Reach p.32)' : 'Not available') + '"' : ' title="Buy at the selling price (' + N(r.v) + ' SP); joins your TO&amp;E as Reserve, Destroyed (repairable) \u2014 repair it before use (Reach p.32)"') + '>BUY IT</button></div></td>' +
+          '<td><button type="button" class="btn-grey btn-sm" onclick="b13bYardDel(' + i + ')" aria-label="remove">\u2715</button></td></tr>';
+      });
+      h += '</tbody></table>';
+      h += '<div class="b13b-sum"><span>Salvage value <b>' + N(T.value) + ' SP</b></span><span>Rights ' + E(R.key) + ' \u2192 payout <b>' + N(T.payout) + ' SP</b>' + (R.exchange ? ' (repairs only)' : '') + '</span><span>Purchases <b>\u2212' + N(T.buy) + ' SP</b></span><span class="b13b-net">NET <b>' + sgn(T.net) + ' SP</b></span></div>';
+      h += '<div class="b13b-acts"><button type="button" class="btn" id="b13bYardPost" onclick="b13bYardPost()"' + (T.pending ? ' disabled title="Roll every salvage check first"' : '') + '>POST TO LEDGER (one itemized line)</button><button type="button" class="btn-grey" onclick="b13bYardClear()">CLEAR LIST</button></div>';
+      h += '<p class="b13b-cite">Do not also log this salvage in the checklist \u201cSalvage\u201d step, or it is counted twice. Multiple players sharing salvage (Reach p.39) and ransom (p.32) stay in SALVAGE CLAIM.</p>';
+    }
+    var Y = yardState(f, false);
+    if (Y && Y.log.length) h += '<details class="b13b-log"><summary>Earlier yard posts (' + Y.log.length + ')</summary>' + Y.log.slice(0, 10).map(function (l) { return '<div>' + E(l.d + ' M' + l.m + ': ' + l.txt) + '</div>'; }).join('') + '</details>';
+    return h;
+  }
+  function yardHitsHtml() {
+    if (!YARD.hits.length) return YARD.q.length >= 2 ? '<span class="b13b-muted">No unit found \u2014 use + MANUAL.</span>' : '';
+    var as = isAS(hsF());
+    return YARD.hits.map(function (u, i) { return '<button type="button" class="b13b-hit" onclick="b13bYardAdd(' + i + ')">' + E(u.name) + ' <small>' + (as ? N(u.pv) + ' PV' : N(u.bv) + ' BV') + (u.tons ? ' \u00b7 ' + u.tons + 't' : '') + '</small></button>'; }).join('');
+  }
+  window.b13bYardOpen = function () { YARD.q = ''; YARD.hits = []; modal('b13bYard', yardHtml(), true); };
+  function yardRedraw() { if (document.getElementById('b13bYard')) modal('b13bYard', yardHtml(), true); }
+  window.b13bYardSearch = function (q) {
+    YARD.q = String(q || ''); var hits = [];
+    try { if (typeof mulDbEnsureSync === 'function') mulDbEnsureSync(); } catch (e) {}
+    try { hits = (typeof mulSearch === 'function' ? mulSearch(YARD.q, 12) : []) || []; } catch (e) { hits = []; }
+    YARD.hits = hits.map(function (h) { var n = h && (h.name || h.n) || ''; var m = (typeof mulLookup === 'function' && n) ? mulLookup(n) : null; return m || { name: n, bv: h.bv | 0, pv: h.pv | 0, tons: h.tons | 0, tech: h.tech || 'IS', type: h.type || 'Mech' }; }).filter(function (x) { return x && x.name; });
+    var el = document.getElementById('b13bYardHits'); if (el) el.innerHTML = yardHitsHtml();
+  };
+  function yardPush(u) { var f = hsF(); var Y = yardState(f, true); Y.wrecks.push({ name: u.name, bv: u.bv | 0, pv: u.pv | 0, tons: u.tons | 0, tech: u.tech || 'IS', type: u.type || 'Mech', size: u.size | 0, choice: 'sp' }); hsPersist(); YARD.q = ''; YARD.hits = []; yardRedraw(); }
+  window.b13bYardAdd = function (i) { var u = YARD.hits[i]; if (u) yardPush(u); };
+  window.b13bYardAddUnit = function (u) { yardPush(u); };
+  window.b13bYardManual = function () {
+    var f = hsF(), as = isAS(f);
+    var name = prompt('Wreck name:', YARD.q || 'Enemy unit'); if (name === null) return;
+    var v = prompt(as ? 'Point Value (PV):' : 'Battle Value (BV):', ''); if (v === null) return;
+    var n = Math.max(0, parseInt(v, 10) || 0);
+    yardPush({ name: (name || '').trim() || 'Enemy unit', bv: as ? 0 : n, pv: as ? n : 0, type: 'Mech' });
+  };
+  window.b13bYardSet = function (i, k, v) {
+    var f = hsF(), Y = yardState(f, false); if (!Y || !Y.wrecks[i]) return; var w = Y.wrecks[i];
+    if (k === 'truly') { if (v) w.truly = true; else delete w.truly; }
+    else if (k === 'cause') { if (v) w.cause = v; else delete w.cause; }
+    else if (k === 'cls') { if (AS_CLS[v]) w.cls = v; else delete w.cls; delete w.check; }
+    else if (k === 'choice') w.choice = v === 'buy' ? 'buy' : 'sp';
+    hsPersist(); yardRedraw();
+  };
+  window.b13bYardRoll = function (i, manual) {
+    var f = hsF(), Y = yardState(f, false); if (!Y || !Y.wrecks[i]) return;
+    if (manual !== undefined && !(intOr(manual, 0) >= 2 && intOr(manual, 0) <= 12)) { delete Y.wrecks[i].check; }
+    else Y.wrecks[i].check = roll2(manual);
+    hsPersist(); yardRedraw();
+  };
+  window.b13bYardDel = function (i) { var f = hsF(), Y = yardState(f, false); if (!Y) return; Y.wrecks.splice(i, 1); hsPersist(); yardRedraw(); };
+  window.b13bYardClear = function () { var f = hsF(), Y = yardState(f, false); if (!Y || !Y.wrecks.length) return; if (!confirm('Clear the salvage yard list (nothing is posted)?')) return; Y.wrecks = []; hsPersist(); yardRedraw(); };
+  window.b13bYardPost = function () {
+    var f = hsF(); if (!f) return false; var c = hsContract(), T = yardTotals(f, c), R = T.R, as = isAS(f), VL = as ? 'PV' : 'BV';
+    if (!T.rows.length) return false;
+    if (T.pending) { alert('Roll the salvage check for every Alpha Strike wreck first (Reach p.156).'); return false; }
+    var items = T.rows.map(function (r) { var w = r.w; return w.name + ' ' + VL + ' ' + (as ? w.pv : w.bv) + (r.ok ? ' \u2192 ' + r.v + ' SP' + (r.buy ? ' [BUY \u2212' + r.v + ']' : '') : ' [truly destroyed \u2014 dropped]'); });
+    var label = 'Salvage Yard (Rights ' + R.key + ', Reach p.32): ' + items.join('; ') + ' | value ' + T.value + ' SP \u00d7 ' + (R.exchange ? '1/4 (Exchange, repairs only)' : R.pct + '%') + ' = ' + T.payout + ' SP' + (T.buy ? '; purchases \u2212' + T.buy + ' SP' : '') + '; net ' + sgn(T.net) + ' SP';
+    if (!confirm('POST ONE LEDGER LINE: ' + sgn(T.net) + ' SP?\n\n' + label + (T.buy ? '\n\nBought units join the TO&E as RESERVE, Destroyed (repairable).' : ''))) return false;
+    hsAppendLedger(label, T.net);
+    var Y = yardState(f, true), bought = [];
+    T.rows.forEach(function (r) {
+      if (!r.buy) return; var w = r.w, u = hsNewUnitFor(f, w.name);
+      if (as) { u.pv = w.pv | 0; if (w.size) u.size = w.size; else if (w.tons && typeof hsAsSizeFromTons === 'function') u.size = hsAsSizeFromTons(w.tons, w.type); }
+      else { u.bv = w.bv | 0; if (w.tons) u.tons = w.tons; }
+      if (w.tech) u.tech = w.tech; if (w.type) u.type = w.type;
+      u.status = 'Reserve'; u.repairState = 'destroyed';
+      f.units.push(u); bought.push(w.name);
+    });
+    Y.log.unshift({ d: new Date().toISOString().slice(0, 10), m: month(f), txt: sgn(T.net) + ' SP' + (bought.length ? '; bought ' + bought.join(', ') : '') });
+    if (Y.log.length > 30) Y.log.length = 30;
+    Y.wrecks = [];
+    save(); yardRedraw();
+    return true;
+  };
+
+  /* =====================================================================
+     4) HIRING HALL + 5) LE LION D'OR — panel on the month (checklist) screen
+     ===================================================================== */
+  var HUI = { open: false, man: { board: '', sale: '' } };
+  function hv(f, create) { if (!f) return null; if (!f.hallVisit && create) f.hallVisit = { hall: 'tybalt', visits: {}, temps: [] }; var H = f.hallVisit; if (H) { if (!H.visits || typeof H.visits !== 'object') H.visits = {}; if (!Array.isArray(H.temps)) H.temps = []; if (!HALL[H.hall]) H.hall = 'tybalt'; } return H || null; }
+  function hallRepairPct(f) { var H = hv(f, false); return (H && H.atHall && H.repairAtHall) ? RATING[HALL[H.hall].rating] : 100; }
+  window.bt13bHallRepairPct = hallRepairPct;
+  function activeTemp(H, k) { return H && H.temps.some(function (t) { return t.k === k && !t.released; }); }
+  function namedHired(H, k) { return activeTemp(H, k); }
+  function priceOf(f, m) { return isAS(f) ? (m.pv | 0) * ((typeof HS_AS !== 'undefined' && HS_AS.buyPerPv) || 40) : (m.bv | 0); }   /* Reach p.33 Purchase Unit = BV or PV x 40 */
+  function resolveBoard(f, hallKey, t, choice) {
+    var H = hv(f, false), res = HALL[hallKey].board(t), note = '', table = null;
+    if (hallKey === 'tybalt') {
+      if (res === 'lion' && f.lionDor && f.lionDor.owned) {
+        if (!choice) return { res: 'lionChoice', note: 'Le Lion d\u2019Or has already been hired: choose the 9 result, the 10 result, or a Veteran with a \u2019Mech (Federated Suns table) \u2014 Reach p.69.' };
+        res = choice; note = 'Le Lion d\u2019Or already hired \u2014 you chose ' + (choice === 'vetmech' ? 'a Veteran with \u2019Mech' : MERC[choice].name) + ' (Reach p.69).';
+      }
+      if ((res === 'peretz' || res === 'frankie') && namedHired(H, res)) { note = MERC[res].name + ' is already hired: Veteran with \u2019Mech, roll on the Federated Suns table instead (Reach p.69).'; res = 'vetmech'; table = 'fs'; }
+      if (res === 'vetmech' && !table) table = 'fs';
+    } else {
+      if ((res === 'burdnak' || res === 'raisho' || res === 'searcy') && namedHired(H, res)) { note = MERC[res].name + ' is already hired: Veteran MechWarrior (Gunnery 3, Piloting 4) with a \u2019Mech from the Sea Fox Purchase Table (Reach p.70).'; res = 'vetmech'; }
+      if (res === 'vetmech') table = 'seafox';
+    }
+    var out = { res: res, note: note };
+    if (table) out.mech = ptRoll(table);
+    if (res === 'frankie') { var fr = roll2(); out.frankie = fr; out.fee = fr.t >= 11 ? 100 : fr.t <= 5 ? 300 : 200; }
+    return out;
+  }
+  window.b13bHallVisit = function () {
+    var f = hsF(); if (!f) return false; var H = hv(f, true), m = month(f);
+    if (H.visits[m]) { alert('Already visited the ' + HALL[H.hall].name + ' hall in month ' + m + ' (the Mercenary Board and the \u2019Mechs-for-sale roll are once per month, Reach pp.69\u201370).'); return false; }
+    var hall = HALL[H.hall], br = roll2(HUI.man.board), sr = roll2(HUI.man.sale), board = resolveBoard(f, H.hall, br.t);
+    board.roll = br;
+    var n = 0; hall.sale.forEach(function (s) { if (!n && sr.t >= s[0]) n = s[1]; });
+    var mechs = []; for (var i = 0; i < n; i++) mechs.push(ptRoll(hall.saleTable));
+    H.visits[m] = { hall: H.hall, d: new Date().toISOString().slice(0, 10), board: board, sale: { roll: sr, n: n, mechs: mechs } };
+    HUI.man = { board: '', sale: '' }; HUI.open = true;
+    save(); return H.visits[m];
+  };
+  window.b13bHallLionChoice = function (choice) {
+    var f = hsF(), H = hv(f, false), V = H && H.visits[month(f)]; if (!V || V.board.res !== 'lionChoice') return;
+    var b = resolveBoard(f, V.hall, 11, choice); b.roll = V.board.roll; V.board = b; save();
+  };
+  function tempAdd(f, H, k, extra) { var M = MERC[k] || {}; var t = { id: 'th' + Date.now().toString(36), k: k, name: (extra && extra.name) || M.name, fee: (extra && extra.fee != null) ? extra.fee : M.fee, bonus: M.bonus || 0, mech: (extra && extra.mech) || M.mech || '', m: month(f), paid: 0 }; H.temps.push(t); return t; }
+  window.b13bHallAct = function (what, idx) {
+    var f = hsF(); if (!f) return false; var H = hv(f, false); if (!H) return false; var m = month(f), V = H.visits[m]; if (!V) return false;
+    if (what === 'pass') { V.board.done = 'pass'; save(); return true; }
+    if (what === 'mpass') { if (V.sale.mechs[idx]) V.sale.mechs[idx].done = 'pass'; save(); return true; }
+    if (what === 'mbuy') {
+      var mm = V.sale.mechs[idx]; if (!mm || mm.done) return false; var price = priceOf(f, mm);
+      if (!confirm('BUY ' + mm.name + ' for ' + N(price) + ' SP (' + (isAS(f) ? 'PV ' + mm.pv + ' \u00d7 40' : 'BV ' + N(mm.bv)) + ', Reach p.33)?\nIt joins the TO&E as RESERVE.')) return false;
+      hsAppendLedger('Buy \u2019Mech: ' + mm.name + ' (' + HALL[V.hall].name + ' hall, ' + PT[mm.table].name + ' ' + PT[mm.table].cite + ')', -price);
+      addUnit(f, mm.name, mm.bv, mm.pv, 'Reserve'); mm.done = 'buy'; save(); return true;
+    }
+    var b = V.board, M = MERC[b.res]; if (!M || b.done) return false;
+    if (M.kind === 'crew') {
+      if (!confirm('Hire a Regular Dispossessed MechWarrior (Piloting 5, Gunnery 4) for 100 SP (Reach pp.69, 33)? Non-named crew are not listed as pilots; assign them to a unit.')) return false;
+      hsAppendLedger('Hire MechWarrior: Regular Dispossessed (P5/G4), ' + HALL[V.hall].name + ' hall \u2014 Reach p.69', -M.cost); b.done = 'hired';
+    } else if (M.kind === 'named') {
+      var named = (f.pilots || []).filter(function (p) { return p.isNamed; }).length;
+      if (named >= 4) { alert('You already have 4 named pilots \u2014 a player may not have more than four (Reach p.31).'); return false; }
+      var nm = prompt('Veteran Dispossessed \u2014 named pilot for 500 SP (300 SP Gunnery + 100 SP Piloting = Gunnery 3, Piloting 4). Callsign:', 'Veteran'); if (nm === null) return false;
+      var p = hsDefaultPilot((nm || '').trim() || 'Veteran', 0); p.gunSpSpent = 300; p.pilSpSpent = 100; try { hsSyncSkillsFromSp(p); } catch (e) {}
+      f.pilots.push(p); hsAppendLedger('Hire named pilot: ' + p.name + ' (Veteran Dispossessed, ' + HALL[V.hall].name + ' hall \u2014 Reach p.69)', -M.cost); b.done = 'hired';
+    } else if (M.kind === 'temp') {
+      var fee = b.res === 'frankie' ? b.fee : M.fee, mech = b.mech ? b.mech.name : M.mech;
+      tempAdd(f, H, b.res, { fee: fee, mech: mech, name: M.name + (b.res === 'vetmech' ? ' (' + mech + ')' : '') }); b.done = 'hired';
+    } else if (M.kind === 'lion') {
+      if (f.lionDor && f.lionDor.owned) return false;
+      if (!confirm('Fund Le Lion d\u2019Or: 1,000 SP now and 100 SP / month maintenance (not covered by base pay) \u2014 Reach pp.70\u201371?')) return false;
+      hsAppendLedger('Le Lion d\u2019Or DropShip: repairs funded (Reach p.70)', -LION_COST);
+      f.lionDor = { owned: true, bought: new Date().toISOString().slice(0, 10), m: m, up: {}, maint: {}, drops: {}, trans: {} };
+      b.done = 'hired';
+    }
+    save(); return true;
+  };
+  window.b13bTemp = function (id, what) {
+    var f = hsF(), H = hv(f, false); if (!H) return; var t = H.temps.find(function (x) { return x.id === id; }); if (!t) return;
+    if (what === 'pay' || what === 'payalt') {
+      var M = MERC[t.k] || {}, fee = what === 'payalt' && M.alt != null ? M.alt : t.fee;
+      hsAppendLedger('Temporary hire, one track: ' + t.name + ' \u2014 ' + fee + ' SP' + (what === 'payalt' ? ' (' + M.altWhy + ')' : '') + ' (Reach pp.69\u201370)', -fee); t.paid = (t.paid | 0) + 1;
+    } else if (what === 'bonus') { hsAppendLedger('Temporary hire success bonus: ' + t.name + ' \u2014 50 SP (Reach p.69)', -50); }
+    else if (what === 'release') { if (!confirm('Release ' + t.name + '?')) return; t.released = true; }
+    save();
+  };
+  function addUnit(f, name, bv, pv, status) {
+    var u = hsNewUnitFor(f, name), m = null; try { m = typeof mulLookup === 'function' ? mulLookup(name) : null; } catch (e) {}
+    if (isAS(f)) { u.pv = pv | 0; if (m && m.tons && typeof hsAsSizeFromTons === 'function') u.size = hsAsSizeFromTons(m.tons, m.type); }
+    else { u.bv = bv | 0; if (m && m.tons) u.tons = m.tons; }
+    if (m && m.tech) u.tech = m.tech; else if (/IIC|Prime|\bC\b|Clan/.test(name)) u.tech = 'Clan';
+    if (m && m.type) u.type = m.type;
+    u.status = status || 'Reserve'; f.units.push(u); return u;
+  }
+  window.b13bHallSet = function (k, v) {
+    var f = hsF(); if (!f) return; var H = hv(f, true);
+    if (k === 'hall') H.hall = HALL[v] ? v : 'tybalt';
+    else if (k === 'atHall') { if (v) H.atHall = true; else { delete H.atHall; delete H.repairAtHall; } }
+    else if (k === 'repairAtHall') { if (v) { H.repairAtHall = true; H.atHall = true; } else delete H.repairAtHall; }
+    save();
+  };
+  window.b13bHallToggle = function () { HUI.open = !HUI.open; hallMount(true); };
+  window.b13bHallMan = function (k, v) { HUI.man[k] = v; };
+  /* ---- Le Lion d'Or ---- */
+  window.b13bLionBuy = function (k) {
+    var f = hsF(), L = lion(f); if (!L) return false; var u = LION_UP.find(function (x) { return x.k === k; }); if (!u) return false;
+    var used = lionTons(L);
+    if (used + u.tons > LION_TONS) { alert(u.name + ' needs ' + u.tons + ' tons; only ' + (LION_TONS - used) + ' of 600 tons are left (Reach p.71).'); return false; }
+    if (!confirm('Buy ' + u.name + ' for ' + u.cost + ' SP (' + u.tons + ' tons)? Effect: ' + u.eff + ' (Reach p.71).')) return false;
+    if (!L.up) L.up = {}; L.up[k] = lionN(L, k) + 1;
+    hsAppendLedger('Le Lion d\u2019Or upgrade: ' + u.name + ' (' + u.tons + ' t) \u2014 Reach p.71', -u.cost); save(); return true;
+  };
+  window.b13bLionUndo = function (k) {
+    var f = hsF(), L = lion(f); if (!L || lionN(L, k) <= 0) return false; var u = LION_UP.find(function (x) { return x.k === k; });
+    if (!confirm('Remove one ' + u.name + ' and refund ' + u.cost + ' SP (undo a mistaken purchase)?')) return false;
+    L.up[k] = lionN(L, k) - 1; if (!L.up[k]) delete L.up[k];
+    hsAppendLedger('Undo Le Lion d\u2019Or upgrade: ' + u.name, u.cost); save(); return true;
+  };
+  function transStd(scale) { return 300 * scale; }   /* travel 300 x Scale (Hinterlands p.18, as the checklist) */
+  function transLion(scale) { return scale <= 1 ? Math.round(150 * scale) : 300 * (scale - 1); }   /* Reach p.71: one Scale lower, or half at Scale 1 */
+  window.bt13bTransport = { std: transStd, lion: transLion };
+  window.b13bLionTransport = function () {
+    var f = hsF(), L = lion(f), c = hsContract(); if (!L || !c) return false; if (!L.trans) L.trans = {};
+    if (L.trans[c.id] != null) { alert('Already posted for this contract.'); return false; }
+    var sc = parseFloat(c.scale) || f.contractScale || 1, sv = transStd(sc) - transLion(sc);
+    if (!confirm('Le Lion d\u2019Or transport: you pay ' + transLion(sc) + ' SP instead of ' + transStd(sc) + ' SP. Post the saving +' + sv + ' SP? (Any contract transport pay above your cost is yours to keep \u2014 Reach p.71.)')) return false;
+    hsAppendLedger('Le Lion d\u2019Or transport saving: ' + transStd(sc) + ' \u2192 ' + transLion(sc) + ' SP (Scale ' + sc + ', Reach p.71)', sv); L.trans[c.id] = sv; save(); return true;
+  };
+  window.b13bLionDrop = function () {
+    var f = hsF(), L = lion(f), c = hsContract(); if (!L || !c) return false; if (!L.drops) L.drops = {};
+    var sel = document.getElementById('b13bDropTrack'), tr = sel ? sel.value : '';
+    if (L.drops[c.id]) { alert('Combat drop already used on this contract (once per contract, Reach p.71).'); return false; }
+    if (!lionBays(L)) { alert('A combat drop needs at least one \u2019Mech Bay.'); return false; }
+    if (/extraction|breakthrough/i.test(tr)) { alert('A combat drop cannot be used on an Extraction or Breakthrough track (Reach p.71).'); return false; }
+    L.drops[c.id] = { m: month(f), track: tr || 'track', n: lionBays(L) }; save(); return true;
+  };
+  window.b13bLionDropUndo = function () { var f = hsF(), L = lion(f), c = hsContract(); if (L && c && L.drops && L.drops[c.id]) { delete L.drops[c.id]; save(); } };
+  window.b13bLionBay = function () {
+    var f = hsF(), L = lion(f), c = hsContract(); if (!L) return false; var nb = lionRepairBays(L); if (!nb) return false;
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('.b13b-bayu:checked')).slice(0, nb);
+    var sup = (c && c.supportType === 'Straight') ? (parseInt(c.supportPct, 10) || 0) : 0, pct = Math.max(0, Math.min(20, 100 - sup));
+    var cost = 0, names = [];
+    boxes.forEach(function (b) { var u = (f.units || []).find(function (x) { return x.id === b.value; }); if (u) { cost += hsUnitRepairCostFor(u, hsUnitRepairState(u)); names.push(u.name); } });
+    if (!names.length) { alert('Tick the unit(s) repaired in a Standard / Deluxe \u2019Mech Bay (one per bay per track).'); return false; }
+    var credit = Math.floor(cost * pct / 100);
+    if (!confirm('\u2019Mech Bay discount: ' + names.join(', ') + ' \u2014 repair ' + cost + ' SP \u00d7 ' + pct + '% = +' + credit + ' SP.\nStacks with Support (' + sup + '% Straight); you never get money back beyond the full repair cost (Reach p.71).')) return false;
+    hsAppendLedger('Le Lion d\u2019Or \u2019Mech Bay \u221220% repair: ' + names.join(', ') + ' (' + cost + ' SP \u00d7 ' + pct + '%, Reach p.71)', credit); save(); return true;
+  };
+  window.bt13bBayPct = function (c) { var sup = (c && c.supportType === 'Straight') ? (parseInt(c.supportPct, 10) || 0) : 0; return Math.max(0, Math.min(20, 100 - sup)); };
+  function hallHtml(f) {
+    var H = hv(f, false) || { hall: 'tybalt', visits: {}, temps: [] }, hall = HALL[H.hall], m = month(f), V = H.visits[m], L = lion(f);
+    var pct = RATING[hall.rating];
+    var h = '<div class="b13b-hallbar"><button type="button" class="b13b-fold" onclick="b13bHallToggle()" aria-expanded="' + HUI.open + '">' + (HUI.open ? '\u25be' : '\u25b8') + '</button>' +
+      '<b>HIRING HALL</b><span class="b13b-chip">' + E(hall.name) + ' \u00b7 Support ' + hall.rating + ' (' + pct + '%)</span>' +
+      (H.repairAtHall ? '<span class="b13b-chip on">REPAIRS AT HALL ' + pct + '%</span>' : '') +
+      '<button type="button" class="btn btn-sm" id="b13bVisitBtn" onclick="b13bHallVisit()&&hsRenderChecklist()"' + (V ? ' disabled title="Already visited this month"' : '') + '>' + (V ? 'VISITED M' + m : 'VISIT HALL') + '</button>' +
+      '<span class="b13b-chip' + (L ? ' on' : '') + '">LE LION D\u2019OR: ' + (L ? lionTons(L) + ' / 600 t' : 'not owned') + '</span></div>';
+    if (!HUI.open) return h;
+    h += '<div class="b13b-hallbody">';
+    h += '<div class="b13b-row"><div class="b13b-seg">' + Object.keys(HALL).map(function (k) { return '<button type="button" class="' + (H.hall === k ? 'on' : '') + '" onclick="b13bHallSet(\'hall\',\'' + k + '\');hsRenderChecklist()">' + HALL[k].name.toUpperCase() + '</button>'; }).join('') + '</div>' +
+      '<label class="b13b-chk"><input type="checkbox"' + (H.atHall ? ' checked' : '') + ' onchange="b13bHallSet(\'atHall\',this.checked);hsRenderChecklist()"> at this hall now</label>' +
+      '<label class="b13b-chk" title="Hiring Hall Support Modifier Table (Reach p.69): A\u2013B 50%, C 75%, D\u2013F 100% of repair / reconfigure / rearm costs. Feeds the REPAIR CALC unit costs."><input type="checkbox" id="b13bRepairAtHall"' + (H.repairAtHall ? ' checked' : '') + ' onchange="b13bHallSet(\'repairAtHall\',this.checked);hsRenderChecklist()"> repairs done at the hall (pay ' + pct + '%)</label></div>';
+    h += '<p class="b13b-cite">Support Rating ' + hall.rating + ': you pay ' + pct + '% of repair, OmniMech reconfiguration and rearm costs done at the hall (Reach p.69). REPAIR CALC unit costs use it automatically while ticked; for rearm / reconfigure enter ' + pct + '% yourself.</p>';
+    if (!V) {
+      h += '<div class="b13b-row"><span class="b13b-muted">Physical dice? Enter them (blank = the app rolls):</span><label>Board 2D6 <input type="number" min="2" max="12" style="width:58px" value="' + E(HUI.man.board) + '" onchange="b13bHallMan(\'board\',this.value)"></label><label>\u2019Mechs for sale 2D6 <input type="number" min="2" max="12" style="width:58px" value="' + E(HUI.man.sale) + '" onchange="b13bHallMan(\'sale\',this.value)"></label></div>';
+    } else {
+      var b = V.board, M = MERC[b.res];
+      h += '<div class="b13b-res"><div class="b13b-reshead">MERCENARY BOARD \u00b7 ' + E(HALL[V.hall].name) + ' \u00b7 2D6 <b>' + E(rollTxt(b.roll)) + '</b> <span class="b13b-cite">Reach pp.69\u201370</span></div>';
+      if (b.res === 'lionChoice') {
+        h += '<p>' + E(b.note) + '</p><div class="b13b-acts"><button type="button" class="btn-grey" onclick="b13bHallLionChoice(\'peretz\');hsRenderChecklist()">9: DAVID PERETZ</button><button type="button" class="btn-grey" onclick="b13bHallLionChoice(\'frankie\');hsRenderChecklist()">10: FRANKIE AMIR</button><button type="button" class="btn-grey" onclick="b13bHallLionChoice(\'vetmech\');hsRenderChecklist()">VETERAN WITH \u2019MECH</button></div>';
+      } else if (M) {
+        h += '<div class="b13b-merc"><b>' + E(M.name) + '</b> <span>' + E(M.sk) + '</span>' + (M.mech ? ' \u00b7 ' + E(M.mech) + ' (' + N(M.bv) + ' BV / ' + M.pv + ' PV)' : '') + (b.mech ? ' \u00b7 \u2019Mech: <b>' + E(b.mech.name) + '</b> (' + N(b.mech.bv) + ' BV / ' + b.mech.pv + ' PV) \u2014 ' + E(PT[b.mech.table].name) + ' ' + PT[b.mech.table].cite + ', 1D6 ' + b.mech.d[0] + ' \u2192 subtable ' + b.mech.sub + ', 1D6 ' + b.mech.d[1] : '') + '</div>';
+        if (b.frankie) h += '<div>Frankie\u2019s price roll 2D6 <b>' + E(rollTxt(b.frankie)) + '</b> \u2192 <b>' + b.fee + ' SP per track</b></div>';
+        if (b.note) h += '<div class="b13b-note">' + E(b.note) + '</div>';
+        h += '<div class="b13b-cite">' + E(M.cite) + '</div>';
+        if (b.done) h += '<div class="b13b-done">' + (b.done === 'pass' ? 'PASSED' : 'HIRED') + '</div>';
+        else h += '<div class="b13b-acts"><button type="button" class="btn" onclick="b13bHallAct(\'hire\')&&hsRenderChecklist()">' + (M.kind === 'lion' ? 'FUND LE LION D\u2019OR (1,000 SP)' : M.kind === 'temp' ? 'HIRE (TEMPORARY)' : 'HIRE (' + M.cost + ' SP)') + '</button><button type="button" class="btn-grey" onclick="b13bHallAct(\'pass\');hsRenderChecklist()">PASS</button></div>';
+      }
+      h += '</div>';
+      var S = V.sale;
+      h += '<div class="b13b-res"><div class="b13b-reshead">\u2019MECHS FOR SALE \u00b7 2D6 <b>' + E(rollTxt(S.roll)) + '</b> \u2192 ' + S.n + ' for sale <span class="b13b-cite">' + E(HALL[V.hall].saleCite) + '</span></div>';
+      S.mechs.forEach(function (mm, i) {
+        h += '<div class="b13b-sale"><span><b>' + E(mm.name) + '</b> ' + N(mm.bv) + ' BV / ' + mm.pv + ' PV \u00b7 1D6 ' + mm.d[0] + ' \u2192 ' + mm.sub + ', 1D6 ' + mm.d[1] + '</span><span>price <b>' + N(priceOf(f, mm)) + ' SP</b></span>' +
+          (mm.done ? '<span class="b13b-done">' + (mm.done === 'buy' ? 'BOUGHT' : 'PASSED') + '</span>' : '<button type="button" class="btn btn-sm" onclick="b13bHallAct(\'mbuy\',' + i + ')&&hsRenderChecklist()">BUY</button><button type="button" class="btn-grey btn-sm" onclick="b13bHallAct(\'mpass\',' + i + ');hsRenderChecklist()">PASS</button>') + '</div>';
+      });
+      h += '</div>';
+    }
+    var temps = H.temps.filter(function (t) { return !t.released; });
+    if (temps.length) {
+      h += '<div class="b13b-res"><div class="b13b-reshead">TEMPORARY HIRES <span class="b13b-cite">paid per track they take part in (Reach pp.69\u201370)</span></div>';
+      temps.forEach(function (t) { var M = MERC[t.k] || {};
+        h += '<div class="b13b-sale"><span><b>' + E(t.name) + '</b> ' + t.fee + ' SP / track \u00b7 tracks paid ' + (t.paid | 0) + '</span><button type="button" class="btn btn-sm" onclick="b13bTemp(\'' + t.id + '\',\'pay\');hsRenderChecklist()">PAY TRACK \u2212' + t.fee + '</button>' +
+          (M.alt != null ? '<button type="button" class="btn-grey btn-sm" title="' + E(M.altWhy) + '" onclick="b13bTemp(\'' + t.id + '\',\'payalt\');hsRenderChecklist()">PAY \u2212' + M.alt + ' (' + E(M.altWhy) + ')</button>' : '') +
+          (t.bonus ? '<button type="button" class="btn-grey btn-sm" onclick="b13bTemp(\'' + t.id + '\',\'bonus\');hsRenderChecklist()">TRACK WON: BONUS \u221250</button>' : '') +
+          '<button type="button" class="btn-grey btn-sm" onclick="b13bTemp(\'' + t.id + '\',\'release\');hsRenderChecklist()">RELEASE</button></div>'; });
+      h += '</div>';
+    }
+    h += lionHtml(f);
+    h += '</div>';
+    return h;
+  }
+  function lionHtml(f) {
+    var L = lion(f), c = hsContract();
+    var h = '<div class="b13b-res b13b-lion"><div class="b13b-reshead">LE LION D\u2019OR \u00b7 Manatee-class DropShip <span class="b13b-cite">Reach pp.70\u201371</span></div>';
+    if (!L) return h + '<p class="b13b-muted">Not owned. It can be funded when the Tybalt Mercenary Board rolls 11\u201312 (1,000 SP, then 100 SP / month maintenance not covered by base pay).</p></div>';
+    var used = lionTons(L), cls = capCls(used, LION_TONS), sc = (c && parseFloat(c.scale)) || f.contractScale || 1;
+    h += '<div class="b13b-row"><span>Maintenance <b>100 SP / month</b>, posted automatically when you advance the month' + (sc <= 1 ? ' (at Scale 1 that makes 600 SP with standard maintenance; base pay stays 500 SP)' : '') + '.</span></div>';
+    h += '<div class="b13b-tons ' + cls + '"><div class="b13b-tonsbar"><i style="width:' + Math.min(100, used / LION_TONS * 100) + '%"></i></div><b>' + used + ' / 600 tons</b> of cargo converted</div>';
+    h += '<table class="b13b-tbl"><thead><tr><th>Upgrade</th><th>Cost</th><th>Tons</th><th>Effect</th><th>Owned</th><th></th></tr></thead><tbody>' + LION_UP.map(function (u) { var n = lionN(L, u.k);
+      return '<tr><td>' + E(u.name) + '</td><td>' + u.cost + ' SP</td><td>' + u.tons + '</td><td>' + E(u.eff) + '</td><td>' + n + '</td><td><button type="button" class="btn btn-sm" onclick="b13bLionBuy(\'' + u.k + '\')&&hsRenderChecklist()"' + (used + u.tons > LION_TONS ? ' disabled' : '') + '>BUY</button>' + (n ? '<button type="button" class="btn-grey btn-sm" onclick="b13bLionUndo(\'' + u.k + '\')&&hsRenderChecklist()" title="undo a mistaken purchase (refund)">\u2212</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>';
+    var eff = [];
+    eff.push('Transport: Scale ' + sc + ' pays ' + transLion(sc) + ' SP instead of ' + transStd(sc) + ' SP (one Scale lower; half at Scale 1). Contract transport pay above your cost is yours to keep.');
+    if (lionBays(L)) eff.push('Combat drop once per contract (not Extraction or Breakthrough): up to ' + lionBays(L) + ' \u2019Mech(s) (one per \u2019Mech Bay); they may extend the deployment area by 12 hexes (24\u201d), land at the end of the first Movement Phase and cannot otherwise move that turn; +2 Target Movement Modifier and +2 to-hit for their own attacks that turn.');
+    if (lionRepairBays(L)) eff.push('Repair discount: one \u2019Mech per Standard / Deluxe bay after each track is repaired and rearmed at \u221220%, stacking with Support (50% support \u2192 you pay 30%); no money back beyond the full cost.' + (lionN(L, 'bayDeluxe') ? ' Deluxe: a unit repaired there is available for the next track even in the same month.' : ''));
+    if (lionN(L, 'medbay')) eff.push('MedBay: heal up to 3 wounds per pilot per month (the HEAL step allows 3).');
+    if (lionN(L, 'sim')) eff.push('Simulator Pods: each trains one off-duty MechWarrior per month; spend up to 200 SP on that MechWarrior.');
+    if (lionN(L, 'wbLight') || lionN(L, 'wbHeavy')) eff.push('Weapons Bay: one free ' + (lionN(L, 'wbHeavy') ? 'Heavy' : 'Light') + ' Air Strike per track (add it to the Battlefield Support deck at no BSP cost).');
+    h += '<ul class="b13b-eff">' + eff.map(function (x) { return '<li>' + E(x) + '</li>'; }).join('') + '</ul>';
+    if (c) {
+      h += '<div class="b13b-row">' + (L.trans && L.trans[c.id] != null ? '<span class="b13b-done">TRANSPORT SAVING POSTED +' + L.trans[c.id] + '</span>' : '<button type="button" class="btn-grey btn-sm" onclick="b13bLionTransport()&&hsRenderChecklist()">POST TRANSPORT SAVING +' + (transStd(sc) - transLion(sc)) + ' SP</button>') + '</div>';
+      if (lionBays(L)) {
+        var D = L.drops && L.drops[c.id];
+        h += '<div class="b13b-row">' + (D ? '<span class="b13b-done">COMBAT DROP USED (M' + D.m + ', ' + E(D.track) + ')</span><button type="button" class="btn-grey btn-sm" onclick="b13bLionDropUndo();hsRenderChecklist()">UNDO</button>' :
+          '<label>Track <select id="b13bDropTrack">' + ['Meeting Engagement', 'Strike', 'Objective Raid', 'Recon', 'Pursuit', 'Defend', 'Retreat', 'Hold the Line', 'Extraction', 'Breakthrough', 'Other'].map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select></label><button type="button" class="btn btn-sm" onclick="b13bLionDrop()&&hsRenderChecklist()">USE COMBAT DROP</button><span class="b13b-muted">once per contract</span>') + '</div>';
+      }
+    }
+    if (lionRepairBays(L)) {
+      var dmg = (f.units || []).filter(function (u) { return u.status !== 'Destroyed' && u.status !== 'Sold' && hsUnitRepairState(u) !== 'operational'; });
+      h += '<div class="b13b-row"><b>\u2019Mech Bay discount</b> (' + lionRepairBays(L) + ' bay' + (lionRepairBays(L) > 1 ? 's' : '') + ', ' + bt13bBayPct(c) + '% after Support):' + (dmg.length ? dmg.map(function (u) { return '<label class="b13b-chk"><input type="checkbox" class="b13b-bayu" value="' + E(u.id) + '"> ' + E(u.name) + ' (' + hsUnitRepairCostFor(u, hsUnitRepairState(u)) + ' SP)</label>'; }).join('') + '<button type="button" class="btn-grey btn-sm" onclick="b13bLionBay()&&hsRenderChecklist()">POST BAY CREDIT</button>' : ' <span class="b13b-muted">no damaged units</span>') + '</div>';
+    }
+    return h + '</div>';
+  }
+  function hallMount(force) {
+    var box = document.getElementById('hsChecklistBox'); if (!box) return;
+    var f = hsF(), host = document.getElementById('b13bHallHost');
+    if (!f) { if (host) host.remove(); return; }
+    if (!host || host.nextElementSibling !== box) { if (host) host.remove(); host = document.createElement('div'); host.id = 'b13bHallHost'; host.className = 'b13b-hall'; box.parentNode.insertBefore(host, box); force = true; }
+    var sig = JSON.stringify([f.id, f.hallVisit || null, f.lionDor || null, month(f), HUI.open, (hsContract() || {}).id || null, isAS(f), (f.units || []).map(function (u) { return u.id + u.repairState + u.status; }).join()]);
+    if (!force && host.getAttribute('data-sig') === sig) return;
+    if (!force && host.contains(document.activeElement) && document.activeElement.tagName !== 'BUTTON') return;
+    host.setAttribute('data-sig', sig); host.innerHTML = hallHtml(f);
+  }
+  window.bt13bHallMount = hallMount;
+  /* Support Rating feeds the existing per-unit repair cost math */
+  if (typeof hsUnitRepairCostFor === 'function') {
+    var _urc = hsUnitRepairCostFor;
+    window.hsUnitRepairCostFor = function (u, code) { var v = _urc.apply(this, arguments); var p = hallRepairPct(hsF()); return p < 100 ? Math.ceil(v * p / 100) : v; };
+  }
+  if (typeof hsRenderRepairCalc === 'function') {
+    var _rrc = hsRenderRepairCalc;
+    window.hsRenderRepairCalc = function () { var r = _rrc.apply(this, arguments); try { var p = hallRepairPct(hsF()); var el = document.querySelector('#hsRepairCalcModal .hs-rc-box h2'); if (p < 100 && el && !document.getElementById('b13bRcHall')) el.insertAdjacentHTML('afterend', '<div class="hs-rule-cite b13b-hallnote" id="b13bRcHall">Repairs at the hiring hall: costs shown at ' + p + '% (Support Rating, Reach p.69).</div>'); } catch (e) {} return r; };
+  }
+  /* Le Lion d'Or maintenance at month advance (Reach p.70: 100 SP / month, not covered by base pay) */
+  if (typeof hsChecklistOnMonthChange === 'function') {
+    var _cmc = hsChecklistOnMonthChange;
+    window.hsChecklistOnMonthChange = function () {
+      var f = hsF(), st = f ? hsChecklistState(f) : null, prev = st ? st.month : null;
+      var r = _cmc.apply(this, arguments);
+      try {
+        var L = lion(f);
+        if (L && st && st.month === prev + 1) {
+          if (!L.maint) L.maint = {};
+          if (!L.maint[prev]) { hsAppendLedger('Le Lion d\u2019Or maintenance, month ' + prev + ' (100 SP, not covered by base pay \u2014 Reach p.70)', -LION_MAINT); L.maint[prev] = true; save(); }
+        }
+      } catch (e) { console.warn('b13b lion maint', e); }
+      return r;
+    };
+  }
+
+  /* =====================================================================
+     3) CONTRACT BUILDER — Reach Random Contracts mode
+     ===================================================================== */
+  var RCM = { man: false, m: {} };
+  function rcLocked(f) { try { var L = bldState && bldState.b13bTybalt; return !!(L && f && L.f === f.id && L.m === month(f)); } catch (e) { return false; } }
+  window.b13bRcMode = function (mode) { var d = bldDraft(true); if (mode === 'reach') d.genMode = 'reach'; else delete d.genMode; bldSave(); };
+  window.b13bRcSet = function (k, v) { var d = bldDraft(true); if (!d.reach) d.reach = { loc: 'tybalt', multi: false }; if (k === 'loc') d.reach.loc = v === 'proserpina' ? 'proserpina' : 'tybalt'; else if (k === 'multi') d.reach.multi = !!v; bldSave(); };
+  window.b13bRcMan = function (on) { RCM.man = !!on; bldRender(); };
+  window.b13bRcManSet = function (k, v) { RCM.m[k] = v; };
+  window.b13bRcRoll = function () {
+    var d = bldDraft(true), f = hsF(); if (!d.reach) d.reach = { loc: 'tybalt', multi: false };
+    if (d.reach.loc === 'tybalt' && rcLocked(f)) { bldMsg('Tybalt has one random contract offer per month (Reach p.143). Advance the Hot Spots month for a new offer.'); return null; }
+    var res = RC.generate(d.reach.loc, !!d.reach.multi, RCM.man ? RCM.m : {});
+    res.month = month(f); d.reach.result = res; RCM.m = {};
+    if (d.reach.loc === 'tybalt' && f) bldState.b13bTybalt = { f: f.id, m: month(f) };
+    bldSave(); return res;
+  };
+  window.b13bRcUse = function (which) {
+    var d = bldDraft(true), R = d.reach && d.reach.result; if (!R) return false; var C = which === 'opp' ? R.opposing : R.primary; if (!C) return false;
+    d.offer.employer = RC.empName[C.employer] || C.employer; d.offer.reachType = RC.hsType(C.type, C.sub); d.offer.lengthMonths = C.length;
+    d.offer.missionType = 'Reach random: ' + RC.typeName[C.type] + (C.sub && C.sub !== RC.typeName[C.type] ? ' (' + C.sub + ')' : ''); d.offer.source = 'reach';
+    RC.order.forEach(function (k) { d.terms[RC.T[k].field] = C.terms[k].step; });
+    d.reach.used = which === 'opp' ? 'opp' : 'primary';
+    bldSave(); bldMsg('Offer copied into 2 \u00b7 OFFER and 3 \u00b7 TERMS. Negotiate with Reputation in 3 \u00b7 TERMS (Reach p.28), then SEND TO ACTIVE CONTRACT TERMS.');
+    return true;
+  };
+  function rcContractHtml(C, title, isOpp) {
+    var h = '<div class="b13b-rcc"><div class="b13b-reshead">' + title + '</div><table class="b13b-tbl"><tbody>';
+    if (!isOpp) h += '<tr><td>Contract Type</td><td>2D6 ' + E(rollTxt(C.typeRoll)) + ' ' + sgn(C.typeMod) + ' = ' + C.typeTotal + '</td><td><b>' + RC.typeName[C.type] + '</b>' + (C.subRoll ? ' \u00b7 2D6 ' + E(rollTxt(C.subRoll)) + ' \u2192 <b>' + E(C.sub) + '</b>' : '') + '</td></tr>';
+    else h += '<tr><td>Opposing type</td><td>2D6 ' + E(rollTxt(C.typeRoll)) + '</td><td><b>' + RC.typeName[C.type] + '</b></td></tr>';
+    h += '<tr><td>Employer</td><td>2D6 ' + E(rollTxt(C.empRoll)) + '</td><td><b>' + E(RC.empName[C.employer]) + '</b></td></tr>';
+    h += '<tr><td>Length</td><td>' + (isOpp ? 'same as primary' : 'by type') + '</td><td><b>' + C.length + ' months</b></td></tr>';
+    RC.order.forEach(function (k) { var t = C.terms[k];
+      h += '<tr><td>' + RC.T[k].name + '</td><td>2D6 ' + E(rollTxt(t.roll)) + ' \u2192 Step ' + t.base + (t.mods.length ? ' ' + t.mods.map(function (m) { return sgn(m.v) + ' ' + RC.modName[m.k]; }).join(', ') : '') + (t.raw !== t.step ? ' = ' + t.raw + ' \u2192 ' + t.step : '') + '</td><td><b>Step ' + t.step + ' \u2014 ' + E(t.label) + '</b>' + (t.note ? '<div class="b13b-note">' + E(t.note) + '</div>' : '') + '</td></tr>'; });
+    h += '</tbody></table><button type="button" class="btn" onclick="b13bRcUse(\'' + (isOpp ? 'opp' : 'primary') + '\')">' + (isOpp ? 'USE OPPOSING OFFER' : 'USE THIS OFFER') + ' \u2192 NEGOTIATE</button></div>';
+    return h;
+  }
+  function rcCardHtml(d) {
+    var R = d.reach || { loc: 'tybalt', multi: false }, f = hsF(), lk = R.loc === 'tybalt' && rcLocked(f), res = R.result;
+    var h = '<h2>2R \u00b7 REACH RANDOM CONTRACT <span class="bld-cite">Hot Spots: Draconis Reach pp.143\u2013144</span></h2>';
+    h += '<div class="b13b-row"><div class="b13b-seg"><button type="button" class="' + (R.loc !== 'proserpina' ? 'on' : '') + '" onclick="b13bRcSet(\'loc\',\'tybalt\')">TYBALT (\u22121)</button><button type="button" class="' + (R.loc === 'proserpina' ? 'on' : '') + '" onclick="b13bRcSet(\'loc\',\'proserpina\')">PROSERPINA (+1)</button></div>' +
+      '<label class="b13b-chk"><input type="checkbox"' + (R.multi ? ' checked' : '') + ' onchange="b13bRcSet(\'multi\',this.checked)"> opposing contract (multiplayer)</label>' +
+      '<label class="b13b-chk"><input type="checkbox"' + (RCM.man ? ' checked' : '') + ' onchange="b13bRcMan(this.checked)"> enter my own dice</label></div>';
+    if (RCM.man) {
+      var keys = [['type', 'Type'], ['sub', 'Subtype'], ['emp', 'Employer'], ['pay', 'Pay'], ['sup', 'Support'], ['tra', 'Transport'], ['sal', 'Salvage'], ['cmd', 'Command']];
+      if (R.multi) keys = keys.concat([['oType', 'Opp. type'], ['oemp', 'Opp. employer'], ['opay', 'Opp. pay'], ['osup', 'Opp. support'], ['otra', 'Opp. transport'], ['osal', 'Opp. salvage'], ['ocmd', 'Opp. command']]);
+      h += '<div class="b13b-man">' + keys.map(function (k) { return '<label>' + k[1] + ' <input type="number" min="2" max="12" value="' + E(RCM.m[k[0]] || '') + '" onchange="b13bRcManSet(\'' + k[0] + '\',this.value)"></label>'; }).join('') + '<span class="b13b-muted">2D6 totals; blank = the app rolls</span></div>';
+    }
+    h += '<div class="b13b-row"><button type="button" class="btn" id="b13bRcRollBtn" onclick="b13bRcRoll()"' + (lk ? ' disabled' : '') + '>ROLL CONTRACT (in book order)</button>' + (lk ? '<span class="b13b-bad">Tybalt: one offer per month \u2014 next offer next month (p.143)</span>' : '') + '</div>';
+    if (res) {
+      h += '<div class="b13b-rcgrid">' + rcContractHtml(res.primary, 'PRIMARY CONTRACT \u00b7 ' + (res.loc === 'proserpina' ? 'Proserpina' : 'Tybalt') + ' \u00b7 month ' + res.month, false) + (res.opposing ? rcContractHtml(res.opposing, 'OPPOSING CONTRACT (terms separate; length = primary)', true) : '') + '</div>';
+      if (d.reach.used) h += '<div class="bld-limits">Copied the ' + (d.reach.used === 'opp' ? 'opposing' : 'primary') + ' offer into OFFER / TERMS.</div>';
+    }
+    h += '<p class="hs-rule-cite">Rolled in book order: Contract Type (Proserpina +1, Tybalt \u22121), Employer, Length (Raid / Expedition 3 months, Garrison / Invasion 6), then each term: 2D6 \u2192 Step, adjusted by employer and contract-type Step modifiers (p.144); a dash on the Contract Steps Table (p.146) moves to the next step closer to the 7 result; Command Rights Steps 1\u20133 Integrated, 4\u20137 House, 8\u201310 Liaison, 11+ Independent (p.143). Then negotiate as usual (p.28).</p>';
+    return h;
+  }
+  if (typeof bldRender === 'function') {
+    var _bld = bldRender;
+    window.bldRender = function () {
+      var r = _bld.apply(this, arguments);
+      try {
+        var root = document.getElementById('bldBody'), d = bldDraft(true); if (!root || !d) return r;
+        var grid = root.querySelector('.bld-grid'); if (!grid) return r;
+        var bar = document.createElement('div'); bar.className = 'b13b-modebar'; bar.id = 'b13bRcModeBar';
+        bar.innerHTML = '<span>OFFER TABLES</span><div class="b13b-seg"><button type="button" class="' + (d.genMode !== 'reach' ? 'on' : '') + '" onclick="b13bRcMode(\'co\')">CAMPAIGN OPS p.40</button><button type="button" class="' + (d.genMode === 'reach' ? 'on' : '') + '" onclick="b13bRcMode(\'reach\')">HOT SPOTS: REACH pp.143\u2013144</button></div>';
+        grid.parentNode.insertBefore(bar, grid);
+        if (d.genMode === 'reach') {
+          var cards = grid.querySelectorAll(':scope > .card'), offer = cards[1];
+          var cd = document.createElement('div'); cd.className = 'card b13b-rc'; cd.id = 'b13bRc'; cd.innerHTML = rcCardHtml(d);
+          if (offer && offer.nextSibling) grid.insertBefore(cd, offer.nextSibling); else grid.appendChild(cd);
+        }
+      } catch (e) { console.warn('b13b builder', e); }
+      return r;
+    };
+  }
+
+  /* =====================================================================
+     2) BATTLEFIELD SUPPORT — thumbnail strip + full-view card
+     ===================================================================== */
+  var CARD = { iid: null, st: null };
+  window.bspPeek = function () { try { bspRender(); } catch (e) {} };   /* PEEK / HIDE removed (stub so old references do nothing) */
+  function stripPeek(h) { return String(h || '').replace(/<button[^>]*onclick="bspPeek\([^"]*\)"[^>]*>(?:PEEK|HIDE)<\/button>/g, ''); }
+  function bspCostOf(it) { try { return bspItemCost(it); } catch (e) { return null; } }
+  function itemState(it, c) {
+    if (c.category === 'asset') return (it.destroyed || it.out) ? 'gone' : 'asset';
+    return it.status === 'discarded' ? 'spent' : it.status === 'revealed' ? 'play' : 'hand';
+  }
+  var ST_LBL = { hand: 'IN HAND', play: 'IN PLAY', spent: 'SPENT', asset: 'ON TABLE', gone: 'GONE' };
+  function thumbHtml(it, c, n) {
+    var s = itemState(it, c), cost = bspCostOf(it), air = c.group === 'aerospace';
+    var ph = s === 'spent' ? '' : (bspState.photoIndex[c.id] && bspThumbUrl[c.id] ? '<img class="b13b-ph-img" alt="" src="' + bspThumbUrl[c.id] + '">' : '<span class="b13b-ph-none" data-b13b-photo="' + (bspState.photoIndex[c.id] ? E(c.id) : '') + '"><b>' + (cost == null ? '\u2014' : cost) + '</b><small>BSP</small></span>');
+    var lbl = s === 'gone' ? (it.out ? 'OUT OF FUEL' : air ? 'SHOT DOWN' : 'DESTROYED') : ST_LBL[s];
+    var extra = (s === 'asset' && it.dmg > 0) ? '<span class="b13b-dmgpip">' + it.dmg + ' dmg</span>' : '';
+    return '<button type="button" class="b13b-thumb st-' + s + ' cat-' + c.category + '" data-b13b-iid="' + E(it.iid) + '" onclick="b13bCardOpen(\'' + E(it.iid) + '\')" title="Tap for the full card">' +
+      (ph ? '<span class="b13b-ph">' + ph + '</span>' : '') + '<span class="b13b-nm">' + E(c.name) + '</span><span class="b13b-bsp" title="BSP cost">' + (cost == null ? '\u2014' : cost) + '</span><span class="b13b-st">' + lbl + '</span>' + extra +
+      (s === 'gone' ? '<span class="b13b-x" aria-hidden="true">\u2715</span>' : '') + '</button>';
+  }
+  function loadStripPhotos() {
+    Array.prototype.slice.call(document.querySelectorAll('[data-b13b-photo]')).forEach(function (el) {
+      var id = el.getAttribute('data-b13b-photo'); if (!id) return;
+      var paint = function () { if (bspThumbUrl[id]) document.querySelectorAll('[data-b13b-photo="' + id + '"]').forEach(function (x) { var im = document.createElement('img'); im.className = 'b13b-ph-img'; im.alt = ''; im.src = bspThumbUrl[id]; x.replaceWith(im); }); };
+      if (bspThumbUrl[id]) paint(); else if (typeof bspLoadThumb === 'function') bspLoadThumb(id).then(paint).catch(function () {});
+    });
+  }
+  function stripHtml(d) {
+    var strikes = d.items.filter(function (it) { var c = bspCard(it.cardId); return c && c.category === 'strike'; });
+    var assets = d.items.filter(function (it) { var c = bspCard(it.cardId); return c && c.category === 'asset'; });
+    var h = '<div class="card b13b-hand" id="b13bHand"><h2>YOUR CARDS <span style="font-size:0.85rem;color:var(--text-muted)">' + strikes.filter(function (i) { return i.status !== 'discarded'; }).length + ' strike(s) left \u00b7 ' + assets.filter(function (i) { return !i.destroyed && !i.out; }).length + ' / ' + assets.length + ' asset(s) active \u00b7 tap a card to bring it forward</span></h2>';
+    if (!strikes.length && !assets.length) h += '<div class="bsp-note">No cards in this deck.</div>';
+    var grp = function (label, list) { if (!list.length) return ''; return '<div class="b13b-strip-lbl">' + label + '</div><div class="b13b-strip">' + list.map(function (it, i) { return thumbHtml(it, bspCard(it.cardId), i + 1); }).join('') + '</div>'; };
+    var live = strikes.filter(function (i) { return i.status !== 'discarded'; }), spent = strikes.filter(function (i) { return i.status === 'discarded'; });
+    h += grp('STRIKES', live) + grp('ASSETS', assets) + grp('SPENT', spent);
+    h += '<details><summary class="bsp-note" style="cursor:pointer">Strike rules reminder</summary><ul class="bsp-rules">' + BSP_STRIKE_RULES_GENERIC.map(function (r) { return '<li>' + bspEsc(r) + '</li>'; }).join('') + '</ul><div class="bsp-note">' + bspEsc(BSP_DMG_NOTE) + '</div></details>';
+    h += '<details><summary class="bsp-note" style="cursor:pointer">Asset rules reminder</summary><ul class="bsp-rules">' + BSP_ASSET_RULES.map(function (r) { return '<li>' + bspEsc(r) + '</li>'; }).join('') + '</ul></details>';
+    try { var f = hsF(), L = lion(f); if (L && (lionN(L, 'wbLight') || lionN(L, 'wbHeavy'))) h += '<div class="bsp-note b13b-lionnote">Le Lion d\u2019Or Weapons Bay: one free ' + (lionN(L, 'wbHeavy') ? 'Heavy' : 'Light') + ' Air Strike per track (Reach p.71).</div>'; } catch (e) {}
+    return h + '</div>';
+  }
+  if (typeof bspRenderDeckPlay === 'function') {
+    var _rdp = bspRenderDeckPlay;
+    window.bspRenderDeckPlay = function (d) {
+      var h = _rdp.apply(this, arguments), cut = h.indexOf('<div class="card" style="margin-top:16px;"><h2>STRIKES');
+      if (cut < 0) return h;
+      return h.slice(0, cut) + stripHtml(d);
+    };
+  }
+  var ART_F = [['coords', 'Target coordinates / hex', 40], ['launch', 'Launched (turn)', 6], ['arrive', 'Arrives (turn)', 6], ['notes', 'Notes (spotter, ammo, scatter result\u2026)', 200]];
+  window.b13bArtSet = function (iid, k, v) { var it = bspItem(iid); if (!it) return; if (!it.artLog) it.artLog = {}; var lim = (ART_F.find(function (x) { return x[0] === k; }) || [0, 0, 60])[2]; it.artLog[k] = String(v == null ? '' : v).slice(0, lim); bspPersist(); };
+  function artLogHtml(it, d) {
+    var A = it.artLog || {}, launch = it.revealedTurn == null ? d.turn : it.revealedTurn;
+    return '<div class="b13b-artlog"><div class="b13b-reshead">ARTILLERY LOG <span class="bt-custom">Custom</span></div>' + ART_F.map(function (x) {
+      var ph = x[0] === 'launch' ? String(launch) : x[0] === 'arrive' ? String(launch + 1) : '';
+      return '<label class="' + (x[0] === 'notes' ? 'wide' : '') + '">' + x[1] + ' <input type="text" maxlength="' + x[2] + '" id="b13bArt_' + x[0] + '_' + E(it.iid) + '" value="' + E(A[x[0]] || '') + '" placeholder="' + ph + '" onchange="b13bArtSet(\'' + E(it.iid) + '\',\'' + x[0] + '\',this.value)"></label>'; }).join('') + '</div>';
+  }
+  function hexInput(it, label) { return '<div class="b13b-hex"><label>' + E(label) + ' <input type="text" id="bspHex_' + E(it.iid) + '" value="' + bspEsc(it.hex || '') + '" maxlength="24" placeholder="e.g. 0807" onchange="bspSetHex(\'' + E(it.iid) + '\',this.value)"></label></div>'; }
+  function cardBody(it, c, d) {
+    var n = d.items.filter(function (x) { var k = bspCard(x.cardId); return k && k.category === 'strike'; }).indexOf(it) + 1, h = '';
+    if (c.category === 'asset') {
+      h = bspRenderAssetPlay(it, c);
+      return '<div class="b13b-calc">' + h + '</div>';
+    }
+    if (it.status === 'discarded') {
+      var A = it.artLog || {};
+      h = '<div class="b13b-spent">SPENT \u2014 one-time use' + (it.firedHex ? ' \u00b7 fired at ' + bspEsc(it.firedHex) : '') + '</div>';
+      if (c.kind === 'artillery' && (A.coords || A.launch || A.arrive || A.notes)) h += '<div class="b13b-note">' + ART_F.filter(function (x) { return A[x[0]]; }).map(function (x) { return E(x[1] + ': ' + A[x[0]]); }).join(' \u00b7 ') + '</div>';
+      return h;
+    }
+    if (it.status === 'hidden') {
+      if (c.kind === 'artillery') {
+        h = stripPeek(bspRenderStrikePlay(it, c, d, n));
+        h = h.replace(/\u25a0 FACE-DOWN STRIKE #\d+/, 'IN HAND \u2014 pre-designate hexes').replace(/>REVEAL \/ USE</g, '>PLAY (REVEAL)<');
+        return h + artLogHtml(it, d);
+      }
+      h = '<div class="bsp-card strike b13b-inhand">' + bspStrikeStats(c);
+      if (c.kind === 'minefield') h += hexInput(it, 'Minefield hex (secret)');
+      else if (c.kind !== 'bluff' && c.kind !== 'aircover') h += hexInput(it, 'Target hex(es)');
+      h += '<ul class="bsp-rules">' + bspStrikeRules(c).map(function (r) { return '<li>' + bspEsc(r) + '</li>'; }).join('') + '</ul>';
+      if (c.note) h += '<div class="bsp-note">' + bspEsc(c.note) + '</div>';
+      return h + '</div>';
+    }
+    h = stripPeek(bspRenderStrikePlay(it, c, d, n));
+    h = h.replace(/>TURN FACE-DOWN AGAIN</g, '>RETURN TO HAND<');
+    if (c.kind === 'artillery') {
+      h = h + artLogHtml(it, d);   /* below FIRE AT, so the shot calculator stays right above FIRE (20261126) */
+    } else if (c.kind !== 'minefield' && c.kind !== 'bluff' && c.kind !== 'aircover') {
+      var j = h.indexOf('<ul class="bsp-rules">'); var hx = hexInput(it, 'Target hex(es)');
+      h = j >= 0 ? h.slice(0, j) + hx + h.slice(j) : h + hx;
+    }
+    return h;
+  }
+  function cardActs(it, c) {
+    var id = E(it.iid);
+    if (c.category === 'asset') {
+      if (it.destroyed || it.out) return '<div class="b13b-gone">' + (it.out ? 'OUT OF FUEL \u2014 RETURNED TO BASE' : c.group === 'aerospace' ? 'SHOT DOWN \u2014 GONE' : 'DESTROYED \u2014 GONE') + '</div><div class="b13b-acts"><button type="button" class="btn-grey" onclick="' + (it.out ? 'bspAeroSetOut(\'' + id + '\',false)' : 'bspAssetSetDestroyed(\'' + id + '\',false)') + '">UNDO</button><button type="button" class="btn-grey" onclick="b13bClose(\'b13bCard\')">CLOSE</button></div>';
+      return '<div class="b13b-acts"><button type="button" class="btn" id="b13bReturn" onclick="b13bClose(\'b13bCard\')" title="Minimise to the strip; damage, Check box and fuel stay as they are">RETURN TO HAND</button></div>';
+    }
+    if (it.status === 'hidden') return '<div class="b13b-acts"><button type="button" class="btn" onclick="bspReveal(\'' + id + '\')">PLAY (REVEAL)</button><button type="button" class="btn-grey" onclick="b13bClose(\'b13bCard\')">KEEP IN HAND</button></div>';
+    if (it.status === 'discarded') return '<div class="b13b-acts"><button type="button" class="btn-grey" onclick="bspRestoreStrike(\'' + id + '\')">UNDO DISCARD</button><button type="button" class="btn-grey" onclick="b13bClose(\'b13bCard\')">CLOSE</button></div>';
+    return '<div class="b13b-acts b13b-acts-main"><button type="button" class="btn" id="b13bDiscard" onclick="bspDiscard(\'' + id + '\')">DISCARD</button><button type="button" class="btn-grey" id="b13bToHand" onclick="bspHideAgain(\'' + id + '\')">RETURN TO HAND</button></div>';
+  }
+  function cardHtml() {
+    var it = bspItem(CARD.iid), c = it && bspCard(it.cardId), d = bspDeck(); if (!it || !c) return null;
+    var cost = bspCostOf(it), s = itemState(it, c);
+    var h = '<div class="b13b-head"><div><h2>' + bspEsc(c.name) + '</h2><div class="bsp-card-fam">' + bspEsc(c.family) + (c.cardNo ? ' \u00b7 ' + bspEsc(c.cardNo) : '') + ' \u00b7 <b>' + (s === 'gone' ? 'GONE' : ST_LBL[s]) + '</b></div></div><span class="b13b-bsp big" title="BSP cost">' + (cost == null ? '\u2014' : cost) + '<small>BSP</small></span><button type="button" class="btn-grey btn-sm" onclick="b13bClose(\'b13bCard\')" aria-label="close">\u2715</button></div>';
+    h += '<div class="b13b-full' + (s === 'gone' ? ' gone' : '') + '" id="b13bFull">' + (bspState.photoIndex[c.id] ? (CARD.full && CARD.fullId === c.id ? '<img alt="card photo" src="' + CARD.full + '">' : (bspThumbUrl[c.id] ? '<img alt="card photo" src="' + bspThumbUrl[c.id] + '">' : '<span class="b13b-ph-none big"><b>' + (cost == null ? '\u2014' : cost) + '</b><small>BSP</small></span>')) : '<span class="b13b-ph-none big"><b>' + (cost == null ? '\u2014' : cost) + '</b><small>BSP</small></span><button type="button" class="btn-grey btn-sm" onclick="bspPhotoPick(\'' + E(c.id) + '\')">+ PHOTO</button>') + (s === 'gone' ? '<span class="b13b-x big">\u2715</span>' : '') + '</div>';
+    h += '<div class="b13b-cardbody">' + cardBody(it, c, d) + '</div>' + cardActs(it, c);
+    return h;
+  }
+  function cardRender() {
+    if (!CARD.iid) return; var html = cardHtml(); if (html == null) { closeModal('b13bCard'); return; }
+    var it = bspItem(CARD.iid), c = bspCard(it.cardId), s = itemState(it, c);
+    /* strikes: DISCARD or RETURN TO HAND minimise the card back to the strip */
+    if (CARD.st && CARD.st !== s && c.category === 'strike' && (s === 'spent' || (CARD.st === 'play' && s === 'hand'))) { closeModal('b13bCard'); return; }
+    CARD.st = s;
+    modal('b13bCard', html, true);
+    if (bspState.photoIndex[c.id] && CARD.fullId !== c.id) {
+      CARD.fullId = c.id; CARD.full = null;
+      try { bspIdbGet('photos', c.id).then(function (rec) { if (!rec || !rec.buf || CARD.fullId !== c.id) return; if (CARD.fullUrl) bspRevoke(CARD.fullUrl); CARD.fullUrl = CARD.full = URL.createObjectURL(new Blob([rec.buf], { type: rec.type || 'image/jpeg' })); var el = document.getElementById('b13bFull'); if (el) { var im = el.querySelector('img'); if (im) im.src = CARD.full; else el.insertAdjacentHTML('afterbegin', '<img alt="card photo" src="' + CARD.full + '">'); var ph = el.querySelector('.b13b-ph-none'); if (ph) ph.remove(); } }).catch(function () {}); } catch (e) {}
+    }
+  }
+  window.b13bCardOpen = function (iid) { var it = bspItem(iid); if (!it) return false; CARD.iid = iid; CARD.st = null; cardRender(); return true; };
+  window.bt13bCardHtml = function (iid) { var k = CARD.iid; CARD.iid = iid; try { return cardHtml() || ''; } finally { CARD.iid = k; } };   /* the full card's markup without opening it (tests / print) */
+  window.bt13bCardState = function () { return { iid: CARD.iid, st: CARD.st, open: !!document.getElementById('b13bCard') }; };
+  if (typeof window.bspRender === 'function') {
+    var _br = window.bspRender;
+    window.bspRender = function () {
+      var r = _br.apply(this, arguments);
+      try { loadStripPhotos(); if (CARD.iid) { var d = bspDeck(); if (!d || d.phase !== 'play' || !bspItem(CARD.iid)) closeModal('b13bCard'); else cardRender(); } } catch (e) { console.warn('b13b card', e); }
+      return r;
+    };
+  }
+  /* keep new optional item fields (artLog on artillery; hex on every strike) through load / import */
+  if (typeof bspNormalize === 'function') {
+    var _bn = bspNormalize;
+    window.bspNormalize = function (raw) {
+      var out = _bn.apply(this, arguments);
+      try {
+        if (out && out.state && raw && Array.isArray(raw.decks)) {
+          var byIid = {}; raw.decks.forEach(function (d) { (d && Array.isArray(d.items) ? d.items : []).forEach(function (it) { if (it && it.iid) byIid[it.iid] = it; }); });
+          out.state.decks.forEach(function (d) { d.items.forEach(function (ni) {
+            var ri = byIid[ni.iid]; if (!ri) return; var c = BSP_BY_ID[ni.cardId] || out.state.customCards.find(function (x) { return x.id === ni.cardId; }) || null;
+            if (!c || c.category !== 'strike') return;
+            if (ri.hex != null && ni.hex == null && String(ri.hex).trim()) ni.hex = bspClean(ri.hex, 24);
+            if (ri.artLog && typeof ri.artLog === 'object' && c.kind === 'artillery') { var A = {}; ART_F.forEach(function (x) { if (ri.artLog[x[0]] != null && String(ri.artLog[x[0]]) !== '') A[x[0]] = String(ri.artLog[x[0]]).slice(0, x[2]); }); if (Object.keys(A).length) ni.artLog = A; }
+          }); });
+        }
+      } catch (e) { console.warn('b13b normalize', e); }
+      return out;
+    };
+  }
+  try { if (bspState) bspLoad(); } catch (e) {}
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (document.getElementById('b13bCard')) closeModal('b13bCard'); else if (document.getElementById('b13bYard')) closeModal('b13bYard'); } });
+
+  /* =====================================================================
+     wiring: buttons + hall panel (idempotent, throttled)
+     ===================================================================== */
+  function btnMount() {
+    var b = document.getElementById('b01BriefsBtn'), tb = b ? b.parentNode : document.querySelector('#hsContractTab .hs-toolbar');
+    if (tb && !document.getElementById('b13bYardBtn')) { var x = document.createElement('button'); x.type = 'button'; x.className = 'btn btn-sm'; x.id = 'b13bYardBtn'; x.textContent = 'SALVAGE YARD'; x.title = 'After a track: tap enemy wrecks, see salvage value and your payout under the contract\u2019s Salvage Rights, take SP or buy (Reach pp.32\u201333, 156)'; x.onclick = function () { b13bYardOpen(); }; if (b && b.nextSibling) tb.insertBefore(x, b.nextSibling); else tb.appendChild(x); }
+  }
+  var busy = false, queued = false;
+  function runAll() { if (busy) return; busy = true; try { btnMount(); } catch (e) {} try { hallMount(false); } catch (e) { console.warn('b13b hall', e); } busy = false; }
+  window.bt13bRun = runAll;
+  function schedule() { if (queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function () { queued = false; runAll(); }); }
+  function boot() {
+    runAll();
+    try { new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.closest && t.closest('#b13bHallHost, #b13bYard, #b13bCard')) continue; schedule(); return; } }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 })();
 
 </script>
