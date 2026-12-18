@@ -5,9 +5,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261213b-12b43cc1">
+  <meta name="hdpwa-version" content="20261218-c327df6b">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
-
   <meta charset="UTF-8">
 <script id="bt1124SaveHook">
 /* 20261124: SAVE STATUS hook. Wraps localStorage.setItem and IndexedDB put/add so the header lamp can show the last
@@ -23476,8 +23475,12 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261213b', date: '2026-12-13' };
+var BT_BUILD = { id: '20261218', date: '2026-12-18' };
 var BT_WHATSNEW = [
+  'FORMATIONS & LANCE LOGOS (Aces & Hot Spots): pick a Formation Type on any Aces lance (AS:CE pp.116\u2013123) or Hot Spots campaign lance (Reach pp.33/35, Campaign Ops pp.56\u201368, FM:Mercs pp.85\u201387 & Security Lance p.91). Checks Role, Size, Move and Ideal Role waivers, shows VALID / NOT VALID with reasons, Bonus Ability card, and ACTIVE status (3+ units in the field). Every lance has an auto-resized Logo slot beside its formation badge, and the data model is ready to nest lances into companies and battalions.',
+  'COMMAND COMPLICATIONS (Hot Spots > Contract & Ledger): pulls the printed Command Complications table for all 11 Draconis Reach and 9 Hinterlands hot spots (plus Random Contracts p.149), shows your Command Rights modifier (+1 Liaison, +2 House, +3 Integrated; Reach pp.27, 30), lets you roll in-app or enter your table die, includes a Custom Campaign Complication slot, and pins the active complication on the track screen until you log the track.',
+  'BATTLEFIELD CONDITIONS (tucked-away optional toggle in Missions, Hot Spots tracks / Custom Complications, and Aces): Classic Conditions (Core pp.120\u2013121) and Alpha Strike Environmental Conditions (AS:CE pp.58, 61\u201364) with automatic Aces gravity Move math.',
+  'BATTLETECH HEX MENU & RUSSO 80s DISPLAY FONTS: hexagonal BattleTech command menu button and honeycomb tile navigation (desktop & mobile) with Russo One 80s sci-fi display typography across headers, menus, titles, and badges.',
   'SALVAGE YARD (Hot Spots > Contract & Ledger): after a track, tap each enemy wreck from the unit list. It shows the selling price (BV \u00f7 2 or PV \u00d7 20) and your payout under the contract\u2019s Salvage Rights (Reach p.32), drops truly destroyed units (p.33), rolls the Alpha Strike salvage check in the open (p.156), and lets you TAKE SP or BUY IT for each wreck (BUY IT is locked on Exchange rights). One itemized ledger line; bought wrecks join the TO&E as Reserve, needing repair.',
   'BATTLEFIELD SUPPORT play view: your cards now sit in a strip at the bottom of the deck (name, small photo, BSP cost). Tap one to bring it forward full size. Strikes: PLAY, then DISCARD or RETURN TO HAND; minefields and other strikes take their hex right on the card; artillery keeps its 5 pre-designated hexes and adds a log for coordinates, launch / arrival turns and notes. Assets show the damage calculator under the big card; RETURN TO HAND keeps the damage until it is destroyed, then the card is marked GONE (UNDO available). PEEK / HIDE is gone.',
   'CONTRACT BUILDER: new HOT SPOTS: REACH mode rolls a random contract in book order (Reach pp.143\u2013144): type (Tybalt \u22121, Proserpina +1), employer, length, then Pay, Support, Transport, Salvage and Command Rights as Steps with the employer and contract-type modifiers \u2014 every die on screen, or enter your own. Optional opposing contract for multiplayer, Tybalt\u2019s one offer a month, then USE THIS OFFER to negotiate. The Campaign Ops mode is still there.',
@@ -34265,6 +34268,2196 @@ tr.b13b-dropped td:nth-child(4),tr.b13b-dropped td:nth-child(7){text-decoration:
     try { new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.closest && t.closest('#b13bHallHost, #b13bYard, #b13bCard')) continue; schedule(); return; } }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+})();
+
+</script>
+
+<style id="bt1218Css">
+/* ===== Hot Drops 20261218 — Formations & Lance Logos, Battlefield Conditions (optional),
+   Hot Spots Command Complications, BattleTech Hex Menu, Russo 80s Display Typography ===== */
+
+/* 1. RUSSO 80s BATTLETECH DISPLAY TYPOGRAPHY (embedded Russo One woff2 + strong offline geometric fallbacks) */
+:root, html body, html body[data-section], html body.bt-theme {
+  --fl-disp: 'Russo One', 'Eurostile', 'Microgramma', 'Bank Gothic', 'Arial Black', sans-serif;
+}
+html body :is(
+  h1, h2, h3, h4, .dropbtn, .dropdown-content > button, .menu-sep,
+  .company-title-input, .lance-title, .hs-panel-label, .bsp-panel-label,
+  .mode-badge, .summary-badge, .type-badge, .badge-sp, .badge-edge,
+  .hs-metric .val, .bld-sh, .ms-mcard > b, .card > h2, .card > h3,
+  .bt18-pill, .bt18-title, .bt18-hex-btn
+) {
+  font-family: var(--fl-disp);
+  letter-spacing: 0.055em;
+}
+html body :is(.card > h2, .hs-panel-label, .bsp-panel-label) {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+/* Keep body copy, rules text, and dense stat tables clean & legible */
+html body :is(p, li, td, .hs-rule-cite, .bt18-body, .bt18-rule-text, .bt18-comp-text, .bt18-env-list) {
+  font-family: var(--fl-body);
+  letter-spacing: normal;
+}
+
+/* 2. BATTLETECH HEX-SHAPED MENU */
+html body .dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 60;
+}
+/* Outer hex border shell via drop-shadow + crisp BattleTech flat-top hexagon */
+html body .dropbtn, html body.bt-theme .dropbtn {
+  position: relative;
+  min-width: 126px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: none !important;
+  border-radius: 0 !important;
+  background: linear-gradient(180deg, #e4c45a 0%, #c9a227 55%, #9a7a16 100%) !important;
+  color: #100f0c !important;
+  font-family: var(--fl-disp) !important;
+  font-size: clamp(0.92rem, 2.3vw, 1.08rem) !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase;
+  clip-path: polygon(14px 0%, calc(100% - 14px) 0%, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0% 50%);
+  box-shadow: none !important;
+  filter: drop-shadow(0 0 1px #f4df8d) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
+  transition: transform 0.12s ease, filter 0.15s ease, background 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+html body .dropbtn::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: linear-gradient(180deg, #272318 0%, #17150f 100%);
+  clip-path: polygon(13px 0%, calc(100% - 13px) 0%, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0% 50%);
+  z-index: -1;
+  transition: background 0.15s ease;
+}
+html body .dropbtn, html body.bt-theme .dropbtn {
+  color: #f4df8d !important;
+}
+html body .dropbtn:hover, html body .dropbtn:focus-visible {
+  filter: drop-shadow(0 0 6px rgba(228, 196, 90, 0.75)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.8));
+  outline: none;
+}
+html body .dropbtn:hover::before, html body .dropbtn:focus-visible::before {
+  background: linear-gradient(180deg, #3a3016 0%, #231d0e 100%);
+}
+html body .dropbtn:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Honeycomb / Hex-Tiled Dropdown Command Panel */
+html body .dropdown-content {
+  min-width: min(460px, 92vw);
+  max-width: 94vw;
+  max-height: min(82vh, 680px);
+  overflow-y: auto;
+  padding: 12px 12px 14px;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(201, 162, 39, 0.12), transparent 55%),
+    #11100c !important;
+  border: 2px solid #c9a227 !important;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.88) !important;
+}
+html body #myDropdown.dropdown-content.show, html body .dropdown-content.show {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 8px;
+}
+html body .dropdown-content > .menu-sep {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: #e4c45a !important;
+  background: rgba(201, 162, 39, 0.1) !important;
+  border-bottom: 1px solid rgba(201, 162, 39, 0.35) !important;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+  text-align: center;
+}
+html body .dropdown-content > .menu-sep:first-child { margin-top: 0; }
+html body .dropdown-content > button {
+  position: relative;
+  min-height: 46px;
+  padding: 8px 18px !important;
+  margin: 0 !important;
+  border: none !important;
+  background: linear-gradient(180deg, #3f3c33 0%, #2a2821 100%) !important;
+  color: #efe7d8 !important;
+  font-family: var(--fl-disp) !important;
+  font-size: 0.8rem !important;
+  line-height: 1.2;
+  text-align: center !important;
+  clip-path: polygon(11px 0%, calc(100% - 11px) 0%, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0% 50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease;
+}
+html body .dropdown-content > button::before {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  background: #1b1914;
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0% 50%);
+  z-index: -1;
+}
+html body .dropdown-content > button:hover,
+html body .dropdown-content > button:focus-visible {
+  background: linear-gradient(180deg, #e4c45a 0%, #c9a227 100%) !important;
+  color: #fff8e2 !important;
+  outline: none;
+}
+html body .dropdown-content > button:hover::before,
+html body .dropdown-content > button:focus-visible::before {
+  background: #332a12;
+}
+html body .dropdown-content > button.bt18-tab-active {
+  background: linear-gradient(180deg, #e4c45a 0%, #c9a227 100%) !important;
+  color: #100f0c !important;
+}
+html body .dropdown-content > button.bt18-tab-active::before {
+  background: linear-gradient(180deg, #e4c45a 0%, #c9a227 100%);
+}
+html body .dropdown-content > button small.m24-sub {
+  font-family: var(--fl-body);
+  font-size: 0.68rem;
+  opacity: 0.85;
+  display: block;
+}
+@media (max-width: 560px) {
+  html body #myDropdown.dropdown-content, html body .dropdown-content {
+    min-width: min(320px, 92vw);
+    padding: 10px 8px 12px;
+  }
+  html body #myDropdown.dropdown-content.show, html body .dropdown-content.show {
+    grid-template-columns: 1fr !important;
+    gap: 6px;
+  }
+  html body .dropdown-content > button {
+    min-height: 46px;
+    font-size: 0.84rem !important;
+    padding: 8px 20px !important;
+  }
+}
+
+/* 3. FORMATIONS & LANCE LOGOS */
+.bt18-form-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 8px 0 10px;
+  padding: 8px 10px;
+  background: #14130f;
+  border: 1px solid #3c3a34;
+  border-left: 3px solid #c9a227;
+}
+.bt18-logo-box {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 1px solid #555248;
+  background: #1c1a15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  padding: 0;
+  position: relative;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+}
+.bt18-logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bt18-logo-box.empty {
+  border-style: dashed;
+  color: #8a836f;
+  font-size: 0.62rem;
+  font-family: var(--fl-disp);
+  text-align: center;
+  line-height: 1.05;
+}
+.bt18-logo-box:hover { border-color: #e4c45a; color: #e4c45a; }
+.bt18-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  font-size: 0.72rem;
+  border: 1px solid #555248;
+  background: #1c1a15;
+  color: #e8e0d0;
+  text-transform: uppercase;
+}
+.bt18-pill.ok { border-color: #5aaa6a; background: rgba(90, 170, 106, 0.16); color: #9be0a8; }
+.bt18-pill.bad { border-color: #c4544a; background: rgba(196, 84, 74, 0.18); color: #f0a29a; }
+.bt18-pill.warn { border-color: #c9a227; background: rgba(201, 162, 39, 0.18); color: #f4df8d; }
+.bt18-pill.info { border-color: #5a9ad4; background: rgba(90, 154, 212, 0.16); color: #a7d2f8; }
+.bt18-form-sel {
+  background: #1c1a15;
+  color: #e8e0d0;
+  border: 1px solid #555248;
+  padding: 6px 8px;
+  min-height: 38px;
+  font-family: var(--fl-disp);
+  font-size: 0.78rem;
+  max-width: 100%;
+}
+.bt18-form-detail {
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed #34322c;
+  font-size: 0.84rem;
+  color: #cfc6b4;
+}
+.bt18-form-reasons {
+  margin: 4px 0;
+  padding-left: 18px;
+  font-size: 0.82rem;
+  color: #f0a29a;
+}
+.bt18-form-bonus {
+  margin-top: 5px;
+  padding: 7px 9px;
+  background: rgba(201, 162, 39, 0.09);
+  border-left: 3px solid #c9a227;
+  font-size: 0.83rem;
+  color: #efe7d8;
+}
+.bt18-unit-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 3px 6px;
+  background: rgba(16, 15, 12, 0.6);
+  border: 1px solid #302e28;
+  font-size: 0.76rem;
+}
+.bt18-unit-meta label {
+  font-family: var(--fl-body) !important;
+  font-size: 0.72rem;
+  color: #9a9486;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.bt18-unit-meta input, .bt18-unit-meta select {
+  background: #14130f;
+  color: #e8e0d0;
+  border: 1px solid #49463e;
+  padding: 2px 5px;
+  font-size: 0.76rem;
+  min-height: 28px;
+}
+.bt18-hs-form-card {
+  margin-top: 14px;
+}
+.bt18-hs-lance {
+  padding: 10px 12px;
+  margin-top: 10px;
+  background: #14130f;
+  border: 1px solid #3c3a34;
+  border-left: 4px solid #c9a227;
+}
+.bt18-hs-lance-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.bt18-hs-unit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.bt18-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background: #1c1a15;
+  border: 1px solid #49463e;
+  font-size: 0.78rem;
+  color: #e8e0d0;
+}
+.bt18-chip.active { border-color: #5aaa6a; background: rgba(90, 170, 106, 0.14); }
+.bt18-chip.down { border-color: #c4544a; opacity: 0.65; text-decoration: line-through; }
+
+/* 4. BATTLEFIELD CONDITIONS (TUCKED-AWAY OPTIONAL CARD) */
+.bt18-env-wrap {
+  margin: 8px 0;
+}
+.bt18-env-toggle {
+  background: transparent;
+  color: #9a9486;
+  border: 1px dashed #49463e;
+  padding: 5px 10px;
+  font-family: var(--fl-disp);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bt18-env-toggle:hover { border-color: #c9a227; color: #e4c45a; }
+.bt18-env-toggle.on { border-style: solid; border-color: #c9a227; color: #f4df8d; background: rgba(201, 162, 39, 0.14); }
+.bt18-env-card {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #14130f;
+  border: 1px solid #555248;
+  border-left: 3px solid #5a9ad4;
+}
+.bt18-env-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.bt18-env-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.78rem;
+}
+.bt18-env-field label {
+  font-size: 0.7rem;
+  color: #e4c45a;
+}
+.bt18-env-field select, .bt18-env-field input {
+  background: #1c1a15;
+  color: #e8e0d0;
+  border: 1px solid #49463e;
+  padding: 5px 7px;
+  min-height: 36px;
+  font-size: 0.84rem;
+}
+.bt18-env-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.84rem;
+  color: #e8e0d0;
+}
+.bt18-env-list li { margin-bottom: 4px; }
+.bt18-grav-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 0.82rem;
+}
+.bt18-grav-tbl th, .bt18-grav-tbl td {
+  border: 1px solid #3c3a34;
+  padding: 4px 7px;
+  text-align: left;
+}
+.bt18-grav-tbl th { color: #e4c45a; background: #1c1a15; font-size: 0.74rem; }
+
+/* 5. COMMAND COMPLICATIONS CARD & ROLLER */
+.bt18-comp-wrap {
+  margin: 12px 0;
+}
+.bt18-comp-pin {
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, rgba(201, 162, 39, 0.14), #16140f);
+  border: 1px solid #c9a227;
+  border-left: 4px solid #e4c45a;
+}
+.bt18-comp-pin-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.bt18-comp-panel {
+  margin-top: 8px;
+  padding: 12px;
+  background: #14130f;
+  border: 1px solid #555248;
+  border-top: 3px solid #c9a227;
+}
+.bt18-comp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.bt18-comp-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 0.83rem;
+}
+.bt18-comp-tbl th, .bt18-comp-tbl td {
+  border: 1px solid #34322c;
+  padding: 6px 8px;
+  vertical-align: top;
+}
+.bt18-comp-tbl th { background: #1c1a15; color: #e4c45a; font-size: 0.74rem; }
+.bt18-comp-tbl tr.hit { background: rgba(201, 162, 39, 0.18); }
+.bt18-comp-tbl tr.hit td:first-child { color: #f4df8d; font-weight: bold; }
+.bt18-comp-custom {
+  margin-top: 10px;
+  padding: 10px;
+  background: #1a1813;
+  border: 1px dashed #555248;
+}
+.bt18-comp-custom textarea {
+  width: 100%;
+  min-height: 62px;
+  background: #11100c;
+  color: #e8e0d0;
+  border: 1px solid #49463e;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  margin: 6px 0;
+}
+
+</style>
+<script id="bt1218Data">
+/* ===== Hot Drops 20261218 — Verified Rules Data (no invented rules) =====
+   Sources:
+   - Alpha Strike: Commander's Edition (AS:CE) pp.58, 61-64 (Environmental Conditions), pp.116-123 (Formations)
+   - BattleTech Core Rulebook (Core) pp.120-121 (Conditions)
+   - Hot Spots: Draconis Reach (Reach) pp.27, 30, 33, 35, 77, 81, 93, 98, 106, 111, 115, 118, 123, 126, 149
+   - Hot Spots: Hinterlands (Hinterlands) pp.82, 85, 90, 99, 104, 108, 111, 119, 129
+   - Campaign Operations (CO) pp.56-68 (Formation Building, Ideal Role p.60)
+   - Force Manual: Mercenaries (FM:Mercs) pp.85-87, 91 (Security Lance, Sub-command Formations) */
+(function () {
+  'use strict';
+
+  function normRole(r) {
+    var s = String(r || '').trim().toLowerCase();
+    if (!s || s === 'recruit' || s === 'trooper' || s === 'none' || s === '—') return '';
+    if (s.indexOf('missile') >= 0) return 'Missile Boat';
+    if (s.indexOf('jugg') >= 0) return 'Juggernaut';
+    if (s.indexOf('brawl') >= 0) return 'Brawler';
+    if (s.indexOf('skirm') >= 0) return 'Skirmisher';
+    if (s.indexOf('strik') >= 0) return 'Striker';
+    if (s.indexOf('snip') >= 0) return 'Sniper';
+    if (s.indexOf('scout') >= 0) return 'Scout';
+    if (s.indexOf('ambush') >= 0) return 'Ambusher';
+    return String(r).trim();
+  }
+
+  function parseMove(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return { ground: 0, jump: 0, max: 0, hasJump: false };
+    var ground = 0, jump = 0, hasJump = false;
+    var parts = s.split('/');
+    parts.forEach(function (p) {
+      var m = p.match(/(\d+)\s*"?\s*([a-z]*)/i);
+      if (!m) return;
+      var val = parseInt(m[1], 10) || 0;
+      var tag = (m[2] || '').toLowerCase();
+      if (tag.indexOf('j') >= 0) { jump = Math.max(jump, val); hasJump = true; }
+      else { ground = Math.max(ground, val); }
+    });
+    if (!ground && !jump) {
+      var n = parseInt(s, 10);
+      if (n > 0) ground = n;
+    }
+    return { ground: ground, jump: jump, max: Math.max(ground, jump), hasJump: hasJump };
+  }
+
+  function sizeFromTons(tons) {
+    var t = parseInt(tons, 10) || 0;
+    if (!t) return 0;
+    if (t <= 35) return 1;
+    if (t <= 55) return 2;
+    if (t <= 75) return 3;
+    return 4;
+  }
+
+  function ceilPct(n, pct) { return Math.ceil(n * pct); }
+  function roundPct(n, pct) { return Math.round(n * pct); }
+
+  var FORMATIONS = [
+    {
+      id: 'battle', name: 'Battle Lance', group: 'Battle',
+      cite: 'AS:CE p.117 / CO p.62', idealRole: 'Brawler',
+      reqText: '50%+ Size 3+; at least 3 units are Brawler, Sniper, or Skirmisher.',
+      bonus: 'Formation Lucky SPA pool equal to starting units + 2 (e.g., 4-unit lance gets 6 Lucky points), usable by any member of the formation (AS:CE p.117).',
+      check: function (U) {
+        var n = U.length, reasons = [];
+        var s3 = U.filter(function (u) { return u.size >= 3; }).length;
+        var needS3 = ceilPct(n, 0.5);
+        if (s3 < needS3) reasons.push('Need ' + needS3 + '+ Size 3+ units (have ' + s3 + ').');
+        var roles = U.filter(function (u) { return ['Brawler', 'Sniper', 'Skirmisher'].indexOf(u.role) >= 0; }).length;
+        if (roles < Math.min(3, n)) reasons.push('Need 3+ Brawler/Sniper/Skirmisher roles (have ' + roles + ').');
+        return reasons;
+      }
+    },
+    {
+      id: 'light_battle', name: 'Light Battle Lance', group: 'Battle',
+      cite: 'AS:CE p.118 / CO p.62', idealRole: 'Brawler',
+      reqText: '75%+ Size 1; no Size 4+; at least 1 Scout.',
+      bonus: 'As standard Battle Lance: shared Lucky SPA pool equal to starting units + 2 (AS:CE pp.117–118).',
+      check: function (U) {
+        var n = U.length, reasons = [];
+        var s1 = U.filter(function (u) { return u.size === 1; }).length;
+        if (s1 < ceilPct(n, 0.75)) reasons.push('Need ' + ceilPct(n, 0.75) + '+ Size 1 units (have ' + s1 + ').');
+        if (U.some(function (u) { return u.size >= 4; })) reasons.push('No Size 4+ units allowed.');
+        if (!U.some(function (u) { return u.role === 'Scout'; })) reasons.push('Need at least 1 Scout role.');
+        return reasons;
+      }
+    },
+    {
+      id: 'medium_battle', name: 'Medium Battle Lance', group: 'Battle',
+      cite: 'AS:CE p.118 / CO p.62', idealRole: 'Brawler',
+      reqText: '50%+ Size 2; no Size 4+.',
+      bonus: 'As standard Battle Lance: shared Lucky SPA pool equal to starting units + 2 (AS:CE pp.117–118).',
+      check: function (U) {
+        var n = U.length, reasons = [];
+        var s2 = U.filter(function (u) { return u.size === 2; }).length;
+        if (s2 < ceilPct(n, 0.5)) reasons.push('Need ' + ceilPct(n, 0.5) + '+ Size 2 units (have ' + s2 + ').');
+        if (U.some(function (u) { return u.size >= 4; })) reasons.push('No Size 4+ units allowed.');
+        return reasons;
+      }
+    },
+    {
+      id: 'heavy_battle', name: 'Heavy Battle Lance', group: 'Battle',
+      cite: 'AS:CE p.118 / CO p.62', idealRole: 'Brawler',
+      reqText: '50%+ Size 3+; no Size 1 units.',
+      bonus: 'As standard Battle Lance: shared Lucky SPA pool equal to starting units + 2 (AS:CE pp.117–118).',
+      check: function (U) {
+        var n = U.length, reasons = [];
+        var s3 = U.filter(function (u) { return u.size >= 3; }).length;
+        if (s3 < ceilPct(n, 0.5)) reasons.push('Need ' + ceilPct(n, 0.5) + '+ Size 3+ units (have ' + s3 + ').');
+        if (U.some(function (u) { return u.size === 1; })) reasons.push('No Size 1 units allowed.');
+        return reasons;
+      }
+    },
+    {
+      id: 'assault', name: 'Assault Lance', group: 'Assault',
+      cite: 'AS:CE p.118 / CO p.61', idealRole: 'Juggernaut',
+      reqText: '3+ Size 3+ units; no Size 1; 1+ Juggernaut or 2+ Sniper (plus book Armor/damage note: 5+ Armor & 75%+ medium dmg 3+).',
+      bonus: 'Choose Demoralizer or Multi-Tasker SPA at start of play; each turn up to half the units (round down) receive it for that turn (AS:CE p.118).',
+      check: function (U) {
+        var reasons = [];
+        var s3 = U.filter(function (u) { return u.size >= 3; }).length;
+        if (s3 < 3) reasons.push('Need 3+ Size 3+ units (have ' + s3 + ').');
+        if (U.some(function (u) { return u.size === 1; })) reasons.push('No Size 1 units allowed.');
+        var jug = U.filter(function (u) { return u.role === 'Juggernaut'; }).length;
+        var snp = U.filter(function (u) { return u.role === 'Sniper'; }).length;
+        if (jug < 1 && snp < 2) reasons.push('Need 1+ Juggernaut or 2+ Sniper roles.');
+        return reasons;
+      }
+    },
+    {
+      id: 'fast_assault', name: 'Fast Assault Lance', group: 'Assault',
+      cite: 'AS:CE p.118 / CO p.62', idealRole: 'Juggernaut',
+      reqText: 'Meets Assault Lance + all units have ground Move 10"+ or Jump capability.',
+      bonus: 'Standard Assault Lance bonus PLUS up to 2 different units per turn may receive Stand Aside SPA (AS:CE p.118).',
+      check: function (U) {
+        var reasons = [];
+        var s3 = U.filter(function (u) { return u.size >= 3; }).length;
+        if (s3 < 3) reasons.push('Need 3+ Size 3+ units (have ' + s3 + ').');
+        if (U.some(function (u) { return u.size === 1; })) reasons.push('No Size 1 units allowed.');
+        var jug = U.filter(function (u) { return u.role === 'Juggernaut'; }).length;
+        var snp = U.filter(function (u) { return u.role === 'Sniper'; }).length;
+        if (jug < 1 && snp < 2) reasons.push('Need 1+ Juggernaut or 2+ Sniper roles.');
+        var slow = U.filter(function (u) { return !(u.mv.ground >= 10 || u.mv.hasJump); });
+        if (slow.length) reasons.push('All units need 10"+ ground Move or Jump (' + slow.length + ' short / unset).');
+        return reasons;
+      }
+    },
+    {
+      id: 'striker', name: 'Striker / Cavalry Lance', group: 'Striker',
+      cite: 'AS:CE p.118 / CO p.66', idealRole: 'Striker',
+      reqText: 'All units Move 10"+ ground or 8"j+ jump; no Size 4+; 50%+ Striker or Skirmisher.',
+      bonus: '75% of units (round normally) receive the Speed Demon SPA (AS:CE p.118).',
+      check: function (U) {
+        var n = U.length, reasons = [];
+        var slow = U.filter(function (u) { return !(u.mv.ground >= 10 || u.mv.jump >= 8); });
+        if (slow.length) reasons.push('All units need 10"+ ground or 8"j+ jump (' + slow.length + ' short / unset).');
+        if (U.some(function (u) { return u.size >= 4; })) reasons.push('No Size 4+ units allowed.');
+        var r = U.filter(function (u) { return u.role === 'Striker' || u.role === 'Skirmisher'; }).length;
+        if (r < ceilPct(n, 0.5)) reasons.push('Need ' + ceilPct(n, 0.5) + '+ Striker/Skirmisher roles (have ' + r + ').');
+        return reasons;
+      }
+    },
+    {
+      id: 'light_striker', name: 'Light Striker / Cavalry Lance', group: 'Striker',
+      cite: 'AS:CE p.118 / CO p.67', idealRole: 'Striker',
+      reqText: 'All units Move 10"+; no Size 3+; 2+ Striker or Skirmisher.',
+      bonus: 'As Striker/Cavalry Lance: 75% of units (round normally) receive Speed Demon SPA (AS:CE p.118).',
+      check: function (U) {
+        var reasons = [];
+        var slow = U.filter(function (u) { return u.mv.max < 10; });
+        if (slow.length) reasons.push('All units need 10"+ Move (' + slow.length + ' short / unset).');
+        if (U.some(function (u) { return u.size >= 3; })) reasons.push('No Size 3+ units allowed.');
+        var r = U.filter(function (u) { return u.role === 'Striker' || u.role === 'Skirmisher'; }).length;
+        if (r < 2) reasons.push('Need 2+ Striker/Skirmisher roles (have ' + r + ').');
+        return reasons;
+      }
+    },
+    {
+      id: 'heavy_striker', name: 'Heavy Striker / Cavalry Lance', group: 'Striker',
+      cite: 'AS:CE p.119 / CO p.67', idealRole: 'Striker',
+      reqText: 'All units Move 8"+; 3+ Size 3; no Size 1; 2+ Striker or Skirmisher.',
+      bonus: 'As Striker/Cavalry Lance: 75% of units (round normally) receive Speed Demon SPA (AS:CE pp.118–119).',
+      check: function (U) {
+        var reasons = [];
+        var slow = U.filter(function (u) { return u.mv.max < 8; });
+        if (slow.length) reasons.push('All units need 8"+ Move (' + slow.length + ' short / unset).');
+        var s3 = U.filter(function (u) { return u.size === 3; }).length;
+        if (s3 < 3) reasons.push('Need 3+ Size 3 units (have ' + s3 + ').');
+        if (U.some(function (u) { return u.size === 1; })) reasons.push('No Size 1 units allowed.');
+        var r = U.filter(function (u) { return u.role === 'Striker' || u.role === 'Skirmisher'; }).length;
+        if (r < 2) reasons.push('Need 2+ Striker/Skirmisher roles (have ' + r + ').');
+        return reasons;
+      }
+    },
+    {
+      id: 'fire', name: 'Fire Lance', group: 'Fire',
+      cite: 'AS:CE p.119 / CO p.64', idealRole: 'Missile Boat',
+      reqText: '75%+ Missile Boat or Sniper roles.',
+      bonus: 'Each turn, up to half the active units (round down) receive the Sniper SPA for that turn (AS:CE p.119).',
+      check: function (U) {
+        var n = U.length, reasons = [];
+        var r = U.filter(function (u) { return u.role === 'Missile Boat' || u.role === 'Sniper'; }).length;
+        if (r < ceilPct(n, 0.75)) reasons.push('Need ' + ceilPct(n, 0.75) + '+ Missile Boat/Sniper roles (have ' + r + ').');
+        return reasons;
+      }
+    },
+    {
+      id: 'fire_support', name: 'Fire Support Lance', group: 'Fire',
+      cite: 'AS:CE p.119 / CO p.64', idealRole: 'Missile Boat',
+      reqText: '3+ units with Indirect Fire (IF#) special ability (verify on unit cards).',
+      bonus: 'Each turn, up to half the active units (round down) receive the Oblique Attacker SPA (AS:CE p.119).',
+      check: function (U) {
+        var reasons = [];
+        if (U.length < 3) reasons.push('Need at least 3 units with IF#.');
+        return reasons;
+      },
+      cardNote: 'Verify 3+ units have Indirect Fire (IF#) on their record sheets / cards.'
+    },
+    {
+      id: 'artillery_fire', name: 'Artillery Fire Lance', group: 'Fire',
+      cite: 'AS:CE p.119 / CO p.64', idealRole: 'Missile Boat',
+      reqText: '2+ units with Artillery (ARTX-#) special ability (verify on unit cards).',
+      bonus: 'Each turn, up to half the active units (round down) receive the Oblique Artilleryman SPA (AS:CE p.119).',
+      check: function (U) {
+        return U.length < 2 ? ['Need at least 2 units with ARTX-#.'] : [];
+      },
+      cardNote: 'Verify 2+ units have Artillery (ARTX-#) on their record sheets / cards.'
+    },
+    {
+      id: 'direct_fire', name: 'Direct Fire Lance', group: 'Fire',
+      cite: 'AS:CE p.119 / CO p.64', idealRole: 'Missile Boat',
+      reqText: '2+ Size 3+ units; all units deal 2+ Long-range damage (verify Long dmg on cards).',
+      bonus: 'Each turn, up to half the active units (round down) receive the Weapon Specialist SPA (AS:CE p.119).',
+      check: function (U) {
+        var s3 = U.filter(function (u) { return u.size >= 3; }).length;
+        return s3 < 2 ? ['Need 2+ Size 3+ units (have ' + s3 + ').'] : [];
+      },
+      cardNote: 'Verify all units deal 2+ Long-range damage on their cards.'
+    },
+    {
+      id: 'anti_air', name: 'Anti-Air Lance', group: 'Fire',
+      cite: 'AS:CE p.119 / CO p.64', idealRole: 'Missile Boat',
+      reqText: 'Meets Fire Lance (75%+ Missile Boat/Sniper) + 2+ units with FLK#, AC, or ARTX-#.',
+      bonus: 'Each turn, up to half the active units (round down) receive Anti-Aircraft Specialists SCA (AS:CE p.119).',
+      check: function (U) {
+        var n = U.length, r = U.filter(function (u) { return u.role === 'Missile Boat' || u.role === 'Sniper'; }).length;
+        return r < ceilPct(n, 0.75) ? ['Need ' + ceilPct(n, 0.75) + '+ Missile Boat/Sniper roles (have ' + r + ').'] : [];
+      },
+      cardNote: 'Verify 2+ units possess FLK#, AC#/#/#, or ARTX-#.'
+    },
+    {
+      id: 'recon', name: 'Recon Lance', group: 'Recon',
+      cite: 'AS:CE p.119 / CO p.66', idealRole: 'Scout',
+      reqText: 'All units Move 10"+; 2+ Scout or Striker roles.',
+      bonus: 'Choose Eagle’s Eyes, Forward Observer, or Maneuvering Ace SPA at start of play; every unit in the lance receives it (AS:CE p.119).',
+      check: function (U) {
+        var reasons = [];
+        var slow = U.filter(function (u) { return u.mv.max < 10; });
+        if (slow.length) reasons.push('All units need 10"+ Move (' + slow.length + ' short / unset).');
+        var r = U.filter(function (u) { return u.role === 'Scout' || u.role === 'Striker'; }).length;
+        if (r < 2) reasons.push('Need 2+ Scout/Striker roles (have ' + r + ').');
+        return reasons;
+      }
+    },
+    {
+      id: 'light_recon', name: 'Light Recon Lance', group: 'Recon',
+      cite: 'AS:CE p.119 / CO p.66', idealRole: 'Scout',
+      reqText: 'All units Size 1, Move 12"+, and Scout role.',
+      bonus: 'As Recon Lance (Eagle’s Eyes, Forward Observer, or Maneuvering Ace), except each unit may choose a different SPA (AS:CE p.119).',
+      check: function (U) {
+        var reasons = [];
+        if (U.some(function (u) { return u.size !== 1; })) reasons.push('All units must be Size 1.');
+        if (U.some(function (u) { return u.mv.max < 12; })) reasons.push('All units must have 12"+ Move.');
+        if (U.some(function (u) { return u.role !== 'Scout'; })) reasons.push('All units must have the Scout role.');
+        return reasons;
+      }
+    },
+    {
+      id: 'heavy_recon', name: 'Heavy Recon Lance', group: 'Recon',
+      cite: 'AS:CE p.120 / CO p.66', idealRole: 'Scout',
+      reqText: 'All units Move 8"+, 2+ with Move 10"+; 1+ Size 3+; 2+ Scout role.',
+      bonus: 'As Recon Lance, except only up to half the units (round up) receive the chosen SPA (AS:CE p.120).',
+      check: function (U) {
+        var reasons = [];
+        if (U.some(function (u) { return u.mv.max < 8; })) reasons.push('All units need 8"+ Move.');
+        var fast = U.filter(function (u) { return u.mv.max >= 10; }).length;
+        if (fast < 2) reasons.push('Need 2+ units with 10"+ Move (have ' + fast + ').');
+        if (!U.some(function (u) { return u.size >= 3; })) reasons.push('Need 1+ Size 3+ unit.');
+        var r = U.filter(function (u) { return u.role === 'Scout'; }).length;
+        if (r < 2) reasons.push('Need 2+ Scout roles (have ' + r + ').');
+        return reasons;
+      }
+    },
+    {
+      id: 'pursuit', name: 'Pursuit Lance', group: 'Pursuit',
+      cite: 'AS:CE p.120 / CO p.65', idealRole: 'Skirmisher',
+      reqText: 'All units Size 2 or less; 75%+ (round normally) Move 12"+; 1+ unit deals 2+ Medium-range dmg.',
+      bonus: '75% of units receive Blood Stalker SPA; may target an enemy Formation instead of one unit (AS:CE p.120).',
+      check: function (U) {
+        var n = U.length, reasons = [];
+        if (U.some(function (u) { return u.size > 2 || u.size === 0; })) reasons.push('All units must be Size 1–2.');
+        var fast = U.filter(function (u) { return u.mv.max >= 12; }).length;
+        if (fast < roundPct(n, 0.75)) reasons.push('Need ' + roundPct(n, 0.75) + '+ units with 12"+ Move (have ' + fast + ').');
+        return reasons;
+      }
+    },
+    {
+      id: 'probe', name: 'Probe Lance', group: 'Pursuit',
+      cite: 'AS:CE p.120 / CO p.65', idealRole: 'Skirmisher',
+      reqText: 'All units Size 3 or less; 75%+ Move 10"+.',
+      bonus: 'As Pursuit Lance: 75% receive Blood Stalker SPA (AS:CE p.120).',
+      check: function (U) {
+        var n = U.length, reasons = [];
+        if (U.some(function (u) { return u.size > 3 || u.size === 0; })) reasons.push('All units must be Size 1–3.');
+        var fast = U.filter(function (u) { return u.mv.max >= 10; }).length;
+        if (fast < ceilPct(n, 0.75)) reasons.push('Need ' + ceilPct(n, 0.75) + '+ units with 10"+ Move (have ' + fast + ').');
+        return reasons;
+      }
+    },
+    {
+      id: 'sweep', name: 'Sweep Lance', group: 'Pursuit',
+      cite: 'AS:CE p.120 / CO p.65', idealRole: 'Skirmisher',
+      reqText: 'All units Size 2 or less and Move 10"+.',
+      bonus: 'As Pursuit Lance: 75% receive Blood Stalker SPA (AS:CE p.120).',
+      check: function (U) {
+        var reasons = [];
+        if (U.some(function (u) { return u.size > 2 || u.size === 0; })) reasons.push('All units must be Size 1–2.');
+        if (U.some(function (u) { return u.mv.max < 10; })) reasons.push('All units must have 10"+ Move.');
+        return reasons;
+      }
+    },
+    {
+      id: 'command', name: 'Command Lance', group: 'Command',
+      cite: 'AS:CE p.120 / CO p.63', idealRole: '',
+      reqText: 'Commander/lieutenant assigned; 50%+ Sniper/Missile Boat/Skirmisher/Juggernaut; +1 Brawler/Striker/Scout.',
+      bonus: 'Half of non-commander units (round up) pick 1 free SPA (Antagonizer, Blood Stalker, Combat Intuition, Eagle’s Eyes, Marksman, or Multi-Tasker). Commander gets Tactical Genius (+1 Initiative if already has it) (AS:CE p.120).',
+      check: function (U) {
+        var n = U.length, reasons = [];
+        var grp1 = U.filter(function (u) { return ['Sniper', 'Missile Boat', 'Skirmisher', 'Juggernaut'].indexOf(u.role) >= 0; }).length;
+        if (grp1 < ceilPct(n, 0.5)) reasons.push('Need ' + ceilPct(n, 0.5) + '+ Sniper/Missile Boat/Skirmisher/Juggernaut (have ' + grp1 + ').');
+        var grp2 = U.filter(function (u) { return ['Brawler', 'Striker', 'Scout'].indexOf(u.role) >= 0; }).length;
+        if (grp2 < 1) reasons.push('Need at least 1 Brawler, Striker, or Scout.');
+        return reasons;
+      }
+    },
+    {
+      id: 'support', name: 'Support Lance', group: 'Support',
+      cite: 'AS:CE p.121 / CO p.67', idealRole: '', isSupport: true,
+      reqText: 'None. Designate one other formation in your force to support before play.',
+      bonus: 'Half of units (round down) receive the same SPAs as the supported formation (capped by the supported formation’s starting count; assigned before play; retained while Support Lance remains active) (AS:CE p.121).',
+      check: function () { return []; }
+    },
+    {
+      id: 'security', name: 'Security Lance (Mercenary)', group: 'FM: Mercenaries',
+      cite: 'FM:Mercs p.91', idealRole: '',
+      reqText: '1+ Scout or Striker; 1+ Sniper or Missile Boat; max 1 assault (Size 4) unit.',
+      bonus: 'If Defender: 75% of units get Terrain Master or Environmental Specialist SPA (same SPA for all). Otherwise: 75% get Speed Demon SPA (FM:Mercs p.91).',
+      check: function (U) {
+        var reasons = [];
+        if (!U.some(function (u) { return u.role === 'Scout' || u.role === 'Striker'; })) reasons.push('Need 1+ Scout or Striker role.');
+        if (!U.some(function (u) { return u.role === 'Sniper' || u.role === 'Missile Boat'; })) reasons.push('Need 1+ Sniper or Missile Boat role.');
+        var s4 = U.filter(function (u) { return u.size >= 4; }).length;
+        if (s4 > 1) reasons.push('Max 1 assault (Size 4) unit allowed (have ' + s4 + ').');
+        return reasons;
+      }
+    }
+  ];
+
+  function getFormation(id) {
+    for (var i = 0; i < FORMATIONS.length; i++) if (FORMATIONS[i].id === id) return FORMATIONS[i];
+    return null;
+  }
+
+  function evaluateFormation(formId, rawUnits, opts) {
+    opts = opts || {};
+    var f = getFormation(formId);
+    if (!f) return null;
+    var U = (rawUnits || []).map(function (u) {
+      return {
+        name: u.name || u.mech || 'Unit',
+        role: normRole(u.role),
+        size: parseInt(u.size, 10) || sizeFromTons(u.tons),
+        mv: parseMove(u.move || u.mv),
+        active: u.active !== false
+      };
+    });
+    var n = U.length;
+    var activeCount = U.filter(function (u) { return u.active; }).length;
+    var minSize = opts.minUnits || 3;
+    var reasons = [];
+    var waived = false;
+
+    if (n < minSize) {
+      reasons.push('Formation needs at least ' + minSize + ' units (have ' + n + ').');
+    } else if (f.idealRole && U.every(function (u) { return u.role === f.idealRole; })) {
+      // AS:CE p.116 & Campaign Ops p.60: Ideal Role waiver
+      waived = true;
+    } else {
+      reasons = f.check(U);
+    }
+
+    var valid = reasons.length === 0 && n >= minSize;
+    // AS:CE p.116/118 & Reach p.35: active while 3+ units in the field are not destroyed or routed
+    var active = valid && activeCount >= 3;
+    return {
+      formation: f,
+      valid: valid,
+      waived: waived,
+      active: active,
+      total: n,
+      activeCount: activeCount,
+      reasons: reasons
+    };
+  }
+
+  /* ===== COMMAND COMPLICATIONS TABLES (Reach & Hinterlands, verbatim rules summarized faithfully) ===== */
+  function cmdRightsMod(rights) {
+    var s = String(rights || '').toLowerCase();
+    if (s.indexOf('integrat') >= 0) return { mod: 3, label: 'Integrated (+3)' };
+    if (s.indexOf('house') >= 0) return { mod: 2, label: 'House (+2)' };
+    if (s.indexOf('liaison') >= 0) return { mod: 1, label: 'Liaison (+1)' };
+    return { mod: 0, label: 'Independent (+0)' };
+  }
+
+  var COMP_TABLES = [
+    {
+      id: 'reach_achernar', book: 'Draconis Reach', spot: 'Achernar', name: 'Achernar — Objective Raid / Planetary Defense',
+      cite: 'Reach p.77', die: '1D6',
+      rows: [
+        { min: 1, max: 1, r: '1', text: 'Republic holdout SDR-8R Spider (G3/P4; AS Skill 3) enters from a random perpendicular edge. Controlled by Turn 1 Initiative loser; control switches if only one side damages it. If both roll 1, improves to G2/P3 (AS Skill 2).' },
+        { min: 2, max: 3, r: '2–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Uncleared minefields: opposing player places 6 heavy density Battlefield Support minefields just before unit deployment.' },
+        { min: 5, max: 5, r: '5', text: 'War-torn ruins: opposing player converts 6 hexes (AS: three 2" AOE counters) to rubble terrain before deployment (may replace buildings or clear terrain).' },
+        { min: 6, max: 6, r: '6', text: 'Opposing partisans arrive (× Scale, this track only). Roll 1D6: 1–2 = 2× Mechanized Infantry Platoons; 3–4 = 2× Fox Armored Cars; 5–6 = 1× Vedette Medium Tank (granted to the opposing side).' },
+        { min: 7, max: 99, r: '7+', text: 'Roll twice and apply both effects. Ignore duplicate results.' }
+      ]
+    },
+    {
+      id: 'reach_altavista', book: 'Draconis Reach', spot: 'Alta Vista', name: 'Alta Vista — Holding Down the Fort / Militant Archaeology',
+      cite: 'Reach p.81', die: '1D6',
+      rows: [
+        { min: 1, max: 2, r: '1–2', text: 'No Complication.' },
+        { min: 3, max: 3, r: '3', text: 'Escobar’s surprise mines: Raven player places up to 20 BSP of visible minefields (× Scale) within or adjacent to any building; detonation auto-damages adjacent/containing buildings.' },
+        { min: 4, max: 4, r: '4', text: 'Wrong warehouse: each player delays half their units (round up) to enter from their home edge on Turn 2.' },
+        { min: 5, max: 5, r: '5', text: 'High-noon glare: +1 TN modifier to ranged attacks with LOS within 1 hex (AS: 2") of a building or against a target within 1 hex (AS: 2") of a building.' },
+        { min: 6, max: 99, r: '6+', text: 'Escobar ends the trial: End Phase of Turn 3+ (AS: Turn 2+), roll 2D6 (TN 4 or less, +1 each turn). If triggered, combatants must withdraw immediately (Raven wins track, no Extraction) or risk contract breach & Clan Sea Fox arrest.' }
+      ]
+    },
+    {
+      id: 'reach_lucerne', book: 'Draconis Reach', spot: 'Lucerne', name: 'Lucerne — Bio-Gen Retainer / Eclipse Expeditions',
+      cite: 'Reach p.93', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Conflicting orders: mercenaries suffer −2 Initiative penalty for the first 2 turns.' },
+        { min: 5, max: 6, r: '5–6', text: 'Voracious reptile swarms: place 1D3 swarms per mapsheet (central + adjacent hexes, 1 level high; AS: 6" AOE). Move 2 hexes (AS: 4") randomly at end of Movement. +1 TN non-energy, +2 TN energy firing into/through; Assets inside take 1D6 dmg (AS: 0*). AI weapons suppress swarm damage for the turn.' },
+        { min: 7, max: 7, r: '7', text: 'Heavy rainfall starts Round 3: +1 TN to all weapon attacks and +1 TN to Piloting Skill checks (AS: +1 TN attacks and bog-down checks).' },
+        { min: 8, max: 99, r: '8+', text: 'Roll twice and apply both effects. Do not reroll No Complication; reroll other duplicates.' }
+      ]
+    },
+    {
+      id: 'reach_melcher', book: 'Draconis Reach', spot: 'Melcher', name: 'Melcher — Cattle Rustling / Thousand Oaks Garrison',
+      cite: 'Reach p.98', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Orbital delay: battle is fought under Moonless Night conditions.' },
+        { min: 5, max: 5, r: '5', text: 'Spillover fighting: opponent receives 1 extra Locust LCT-3V or UrbanMech UM-R80 (their choice) per Scale, Piloting 6 / Gunnery 5 (AS: Skill 5).' },
+        { min: 6, max: 99, r: '6+', text: 'AgroMech quota: at least 25% of your force (by unit count) must be AgroMechs (your own or temporary employer-provided from Melcher Black Market).' }
+      ]
+    },
+    {
+      id: 'reach_pascagoula', book: 'Draconis Reach', spot: 'Pascagoula', name: 'Pascagoula — Family Jewels / Great Ruby Robbery',
+      cite: 'Reach p.106', die: '1D6',
+      rows: [
+        { min: 1, max: 1, r: '1', text: 'No Complication.' },
+        { min: 2, max: 2, r: '2', text: 'Shifting Sand on all clear terrain: 40+ ton units (AS: Size 2+) pay +1 MP/hex (AS: +1" MV per inch) and +1 PSR (Classic only). Hover/VTOL unaffected.' },
+        { min: 3, max: 3, r: '3', text: 'Ash Fall: +1 TN to all direct and pulse energy weapon attacks (AS: +1 TN to TAG and standard weapon attacks).' },
+        { min: 4, max: 4, r: '4', text: 'Volcanic geysers in your half of the map: units ending Movement there roll 2D6 (7+ avoids); fail = +4 heat (AS: +1 heat) and +1 TN to/from that unit this turn.' },
+        { min: 5, max: 5, r: '5', text: 'Blocked by crevasse: only jump/airborne units deploy Turn 1; all other units enter from your home edge on Turn 2.' },
+        { min: 6, max: 99, r: '6+', text: 'Sand in everything: all repairs for units that participated in this track cost +50% SP (whenever repaired).' }
+      ]
+    },
+    {
+      id: 'reach_protection', book: 'Draconis Reach', spot: 'Protection', name: 'Protection — Platinum Sands Security / Protection Garrison',
+      cite: 'Reach p.111', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Interrupted R&R: −2 penalty to Initiative rolls for the first 2 turns.' },
+        { min: 5, max: 5, r: '5', text: 'Last-minute plan change: reduce Battlefield Support available by 10 BSP (AS: 2 BSP) per Scale.' },
+        { min: 6, max: 6, r: '6', text: 'Partisan patrol: opponent gains 2 Vedette Medium Tanks (Naval motive type on standard maps, entering Depth 0+ water at Level 0 surface).' },
+        { min: 7, max: 7, r: '7', text: 'Monsoon storm surge: standard maps drop 1 level (Atlantis City Level 0 becomes Depth 0 water); +1 TN Medium, +2 TN Long (AS: +1 TN Medium/Long).' },
+        { min: 8, max: 99, r: '8+', text: 'Roll twice and apply both effects (do not reroll No Complication; reroll other duplicates). If 6 & 7 both roll, Vedettes sail as patrol boats into flooded streets.' }
+      ]
+    },
+    {
+      id: 'reach_sunprairie', book: 'Draconis Reach', spot: 'Sun Prairie', name: 'Sun Prairie — Sun Prairie Garrison / Raid',
+      cite: 'Reach p.115', die: '1D6',
+      rows: [
+        { min: 1, max: 1, r: '1', text: 'LosTech cache found! If you successfully complete this track, gain +100 SP bonus.' },
+        { min: 2, max: 3, r: '2–3', text: 'No Complication.' },
+        { min: 4, max: 5, r: '4–5', text: 'Treasure rumors & confusion: mercenaries suffer −2 Initiative penalty for the first 2 turns.' },
+        { min: 6, max: 6, r: '6', text: 'Ghost town ruins: opposing player places 6 rubble hexes (AS: 2" AOE terrain templates).' },
+        { min: 7, max: 7, r: '7', text: 'Tinderbox wildfires: opponent marks 6 hexes (+ adjacent) on fire (AS: six 6" AOE fire templates) with light smoke (+1 TN LOS through/in smoke). Fire: +5 heat occupying, +2 moving through (AS: +1 heat End Phase).' },
+        { min: 8, max: 99, r: '8+', text: 'Roll twice and apply both effects. Ignore and do not reroll duplicates.' }
+      ]
+    },
+    {
+      id: 'reach_tigress', book: 'Draconis Reach', spot: 'Tigress', name: 'Tigress — Tigress Trainers / Roughriders Recon',
+      cite: 'Reach p.118', die: '1D6',
+      rows: [
+        { min: 1, max: 2, r: '1–2', text: 'No Complication.' },
+        { min: 3, max: 3, r: '3', text: 'Tigress Home Guard support: Legion Trainers may spend up to 4 BSP per Scale on Defensive Aerospace or Artillery Support once both sides enter.' },
+        { min: 4, max: 4, r: '4', text: 'Rabid Foxes air support: Roughriders Recon may spend up to 4 BSP per Scale on Offensive Aerospace Support once both sides enter.' },
+        { min: 5, max: 99, r: '5–6+', text: '23-hour day fatigue: on a To-Hit roll of 12, a successful attack becomes a "near miss" dealing no damage.' }
+      ]
+    },
+    {
+      id: 'reach_xhosa', book: 'Draconis Reach', spot: 'Xhosa VII', name: 'Xhosa VII — Operation Cold Relief / Reforged Honor',
+      cite: 'Reach p.123', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Heavy snowfall: −1 Running MP (AS: −2" MV and −1 TMM); Battlefield Support unit MP halved.' },
+        { min: 5, max: 5, r: '5', text: 'Geothermal steam: +1 TN to pulse & direct-fire energy weapons (AS: +1 TN to ENE units). Applies only to side(s) rolling this result.' },
+        { min: 6, max: 6, r: '6', text: 'Cold malfunctions: all Battlefield Support Strike damage is halved (round down).' },
+        { min: 7, max: 99, r: '7+', text: 'Freezing Blizzard: both sides dissipate +4 heat/turn (AS: −1 heat/turn); rolling side only doubles ranges for range modifiers.' }
+      ]
+    },
+    {
+      id: 'reach_piracy', book: 'Draconis Reach', spot: 'Act of Piracy', name: 'Draconis Reach — Act of Piracy / Garrison',
+      cite: 'Reach p.126', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Old minefield: each player places 2 Minefield Supports within 3 hexes (AS: 5") of the map center line.' },
+        { min: 5, max: 5, r: '5', text: 'Meeting encounter: only half (round up) of your units deploy Turn 1; remainder enter Turn 2.' },
+        { min: 6, max: 99, r: '6+', text: 'Torrential mud: clear Depth 0 water hexes become mud (min 6 mud hexes; AS: opponent places two 6" AOE mud templates). +1 MP/hex, PSR on entry at +1 TN (AS: bog-down checks).' }
+      ]
+    },
+    {
+      id: 'reach_random', book: 'Draconis Reach', spot: 'Random Contract', name: 'Draconis Reach — Random Contracts Table',
+      cite: 'Reach p.149', die: '2D6',
+      rows: [
+        { min: 1, max: 1, r: '1', text: 'Local topography: choose the mapsheet from the same map pack (AS: move 1D6 terrain pieces up to 1D6" before deployment).' },
+        { min: 2, max: 2, r: '2', text: 'Ammo shortage: you may not use the Rearm SP activity between this track and the next.' },
+        { min: 3, max: 3, r: '3', text: 'Side trade: gain +250 SP per Scale in bonus pay at end of track.' },
+        { min: 4, max: 4, r: '4', text: 'No Complication.' },
+        { min: 5, max: 5, r: '5', text: 'Endangered "cuddlepillars": lower Woods TN modifier by 1 when your units are targeted.' },
+        { min: 6, max: 6, r: '6', text: 'Outmaneuver: shift your Home Edge to an adjacent edge after edge selection, before deployment.' },
+        { min: 7, max: 7, r: '7', text: 'Surprise cleanliness inspection: once per track, opponent may reroll one Determining Critical Hits result.' },
+        { min: 8, max: 8, r: '8', text: 'Comms bogged down: once during the next track, opponent may reroll their Initiative.' },
+        { min: 9, max: 9, r: '9', text: 'Local guerrillas: opponent gains 2 Foot Conv. Infantry platoons (Rifle, Ballistic) per Scale, deploying anywhere on Turn 2.' },
+        { min: 10, max: 10, r: '10', text: 'Order delays: opponent gains +12 BSP (AS: 20 PV vehicles/infantry) per Scale for this track.' },
+        { min: 11, max: 11, r: '11', text: 'Logistics bungle: Support Rights for SP activities after this track drop 4 steps (min Step 0).' },
+        { min: 12, max: 12, r: '12', text: 'Security lapse: opponent empties one of your ammo bins before deployment (AS: one unit takes a Weapon Hit).' },
+        { min: 13, max: 13, r: '13', text: 'Unexpected aerospace support: gain +1 Strike Battlefield Support selection per Scale for this track.' },
+        { min: 14, max: 99, r: '14+', text: 'Conflicting orders: opponent gains +2 to Initiative rolls for this track.' }
+      ]
+    },
+    /* ===== HINTERLANDS TABLES ===== */
+    {
+      id: 'hl_apostica', book: 'Hinterlands', spot: 'Apostica', name: 'Apostica — Ganshoren & Leganes',
+      cite: 'Hinterlands p.82', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Dusty terrain: Battlefield Support Asset Threshold −1 and Asset MP halved (round up).' },
+        { min: 5, max: 5, r: '5', text: 'Civilian chaos: opponent gains 4 unarmed Foot Infantry BSP Assets blocking enemy movement; destroying one incurs −1 Reputation.' },
+        { min: 6, max: 6, r: '6', text: 'Equipment malfunctions: all Battlefield Support Asset Damage halved (round down).' },
+        { min: 7, max: 7, r: '7', text: 'Sandstorm: +1 TN to missile, pulse, and direct-fire energy attacks (AS: +1 TN to all weapon attacks).' },
+        { min: 8, max: 99, r: '8+', text: 'Roll twice and apply both effects (do not reroll No Complication; reroll other duplicates).' }
+      ]
+    },
+    {
+      id: 'hl_benfled', book: 'Hinterlands', spot: 'Benfled', name: 'Benfled — Eliminate Koniz Falcons',
+      cite: 'Hinterlands p.85', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Local fires: designate 1D6 hexes (AS: 1D6 2" AOE areas) on fire at scenario start (+5 heat ending in fire, +2 moving through; AS: +1 heat).' },
+        { min: 5, max: 6, r: '5–6', text: 'Intense pressure: subtract 2 from the track turn limit.' },
+        { min: 7, max: 7, r: '7', text: 'Rail reinforcements: once per Hell’s Horses battle armor unit, when destroyed it redeploys 6 hexes (AS: 12") toward its home edge.' },
+        { min: 8, max: 99, r: '8+', text: 'Roll twice and apply both effects (do not reroll No Complication; reroll other duplicates).' }
+      ]
+    },
+    {
+      id: 'hl_chahar', book: 'Hinterlands', spot: 'Chahar', name: 'Chahar — Chahar Garrison / Raid',
+      cite: 'Hinterlands p.90', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Early-morning fatigue: −1 Running/Flanking MP for 3 turns (AS: −2" MV for 3 turns).' },
+        { min: 5, max: 5, r: '5', text: 'Trellshire warehouse raid: opponent gains 1 Demolisher Battlefield Support Asset.' },
+        { min: 6, max: 6, r: '6', text: 'Staff betrayal: one-third of your Battlefield Support (round down, min 1, random) is given to your opponent.' },
+        { min: 7, max: 7, r: '7', text: 'Booby-trapped buildings: opponent marks 8 building hexes. End Phase with enemy within 1 hex: 2D6 (9+, +1 per unit over 2) explodes for 20 dmg in hex / 10 adjacent in 5-pt groups (AS: HE Bomb, p.183).' },
+        { min: 8, max: 99, r: '8+', text: 'Roll twice and apply both effects (do not reroll No Complication; reroll other duplicates).' }
+      ]
+    },
+    {
+      id: 'hl_evciler', book: 'Hinterlands', spot: 'Evciler', name: 'Evciler — Rodeo Raid',
+      cite: 'Hinterlands p.99', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Magnetic interference: +1 TN all weapons, +2 TN lasers (AS: +1 TN all, +2 TN if unit has ENE).' },
+        { min: 5, max: 5, r: '5', text: 'Snow Storm: all attacks shift up 1 range band (Long cannot fire; Short is adjacent only; AS: Short is 2").' },
+        { min: 6, max: 6, r: '6', text: 'Comms static: mercenary force suffers −1 Initiative.' },
+        { min: 7, max: 7, r: '7', text: 'Sharpened sensors: each side chooses +1 Initiative OR −1 TN to laser attacks (AS: +1 Init or −1 TN ENE / half dmg on miss-by-1).' },
+        { min: 8, max: 99, r: '8+', text: 'Phantom ’Mechs: if one side wins Initiative by 5+, half the losing side’s units (random) cannot fire that round.' }
+      ]
+    },
+    {
+      id: 'hl_krievci', book: 'Hinterlands', spot: 'Krievci', name: 'Krievci — Blue Martens Covert Ops / Ducal Retainer',
+      cite: 'Hinterlands p.104', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Partisan sabotage I: one chosen ammo-using ’Mech rolls 2D6 on first bin use (5− = bin ruined after first shot; AS: Weapon Hit after first attack).' },
+        { min: 5, max: 5, r: '5', text: 'Partisan sabotage II: one chosen ’Mech loses half its armor (round down per location; AS: halve Armor, round up).' },
+        { min: 6, max: 6, r: '6', text: 'Priorities scrambled: accept half default BSP (16 BSP/Scale) OR pay 2 SP per BSP kept (up to 32 SP/Scale).' },
+        { min: 7, max: 7, r: '7', text: 'Rushed maintenance: before each unit moves, roll 2D6; on 9+, sand & grit gives −1 Running/Flanking MP (AS: −2" MV).' },
+        { min: 8, max: 99, r: '8+', text: 'Roll again + paperwork delay: 100 SP of combat bonus is held until contract end, paid then with +10% interest.' }
+      ]
+    },
+    {
+      id: 'hl_mississauga', book: 'Hinterlands', spot: 'Mississauga', name: 'Mississauga — Massasauga Rattler & Ducal Home Guard',
+      cite: 'Hinterlands p.108', die: '1D6',
+      rows: [
+        { min: 1, max: 1, r: '1', text: 'Advanced scanners (always occurs on natural 1): place 3 hex terrain chits after deployment zones chosen (AS: move 3 terrain pieces up to 3").' },
+        { min: 2, max: 2, r: '2', text: 'Extra vehicles: +16 BSP of vehicle support (AS: +40 PV of combat vehicles).' },
+        { min: 3, max: 3, r: '3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Conflicting commands: after deployment, opponent changes facing of half your force (AS: moves half your models 3").' },
+        { min: 5, max: 5, r: '5', text: 'Intense humidity: before Running/Flanking (AS: Sprinting), pass a PSR at +1 (AS: Skill check).' },
+        { min: 6, max: 6, r: '6', text: 'Rushed defense: only half (round up) of your units deploy Turn 1; remainder enter Turn 2.' },
+        { min: 7, max: 99, r: '7+', text: 'Experimental vehicles: each turn, subtract 1D6 from each BSP vehicle’s MP before moving.' }
+      ]
+    },
+    {
+      id: 'hl_mkuranga', book: 'Hinterlands', spot: 'Mkuranga', name: 'Mkuranga — Free Guilds Invasion',
+      cite: 'Hinterlands p.111', die: '1D6',
+      rows: [
+        { min: 1, max: 2, r: '1–2', text: 'No Complication.' },
+        { min: 3, max: 3, r: '3', text: 'High heat & humidity: +1 heat/turn to heat-tracking units (AS: No Complication).' },
+        { min: 4, max: 4, r: '4', text: 'Illness: 1 random assigned unit suffers +1 TN to all Gunnery & Piloting rolls (AS: +1 TN attacks, control, bog-down).' },
+        { min: 5, max: 5, r: '5', text: 'Mbeki: Jengo gets +2 Initiative. Jengo: Mbeki gets 3 Sniper Artillery Strikes.' },
+        { min: 6, max: 6, r: '6', text: 'Titanodon stampede! Turn 3, 3-hex (AS: 6") wide herd runs straight across map at Speed 6 (AS: 12"f), charging units in path as 40-ton ’Mech P3 (AS: Size 2, +1 TMM, Skill 3).' },
+        { min: 7, max: 99, r: '7+', text: 'Roll twice and apply both effects (do not reroll No Complication; reroll other duplicates).' }
+      ]
+    },
+    {
+      id: 'hl_summit', book: 'Hinterlands', spot: 'Summit', name: 'Summit — Gold Heist & Summit Defense',
+      cite: 'Hinterlands p.119', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Extreme Cold: no conventional infantry; heat-tracking units −2 heat/turn (AS: −1 heat in End Phase).' },
+        { min: 5, max: 5, r: '5', text: 'Rockslides: firing a 15+ dmg ballistic/missile weapon adjacent to a higher hex risks End Phase 2D6 (9+) rockslide: 10 dmg (AS: 1) per level difference in 5-pt groups to front.' },
+        { min: 6, max: 6, r: '6', text: 'Windstorm: −1 jump/VTOL/WiGE MP (AS: −2" MV & −1 TMM for those modes); +1 TN Indirect Fire.' },
+        { min: 7, max: 99, r: '7+', text: 'Conflicting liaison orders: −1 to Initiative rolls.' }
+      ]
+    },
+    {
+      id: 'hl_piracy', book: 'Hinterlands', spot: 'Act of Piracy', name: 'Hinterlands — Act of Piracy & Garrison',
+      cite: 'Hinterlands p.129', die: '1D6',
+      rows: [
+        { min: 1, max: 3, r: '1–3', text: 'No Complication.' },
+        { min: 4, max: 4, r: '4', text: 'Old minefield: each player places 2 Minefield Supports within 3 hexes (AS: 5") of the map center line.' },
+        { min: 5, max: 5, r: '5', text: 'Stumble encounter: only half (round up) of your units deploy Turn 1; remainder enter Turn 2.' },
+        { min: 6, max: 99, r: '6+', text: 'Torrential mud: clear Depth 0 water hexes become mud (min 6; AS: opponent places two 6" AOE mud templates). +1 MP/hex, PSR on entry at +1 TN (AS: bog-down checks).' }
+      ]
+    }
+  ];
+
+  function lookupComp(tableId, total) {
+    var t = null;
+    for (var i = 0; i < COMP_TABLES.length; i++) if (COMP_TABLES[i].id === tableId) { t = COMP_TABLES[i]; break; }
+    if (!t) return null;
+    var n = parseInt(total, 10);
+    if (isNaN(n)) return null;
+    for (var j = 0; j < t.rows.length; j++) {
+      if (n >= t.rows[j].min && n <= t.rows[j].max) return t.rows[j];
+    }
+    return t.rows[t.rows.length - 1];
+  }
+
+  /* ===== BATTLEFIELD CONDITIONS (Core pp.120-121 & AS:CE pp.58, 61-64) ===== */
+  function describeClassicEnv(e) {
+    if (!e || !e.enabled) return [];
+    var out = [];
+    var g = parseFloat(e.gravity);
+    if (!isNaN(g) && Math.abs(g - 1) >= 0.05) {
+      g = Math.max(0.1, Math.round(g * 10) / 10);
+      out.push('Gravity (' + g.toFixed(1) + ' G, Core p.121): Falling damage × ' + g.toFixed(1) + ' (round up). Every jump requires a PSR at −1. Classic ’Mech MP is NOT divided by G.');
+    }
+    if (e.wind) out.push('Wind (Core p.121): +1 PSR outside buildings; landing from a non-DFA jump requires +1 PSR (fail = 1-level fall); DFA +1 PSR (+1 fall level if fail). Smoke/fog cleared; hover/jump/VTOL Assets +1 MP/hex.');
+    if (e.lowVis) out.push('Low Visibility (Core p.121): +1 TN to all ranged attacks and BSP Strikes (no LOS block). Start of Ranged Attack Phase sensor check ignores +1 for the turn; Active Probe ignores within range if un-jammed.');
+    if (e.night) out.push('Night (Core p.121): ’Mechs have low-light/heat sensors. Conventional infantry without Night Special cannot attack at Long range or spot indirect fire past Medium range.');
+    if (e.rain) out.push('Rain (Core p.121): Fire rules disabled. Mud applies across the map (except Depth 1+ water, pavement, roads, buildings). Cannot combine with Extreme Temperatures.');
+    if (e.snow) out.push('Snowfall (Core p.121): Snow terrain applies across the map (except Depth 1+ water; no benefit inside buildings). Cannot combine with Fire or Extreme Heat.');
+    var cold = parseInt(e.cold, 10) || 0;
+    if (cold > 0) out.push('Extreme Cold Lv ' + cold + ' (Core p.120): Dissipate +' + (cold * 2) + ' heat/turn; shutdown & ammo-explosion Avoid TNs lowered by ' + cold + '; all water hexes freeze into ice. Assets ignore heat effects.');
+    var heat = parseInt(e.heat, 10) || 0;
+    if (heat > 0) out.push('Extreme Heat Lv ' + heat + ' (Core pp.120–121): +' + (heat * 2) + ' heat/turn applied; shutdown & ammo-explosion Avoid TNs raised by ' + heat + '; water removed & swamps dry into sublevels. Assets ignore heat effects.');
+    return out;
+  }
+
+  function asGravityMove(rawMove, gRating) {
+    var g = parseFloat(gRating);
+    if (isNaN(g) || g <= 0) g = 1.0;
+    g = Math.max(0.1, Math.round(g * 10) / 10);
+    var s = String(rawMove || '').trim();
+    if (!s) return { text: '—', boosted: false };
+    var boosted = false;
+    var parts = s.split('/').map(function (p) {
+      var m = p.match(/(\d+)\s*"?\s*([a-z]*)/i);
+      if (!m) return p;
+      var orig = parseInt(m[1], 10) || 0;
+      var tag = m[2] || '';
+      var adj = Math.max(1, Math.round(orig / g));
+      if (adj > orig) boosted = true;
+      return adj + '"' + tag;
+    });
+    return { text: parts.join('/'), boosted: boosted };
+  }
+
+  function describeAsEnv(e) {
+    if (!e || !e.enabled) return [];
+    var out = [];
+    var g = parseFloat(e.gravity);
+    if (!isNaN(g) && Math.abs(g - 1) >= 0.05) {
+      g = Math.max(0.1, Math.round(g * 10) / 10);
+      out.push('Gravity (' + g.toFixed(1) + ' G, AS:CE p.62): Divide Move by ' + g.toFixed(1) + ' (round normally, min 1"). Using boosted Move (> normal) for a 3rd consecutive turn causes an automatic MP Hit critical hit.');
+    }
+    var atmo = e.atmo || 'standard';
+    if (atmo === 'vacuum') out.push('Vacuum (AS:CE p.61): Non-’Mechs without SOA/SEAL (or any EE) & VTOL/WiGE/hover/airship destroyed. Any damage to non-aero/non-infantry triggers 2D6 Hull Breach on 8+ (immediate Crit, reroll Ammo Hit). No wind/weather/fire/smoke/water.');
+    else if (atmo === 'trace') out.push('Trace Atmosphere (AS:CE p.61): As Vacuum, except Hull Breach occurs on 10+. Random wind −2; no heavy rain/snow/smoke or tornadoes.');
+    else if (atmo === 'thin') out.push('Thin Atmosphere (AS:CE p.61): −4" Move for VTOL, WiGE, and hover. Random wind −1; max F3 tornadoes.');
+    else if (atmo === 'thick') out.push('Thick Atmosphere (AS:CE p.61): +2" Move for VTOL, WiGE, and hover. Random wind +1 (max 6).');
+    else if (atmo === 'very_thick') out.push('Very Thick Atmosphere (AS:CE p.61): Normal Move. Random wind +2 (7+ triggers tornado).');
+
+    var dark = e.darkness || 'none';
+    if (dark === 'dusk') out.push('Darkness — Dusk/Dawn (AS:CE pp.58, 62): +1 TN (negated by ’Mechs or SRCH; illuminated 2" radius ignores darkness).');
+    else if (dark === 'night') out.push('Darkness — Night (AS:CE pp.58, 62): +2 TN (negated by ’Mechs or SRCH).');
+    else if (dark === 'moonless') out.push('Darkness — Moonless Night (AS:CE pp.58, 62): +3 TN (negated by ’Mechs or SRCH).');
+    else if (dark === 'pitch') out.push('Darkness — Pitch Black (AS:CE pp.58, 62): +4 TN (negated by ’Mechs or SRCH).');
+
+    var wx = e.weather || 'none';
+    if (wx === 'rain') out.push('Rainfall — Light to Heavy (AS:CE p.58): +1 TN to weapon attacks.');
+    else if (wx === 'downpour') out.push('Rainfall — Torrential Downpour (AS:CE p.58): +2 TN to weapon attacks.');
+    else if (wx === 'fog') out.push('Heavy Fog (AS:CE p.58): +1 TN to weapon attacks.');
+    else if (wx === 'sand') out.push('Blowing Sand (AS:CE p.58): +2 TN to weapon attacks.');
+
+    var wf = parseInt(e.windForce, 10) || 0;
+    if (wf === 1) out.push('Wind Force 1 (AS:CE p.63): Light breeze; smoke drifts.');
+    else if (wf === 2) out.push('Wind Force 2 (AS:CE pp.63–64): Strong wind; VTOL/WiGE/hover/jump/infantry −2" Move.');
+    else if (wf === 3) out.push('Wind Force 3 — Gale (AS:CE p.64): +1 TN all attacks; Airships −1 Thrust; BA −2" Move, Conv. Infantry −4" Move.');
+    else if (wf === 4) out.push('Wind Force 4 — Storm (AS:CE p.64): +2 TN all attacks; Airships/Conv. Inf take 1 dmg/turn outside shelter; BA −2" Move; End Phase 2D6 = 12 spawns Tornado.');
+
+    var temp = e.temp || 'normal';
+    if (temp === 'cold') out.push('Extreme Cold <−30°C (AS:CE pp.62–63): Overheated units auto-reduce Heat by 1 in End Phase; Conv. Infantry take 1 dmg every 5 turns.');
+    else if (temp === 'hot') out.push('Extreme Hot >50°C (AS:CE pp.62–63): Using Overheat adds +1 extra heat (no extra dmg); non-overheating ground units −2" Move; Conv. Infantry take 1 dmg every 5 turns.');
+
+    if (e.emi) out.push('EMI (AS:CE p.62): +2 TN all weapon attacks (Conv. Infantry ignore); all Probes (BH/LPRB/PRB) deactivated; all ECM ranges doubled.');
+    return out;
+  }
+
+  window.BT18_DATA = {
+    FORMATIONS: FORMATIONS,
+    getFormation: getFormation,
+    evaluateFormation: evaluateFormation,
+    normRole: normRole,
+    parseMove: parseMove,
+    sizeFromTons: sizeFromTons,
+    COMP_TABLES: COMP_TABLES,
+    lookupComp: lookupComp,
+    cmdRightsMod: cmdRightsMod,
+    describeClassicEnv: describeClassicEnv,
+    describeAsEnv: describeAsEnv,
+    asGravityMove: asGravityMove,
+    ROLES: ['Brawler', 'Juggernaut', 'Striker', 'Skirmisher', 'Sniper', 'Missile Boat', 'Scout', 'Ambusher']
+  };
+})();
+
+</script>
+<script id="bt1218Batch">
+/* ===== Hot Drops 20261218 — Formations & Lance Logos, Optional Battlefield Conditions,
+   Hot Spots Command Complications, Hex Menu active state =====
+   Strictly additive: all new fields are optional and written only on user action.
+   Old saves (Aces bt_aces_v4_tactical, Hot Spots bt_hotspots_v1, Missions bt_missions_v1) load unchanged. */
+(function () {
+  'use strict';
+  var D = window.BT18_DATA;
+  if (!D) return;
+
+  function E(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function A(s) { return E(s).replace(/'/g, '&#39;'); }
+
+  /* ===== Shared client-side logo auto-resize/compress (max 160x160 JPEG ~0.78) ===== */
+  function pickResizedLogo(onDone) {
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = function () {
+      var file = inp.files && inp.files[0];
+      if (!file) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var MAX = 160;
+          var w = img.width || MAX, h = img.height || MAX;
+          var scale = Math.min(1, MAX / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale));
+          var ch = Math.max(1, Math.round(h * scale));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#14130f';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var url = '';
+          try { url = cv.toDataURL('image/jpeg', 0.78); } catch (e) { url = rd.result; }
+          onDone(url);
+        };
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(file);
+    };
+    inp.click();
+  }
+
+  /* ===== 1. HEX MENU ACTIVE TAB STATE ===== */
+  function syncHexMenuActive(tabId) {
+    var dd = document.getElementById('myDropdown');
+    if (!dd) return;
+    var btns = dd.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      var oc = btns[i].getAttribute('onclick') || '';
+      btns[i].classList.toggle('bt18-tab-active', !!tabId && oc.indexOf("'" + tabId + "'") >= 0);
+    }
+  }
+  if (typeof window.switchTab === 'function') {
+    var _origSwitch = window.switchTab;
+    window.switchTab = function (tabId) {
+      var res = _origSwitch.apply(this, arguments);
+      try { syncHexMenuActive(tabId); } catch (e) {}
+      try {
+        if (tabId === 'rosterTab') mountAcesEnv();
+        if (tabId === 'hsForceTab') mountHsFormations();
+        if (tabId === 'hsContractTab') mountHsComplications();
+        if (tabId === 'missionsTab') mountMissionsEnv();
+      } catch (e) { console.error('bt18 tab mount', e); }
+      return res;
+    };
+  }
+
+  /* ===== Formation dropdown HTML helper ===== */
+  function formationOptionsHtml(selectedId) {
+    var groups = {};
+    var order = [];
+    D.FORMATIONS.forEach(function (f) {
+      if (!groups[f.group]) { groups[f.group] = []; order.push(f.group); }
+      groups[f.group].push(f);
+    });
+    var h = '<option value="">— No Formation —</option>';
+    order.forEach(function (g) {
+      h += '<optgroup label="' + A(g) + '">';
+      groups[g].forEach(function (f) {
+        h += '<option value="' + A(f.id) + '"' + (selectedId === f.id ? ' selected' : '') + '>' + E(f.name) + '</option>';
+      });
+      h += '</optgroup>';
+    });
+    return h;
+  }
+
+  function roleOptionsHtml(cur) {
+    var norm = D.normRole(cur);
+    var h = '<option value="">Role…</option>';
+    D.ROLES.forEach(function (r) {
+      h += '<option value="' + A(r) + '"' + (norm === r ? ' selected' : '') + '>' + E(r) + '</option>';
+    });
+    return h;
+  }
+
+  /* ===== 2. ACES FORMATIONS & LANCE LOGOS ===== */
+  function acesUnitSize(u) {
+    if (u && u.sz) return parseInt(u.sz, 10) || 0;
+    try {
+      if (typeof mulLookup === 'function' && u && u.mech) {
+        var m = mulLookup(u.mech);
+        if (m && m.tons) return D.sizeFromTons(m.tons);
+      }
+    } catch (e) {}
+    return 0;
+  }
+
+  function acesUnitActive(u) {
+    if (!u) return false;
+    if (u.status === 'KIA' || u.status === 'Sitting Out') return false;
+    if (u.fDown === 'destroyed' || u.fDown === 'routed') return false;
+    return true;
+  }
+
+  function renderAcesFormations() {
+    if (typeof getActiveCompany !== 'function') return;
+    var co = getActiveCompany();
+    if (!co || !Array.isArray(co.lances)) return;
+    var cards = document.querySelectorAll('#rosterLances .ar-lance, #rosterLances .lance-card');
+    co.lances.forEach(function (lance, idx) {
+      var card = cards[idx];
+      if (!card) return;
+      var old = card.querySelector('.bt18-form-bar');
+      if (old) old.remove();
+
+      var lid = lance.id;
+      var fid = (lance.formation && lance.formation.id) || '';
+      var evalRes = fid ? D.evaluateFormation(fid, (lance.units || []).map(function (u) {
+        return { name: u.mech || u.pilot, role: u.role, size: acesUnitSize(u), move: u.mv || '', active: acesUnitActive(u) };
+      }), { minUnits: 3 }) : null;
+
+      var bar = document.createElement('div');
+      bar.className = 'bt18-form-bar';
+      bar.setAttribute('data-lance-id', lid);
+
+      // Logo slot beside formation badge
+      var logoHtml = '<button type="button" class="bt18-logo-box' + (lance.photo ? '' : ' empty') + '" ' +
+        'onclick="bt18AcesLogo(\'' + A(lid) + '\')" title="Lance logo (auto-resized for light saves)">' +
+        (lance.photo ? '<img src="' + A(lance.photo) + '" alt="Lance logo">' : 'LOGO') + '</button>';
+
+      var badgeHtml = '';
+      if (evalRes) {
+        badgeHtml += '<span class="bt18-pill ' + (evalRes.valid ? 'ok' : 'bad') + '">' +
+          (evalRes.valid ? 'VALID' : 'NOT VALID') + '</span>';
+        if (evalRes.waived) badgeHtml += '<span class="bt18-pill info" title="All units share the Ideal Role (AS:CE p.116)">IDEAL ROLE WAIVER</span>';
+        badgeHtml += '<span class="bt18-pill ' + (evalRes.active ? 'ok' : 'warn') + '" title="AS:CE p.118: requires 3+ units in the field not destroyed or routed">' +
+          (evalRes.active ? 'ACTIVE (' + evalRes.activeCount + '/' + evalRes.total + ')' : 'INACTIVE (' + evalRes.activeCount + '/' + evalRes.total + ')') + '</span>';
+      } else {
+        badgeHtml = '<span class="bt18-pill" style="opacity:0.75">NO FORMATION</span>';
+      }
+
+      var h = logoHtml +
+        '<select class="bt18-form-sel" aria-label="Lance formation" onchange="bt18AcesSetForm(\'' + A(lid) + '\', this.value)">' +
+        formationOptionsHtml(fid) + '</select>' + badgeHtml;
+
+      if (evalRes) {
+        h += '<div class="bt18-form-detail">';
+        h += '<div><b>' + E(evalRes.formation.name) + '</b> <span class="bld-cite">(' + E(evalRes.formation.cite) + ')</span>';
+        if (evalRes.formation.idealRole) h += ' · Ideal Role: <b>' + E(evalRes.formation.idealRole) + '</b>';
+        h += '</div>';
+        h += '<div class="bt18-rule-text" style="margin-top:2px;color:#a49d8f">Req: ' + E(evalRes.formation.reqText) + '</div>';
+        if (evalRes.formation.isSupport) {
+          var others = co.lances.filter(function (x) { return x.id !== lid && x.formation && x.formation.id && x.formation.id !== 'support'; });
+          var supId = (lance.formation && lance.formation.supportedId) || '';
+          h += '<div style="margin-top:5px">Supports: <select class="bt18-form-sel" style="min-height:30px;padding:3px 6px" onchange="bt18AcesSetSupport(\'' + A(lid) + '\', this.value)">' +
+            '<option value="">— Pick supported lance —</option>' +
+            others.map(function (o) {
+              var of = D.getFormation(o.formation.id);
+              return '<option value="' + A(o.id) + '"' + (supId === o.id ? ' selected' : '') + '>' + E(o.name) + ' (' + E(of ? of.name : '') + ')</option>';
+            }).join('') + '</select></div>';
+        }
+        if (evalRes.reasons.length) {
+          h += '<ul class="bt18-form-reasons">' + evalRes.reasons.map(function (r) { return '<li>' + E(r) + '</li>'; }).join('') + '</ul>';
+        }
+        if (evalRes.formation.cardNote) {
+          h += '<div class="bt18-rule-text" style="color:#e4c45a;margin-top:3px">Note: ' + E(evalRes.formation.cardNote) + '</div>';
+        }
+        h += '<div class="bt18-form-bonus"><b>Bonus Ability:</b> ' + E(evalRes.formation.bonus) + '</div>';
+        h += '</div>';
+      }
+
+      bar.innerHTML = h;
+      var h2 = card.querySelector('h2');
+      if (h2 && h2.parentNode) h2.parentNode.insertBefore(bar, h2.nextSibling);
+      else card.insertBefore(bar, card.firstChild);
+
+      // Inject compact Size / Move / Field Status controls onto unit rows when a formation is picked (or env gravity is active)
+      var envOn = !!(co.envCond && co.envCond.enabled);
+      if (fid || envOn) {
+        var rows = card.querySelectorAll('.ar-row');
+        (lance.units || []).forEach(function (u, uIdx) {
+          var row = rows[uIdx];
+          if (!row) return;
+          var oldM = row.querySelector('.bt18-unit-meta');
+          if (oldM) oldM.remove();
+          var sz = acesUnitSize(u);
+          var mv = u.mv || '';
+          var down = u.fDown || '';
+          var meta = document.createElement('div');
+          meta.className = 'bt18-unit-meta';
+          meta.innerHTML =
+            '<label>Sz <select onchange="bt18AcesUnitField(\'' + A(lid) + '\',' + uIdx + ',\'sz\',this.value)">' +
+              '<option value="">—</option>' + [1,2,3,4].map(function (n) { return '<option value="' + n + '"' + (sz === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
+            '</select></label>' +
+            '<label>Mv <input type="text" value="' + A(mv) + '" placeholder="e.g. 10&quot; or 8&quot;j" style="width:74px" onchange="bt18AcesUnitField(\'' + A(lid) + '\',' + uIdx + ',\'mv\',this.value)"></label>' +
+            '<label>Field <select onchange="bt18AcesUnitField(\'' + A(lid) + '\',' + uIdx + ',\'fDown\',this.value)">' +
+              '<option value=""' + (!down ? ' selected' : '') + '>Active</option>' +
+              '<option value="destroyed"' + (down === 'destroyed' ? ' selected' : '') + '>Destroyed</option>' +
+              '<option value="routed"' + (down === 'routed' ? ' selected' : '') + '>Routed</option>' +
+            '</select></label>';
+          row.appendChild(meta);
+        });
+      }
+    });
+  }
+
+  window.bt18AcesSetForm = function (lid, fid) {
+    var co = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+    var lance = co && typeof findLance === 'function' ? findLance(co, lid) : null;
+    if (!lance) return;
+    if (!fid) delete lance.formation;
+    else lance.formation = { id: fid, tier: 'lance', parentId: (lance.formation && lance.formation.parentId) || null, supportedId: (lance.formation && lance.formation.supportedId) || null };
+    if (typeof saveState === 'function') saveState();
+  };
+
+  window.bt18AcesSetSupport = function (lid, supId) {
+    var co = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+    var lance = co && typeof findLance === 'function' ? findLance(co, lid) : null;
+    if (!lance || !lance.formation) return;
+    lance.formation.supportedId = supId || null;
+    if (typeof saveState === 'function') saveState();
+  };
+
+  window.bt18AcesUnitField = function (lid, idx, key, val) {
+    var co = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+    var lance = co && typeof findLance === 'function' ? findLance(co, lid) : null;
+    if (!lance || !lance.units || !lance.units[idx]) return;
+    var u = lance.units[idx];
+    if (val === '' || val == null) delete u[key];
+    else u[key] = (key === 'sz') ? parseInt(val, 10) : String(val).trim();
+    if (typeof saveState === 'function') saveState();
+  };
+
+  window.bt18AcesLogo = function (lid) {
+    var co = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+    var lance = co && typeof findLance === 'function' ? findLance(co, lid) : null;
+    if (!lance) return;
+    if (lance.photo && typeof btPick === 'function') {
+      btPick({
+        title: (lance.name || 'Lance') + ' — LOGO',
+        intro: 'Auto-resized client-side (max 160×160 JPEG) so your save stays light.',
+        items: [{ label: 'UPLOAD / CHANGE LOGO', detail: 'Pick an image file' }, { label: 'REMOVE LOGO', detail: 'Clear lance logo' }],
+        onPick: function (i) {
+          if (i === 0) pickResizedLogo(function (url) { lance.photo = url; if (typeof saveState === 'function') saveState(); });
+          else { delete lance.photo; if (typeof saveState === 'function') saveState(); }
+        }
+      });
+    } else {
+      pickResizedLogo(function (url) { lance.photo = url; if (typeof saveState === 'function') saveState(); });
+    }
+  };
+
+  if (typeof window.renderRoster === 'function') {
+    var _origRR = window.renderRoster;
+    window.renderRoster = function () {
+      var r = _origRR.apply(this, arguments);
+      try { renderAcesFormations(); mountAcesEnv(); } catch (e) { console.error('bt18 aces hook', e); }
+      return r;
+    };
+  }
+
+  /* ===== 3. HOT SPOTS CAMPAIGN FORMATIONS & LANCE LOGOS ===== */
+  var ORG_SIZES = { IS: 4, Clan: 5, ComStar: 6 };
+  var ORG_LABELS = { IS: 'Inner Sphere Lance (4)', Clan: 'Clan Star (5)', ComStar: 'ComStar Level II (6)' };
+
+  function hsGetForce() {
+    try { return typeof hsForce === 'function' ? hsForce() : null; } catch (e) { return null; }
+  }
+  function hsGetContract(f) {
+    if (!f) f = hsGetForce();
+    if (!f || !f.activeContractId) return null;
+    return (f.contracts || []).find(function (c) { return c.id === f.activeContractId; }) || null;
+  }
+  function hsCommit() {
+    try { if (typeof hsSave === 'function') hsSave(); } catch (e) {}
+  }
+
+  function mountHsFormations() {
+    var tab = document.getElementById('hsForceTab');
+    if (!tab) return;
+    var f = hsGetForce();
+    var card = document.getElementById('bt18HsFormCard');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'bt18HsFormCard';
+      card.className = 'card bt18-hs-form-card';
+      tab.appendChild(card);
+    }
+    if (!f) { card.innerHTML = ''; return; }
+
+    var org = f.formOrg || 'IS';
+    var stdSize = ORG_SIZES[org] || 4;
+    var list = Array.isArray(f.formations) ? f.formations : [];
+    var offSizeCount = list.filter(function (fm) { return (fm.unitIds || []).length > 0 && (fm.unitIds || []).length !== stdSize; }).length;
+    var orgWarn = offSizeCount > 1
+      ? '<span class="bt18-pill bad" title="Reach p.35: at most one over- or under-strength formation exception per force">ORG WARNING: ' + offSizeCount + ' OFF-STRENGTH</span>'
+      : '<span class="bt18-pill ok">ORG OK (' + ORG_LABELS[org] + ')</span>';
+
+    var h = '<h2>CAMPAIGN FORMATIONS &amp; LANCES</h2>' +
+      '<p class="hs-rule-cite">Reach p.35 Formation Training (500 SP train commander / 250 SP change, p.33): one org type per force, max 1 over/under-strength exception, &lt;3 units fielded loses benefits; side with no formations gets +1 Edge per named pilot. Requirements: Campaign Ops pp.56–68, AS:CE pp.116–123, FM:Mercs pp.85–87 &amp; p.91 (Security Lance). Nestable for future companies/battalions (FM:Mercs p.86).</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0">' +
+        '<select class="bt18-form-sel" aria-label="Force organization type" onchange="bt18HsSetOrg(this.value)">' +
+          ['IS', 'Clan', 'ComStar'].map(function (k) {
+            return '<option value="' + k + '"' + (org === k ? ' selected' : '') + '>' + E(ORG_LABELS[k]) + '</option>';
+          }).join('') +
+        '</select>' +
+        orgWarn +
+        '<button type="button" class="btn btn-sm" onclick="bt18HsAddForm()">+ ADD LANCE / FORMATION</button>' +
+      '</div>';
+
+    if (!list.length) {
+      h += '<div class="bt18-rule-text" style="color:#9a9486;padding:6px 0">No campaign formations yet. Tap <b>+ ADD LANCE / FORMATION</b> to organize units, upload a lance logo, and check formation validity.</div>';
+    } else {
+      list.forEach(function (fm) {
+        var units = (fm.unitIds || []).map(function (uid) {
+          return (f.units || []).find(function (u) { return u.id === uid; });
+        }).filter(Boolean);
+        var evalRes = fm.formationId ? D.evaluateFormation(fm.formationId, units.map(function (u) {
+          var sz = parseInt(u.size, 10) || D.sizeFromTons(u.tons);
+          var act = u.status !== 'Destroyed' && u.status !== 'Sold' && u.fDown !== 'destroyed' && u.fDown !== 'routed';
+          return { name: u.name, role: u.role, size: sz, move: u.mv || '', active: act };
+        }), { minUnits: 3 }) : null;
+        var hasCmd = !!(fm.commanderPilotId && (f.pilots || []).some(function (p) { return p.id === fm.commanderPilotId; }));
+
+        h += '<div class="bt18-hs-lance" data-hs-form="' + A(fm.id) + '">';
+        h += '<div class="bt18-hs-lance-hd">' +
+          '<button type="button" class="bt18-logo-box' + (fm.logo ? '' : ' empty') + '" onclick="bt18HsLogo(\'' + A(fm.id) + '\')" title="Lance logo (auto-resized)">' +
+            (fm.logo ? '<img src="' + A(fm.logo) + '" alt="Lance logo">' : 'LOGO') +
+          '</button>' +
+          '<b class="bt18-title" style="font-size:0.98rem;color:#f4efe4">' + E(fm.name || 'Lance') + '</b>' +
+          '<select class="bt18-form-sel" onchange="bt18HsSetFormType(\'' + A(fm.id) + '\', this.value)">' + formationOptionsHtml(fm.formationId || '') + '</select>' +
+          '<select class="bt18-form-sel" title="Formation-trained Named Pilot commander (Reach p.35)" onchange="bt18HsSetCmd(\'' + A(fm.id) + '\', this.value)">' +
+            '<option value="">— Commander (Named Pilot) —</option>' +
+            (f.pilots || []).map(function (p) {
+              return '<option value="' + A(p.id) + '"' + (fm.commanderPilotId === p.id ? ' selected' : '') + '>' + E(p.name) + '</option>';
+            }).join('') +
+          '</select>';
+
+        if (evalRes) {
+          var fullValid = evalRes.valid && hasCmd;
+          h += '<span class="bt18-pill ' + (fullValid ? 'ok' : 'bad') + '">' + (fullValid ? 'VALID' : 'NOT VALID') + '</span>';
+          if (evalRes.waived) h += '<span class="bt18-pill info">IDEAL ROLE WAIVER</span>';
+          h += '<span class="bt18-pill ' + (evalRes.active && hasCmd ? 'ok' : 'warn') + '">' +
+            (evalRes.active && hasCmd ? 'ACTIVE (' + evalRes.activeCount + '/' + evalRes.total + ')' : 'INACTIVE (' + evalRes.activeCount + '/' + evalRes.total + ')') + '</span>';
+        }
+        h += '<button type="button" class="btn-grey btn-sm" onclick="bt18HsRenameForm(\'' + A(fm.id) + '\')">RENAME</button>' +
+          '<button type="button" class="btn-danger btn-sm" onclick="bt18HsDelForm(\'' + A(fm.id) + '\')">DEL</button>' +
+        '</div>';
+
+        // Unit assignment chips
+        h += '<div class="bt18-hs-unit-chips">';
+        if (!units.length) {
+          h += '<span class="bt18-rule-text" style="color:#9a9486">No units assigned yet.</span>';
+        } else {
+          units.forEach(function (u) {
+            var sz = parseInt(u.size, 10) || D.sizeFromTons(u.tons);
+            var down = u.fDown || (u.status === 'Destroyed' ? 'destroyed' : '');
+            h += '<div class="bt18-chip ' + (down ? 'down' : 'active') + '">' +
+              '<b>' + E(u.name) + '</b> <span style="color:#9a9486">Sz ' + (sz || '?') + '</span>' +
+              '<select style="background:#14130f;color:#e8e0d0;border:1px solid #49463e;font-size:0.74rem" onchange="bt18HsUnitMeta(\'' + A(u.id) + '\',\'role\',this.value)">' + roleOptionsHtml(u.role) + '</select>' +
+              '<input type="text" value="' + A(u.mv || '') + '" placeholder="Mv" style="width:54px;background:#14130f;color:#e8e0d0;border:1px solid #49463e;font-size:0.74rem;padding:2px 4px" onchange="bt18HsUnitMeta(\'' + A(u.id) + '\',\'mv\',this.value)">' +
+              '<button type="button" class="btn-grey btn-sm" style="min-height:24px;padding:1px 6px;font-size:0.7rem" onclick="bt18HsRemoveUnit(\'' + A(fm.id) + '\',\'' + A(u.id) + '\')" title="Remove from lance">&times;</button>' +
+            '</div>';
+          });
+        }
+        h += '</div>';
+
+        // Add unit dropdown
+        var avail = (f.units || []).filter(function (u) { return u.status !== 'Sold' && (fm.unitIds || []).indexOf(u.id) < 0; });
+        if (avail.length) {
+          h += '<div style="margin-top:4px"><select class="bt18-form-sel" style="min-height:32px;font-size:0.74rem" onchange="if(this.value){bt18HsAssignUnit(\'' + A(fm.id) + '\',this.value);this.value=\'\';}">' +
+            '<option value="">+ Assign unit from TO&amp;E…</option>' +
+            avail.map(function (u) { return '<option value="' + A(u.id) + '">' + E(u.name) + ' (' + (u.tons || (u.size ? 'Sz ' + u.size : '')) + ')</option>'; }).join('') +
+          '</select></div>';
+        }
+
+        if (evalRes) {
+          h += '<div class="bt18-form-detail">';
+          var reasons = evalRes.reasons.slice();
+          if (!hasCmd) reasons.unshift('Assign a Formation-Trained Named Pilot as commander (Reach p.35).');
+          if (reasons.length) h += '<ul class="bt18-form-reasons">' + reasons.map(function (r) { return '<li>' + E(r) + '</li>'; }).join('') + '</ul>';
+          h += '<div class="bt18-form-bonus"><b>' + E(evalRes.formation.name) + ' (' + E(evalRes.formation.cite) + '):</b> ' + E(evalRes.formation.bonus) + '</div>';
+          h += '</div>';
+        }
+        h += '</div>';
+      });
+    }
+    card.innerHTML = h;
+  }
+
+  window.bt18HsSetOrg = function (org) {
+    var f = hsGetForce(); if (!f) return;
+    f.formOrg = ORG_SIZES[org] ? org : 'IS';
+    hsCommit(); mountHsFormations();
+  };
+  window.bt18HsAddForm = function () {
+    var f = hsGetForce(); if (!f) return;
+    if (!Array.isArray(f.formations)) f.formations = [];
+    var defName = (f.formOrg === 'Clan' ? 'Star ' : f.formOrg === 'ComStar' ? 'Level II ' : 'Lance ') + (f.formations.length + 1);
+    var name = prompt('New formation / lance name:', defName);
+    if (name === null) return;
+    f.formations.push({
+      id: 'fm_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      name: (name || '').trim() || defName,
+      tier: 'lance',
+      parentId: null,
+      formationId: '',
+      commanderPilotId: '',
+      unitIds: []
+    });
+    hsCommit(); mountHsFormations();
+  };
+  window.bt18HsRenameForm = function (id) {
+    var f = hsGetForce(); if (!f || !f.formations) return;
+    var fm = f.formations.find(function (x) { return x.id === id; }); if (!fm) return;
+    var name = prompt('Rename formation / lance:', fm.name || 'Lance');
+    if (name === null) return;
+    fm.name = (name || '').trim() || fm.name;
+    hsCommit(); mountHsFormations();
+  };
+  window.bt18HsDelForm = function (id) {
+    var f = hsGetForce(); if (!f || !f.formations) return;
+    if (!confirm('Remove this lance/formation? (Units stay in your TO&E.)')) return;
+    f.formations = f.formations.filter(function (x) { return x.id !== id; });
+    if (!f.formations.length) delete f.formations;
+    hsCommit(); mountHsFormations();
+  };
+  window.bt18HsSetFormType = function (id, fid) {
+    var f = hsGetForce(); if (!f || !f.formations) return;
+    var fm = f.formations.find(function (x) { return x.id === id; }); if (!fm) return;
+    fm.formationId = fid || '';
+    hsCommit(); mountHsFormations();
+  };
+  window.bt18HsSetCmd = function (id, pid) {
+    var f = hsGetForce(); if (!f || !f.formations) return;
+    var fm = f.formations.find(function (x) { return x.id === id; }); if (!fm) return;
+    fm.commanderPilotId = pid || '';
+    hsCommit(); mountHsFormations();
+  };
+  window.bt18HsAssignUnit = function (id, uid) {
+    var f = hsGetForce(); if (!f || !f.formations) return;
+    var fm = f.formations.find(function (x) { return x.id === id; }); if (!fm) return;
+    if (!Array.isArray(fm.unitIds)) fm.unitIds = [];
+    if (fm.unitIds.indexOf(uid) < 0) fm.unitIds.push(uid);
+    hsCommit(); mountHsFormations();
+  };
+  window.bt18HsRemoveUnit = function (id, uid) {
+    var f = hsGetForce(); if (!f || !f.formations) return;
+    var fm = f.formations.find(function (x) { return x.id === id; }); if (!fm || !fm.unitIds) return;
+    fm.unitIds = fm.unitIds.filter(function (x) { return x !== uid; });
+    hsCommit(); mountHsFormations();
+  };
+  window.bt18HsUnitMeta = function (uid, key, val) {
+    var f = hsGetForce(); if (!f || !f.units) return;
+    var u = f.units.find(function (x) { return x.id === uid; }); if (!u) return;
+    if (!val) delete u[key]; else u[key] = String(val).trim();
+    hsCommit(); mountHsFormations();
+  };
+  window.bt18HsLogo = function (id) {
+    var f = hsGetForce(); if (!f || !f.formations) return;
+    var fm = f.formations.find(function (x) { return x.id === id; }); if (!fm) return;
+    if (fm.logo && typeof btPick === 'function') {
+      btPick({
+        title: (fm.name || 'Lance') + ' — LOGO',
+        intro: 'Auto-resized client-side (max 160×160 JPEG) so saves stay light.',
+        items: [{ label: 'CHANGE LOGO', detail: 'Upload new image' }, { label: 'REMOVE LOGO', detail: 'Clear logo' }],
+        onPick: function (i) {
+          if (i === 0) pickResizedLogo(function (url) { fm.logo = url; hsCommit(); mountHsFormations(); });
+          else { delete fm.logo; hsCommit(); mountHsFormations(); }
+        }
+      });
+    } else {
+      pickResizedLogo(function (url) { fm.logo = url; hsCommit(); mountHsFormations(); });
+    }
+  };
+
+  /* ===== 4. BATTLEFIELD CONDITIONS (TUCKED-AWAY OPTIONAL CARD) ===== */
+  var envOpenState = { aces: false, hs: false, ms: false };
+
+  function buildEnvCardHtml(ctxKey, isAS, envObj, deployedUnits) {
+    var on = !!(envObj && envObj.enabled);
+    var open = !!envOpenState[ctxKey];
+    var effects = on ? (isAS ? D.describeAsEnv(envObj) : D.describeClassicEnv(envObj)) : [];
+    var badgeSummary = '';
+    if (on) {
+      var tags = [];
+      var g = parseFloat(envObj.gravity);
+      if (!isNaN(g) && Math.abs(g - 1) >= 0.05) tags.push(g.toFixed(1) + 'G');
+      if (isAS) {
+        if (envObj.atmo && envObj.atmo !== 'standard') tags.push(envObj.atmo);
+        if (envObj.darkness && envObj.darkness !== 'none') tags.push(envObj.darkness);
+        if (envObj.weather && envObj.weather !== 'none') tags.push(envObj.weather);
+        if (parseInt(envObj.windForce, 10) > 0) tags.push('Wind F' + envObj.windForce);
+        if (envObj.temp && envObj.temp !== 'normal') tags.push(envObj.temp);
+        if (envObj.emi) tags.push('EMI');
+      } else {
+        if (envObj.wind) tags.push('Wind');
+        if (envObj.lowVis) tags.push('Low Vis');
+        if (envObj.night) tags.push('Night');
+        if (envObj.rain) tags.push('Rain');
+        if (envObj.snow) tags.push('Snow');
+        if (parseInt(envObj.cold, 10) > 0) tags.push('Cold ' + envObj.cold);
+        if (parseInt(envObj.heat, 10) > 0) tags.push('Heat ' + envObj.heat);
+      }
+      badgeSummary = tags.length ? tags.join(' · ') : 'Active';
+    }
+
+    var h = '<div class="bt18-env-wrap" data-env-ctx="' + A(ctxKey) + '">';
+    h += '<button type="button" class="bt18-env-toggle' + (on ? ' on' : '') + '" onclick="bt18EnvToggleOpen(\'' + A(ctxKey) + '\')">' +
+      '&#9881; ' + (on ? 'CONDITIONS: ' + E(badgeSummary) : 'Battlefield Conditions (optional)') +
+      ' <span>' + (open ? '&#9650;' : '&#9660;') + '</span></button>';
+
+    if (open) {
+      var e = envObj || { enabled: false, gravity: '1.0' };
+      h += '<div class="bt18-env-card">';
+      h += '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">' +
+        '<b class="bt18-title" style="color:#a7d2f8">' + (isAS ? 'ALPHA STRIKE ENVIRONMENTAL CONDITIONS (AS:CE pp.58, 61–64)' : 'CLASSIC BATTLEFIELD CONDITIONS (Core pp.120–121)') + '</b>' +
+        '<label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:6px;cursor:pointer">' +
+          '<input type="checkbox"' + (on ? ' checked' : '') + ' onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'enabled\',this.checked)"> Enable for this game' +
+        '</label></div>';
+
+      if (on) {
+        h += '<div class="bt18-env-grid">';
+        h += '<div class="bt18-env-field"><label>Gravity (G-rating)</label>' +
+          '<input type="number" step="0.1" min="0.1" max="3.0" value="' + A(e.gravity || '1.0') + '" onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'gravity\',this.value)"></div>';
+        if (isAS) {
+          h += '<div class="bt18-env-field"><label>Atmospheric Density (p.61)</label><select onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'atmo\',this.value)">' +
+            [['standard','Standard'],['vacuum','Vacuum'],['trace','Trace'],['thin','Thin (-4" VTOL/WiGE/Hover)'],['thick','Thick (+2" VTOL/WiGE/Hover)'],['very_thick','Very Thick']].map(function (o) {
+              return '<option value="' + o[0] + '"' + ((e.atmo || 'standard') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+            }).join('') + '</select></div>';
+          h += '<div class="bt18-env-field"><label>Darkness (pp.58, 62)</label><select onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'darkness\',this.value)">' +
+            [['none','Daylight'],['dusk','Dusk / Dawn (+1 TN)'],['night','Night (+2 TN)'],['moonless','Moonless Night (+3 TN)'],['pitch','Pitch Black (+4 TN)']].map(function (o) {
+              return '<option value="' + o[0] + '"' + ((e.darkness || 'none') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+            }).join('') + '</select></div>';
+          h += '<div class="bt18-env-field"><label>Weather / Obscurants (p.58)</label><select onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'weather\',this.value)">' +
+            [['none','Clear'],['rain','Light–Heavy Rain (+1 TN)'],['downpour','Torrential Downpour (+2 TN)'],['fog','Heavy Fog (+1 TN)'],['sand','Blowing Sand (+2 TN)']].map(function (o) {
+              return '<option value="' + o[0] + '"' + ((e.weather || 'none') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+            }).join('') + '</select></div>';
+          h += '<div class="bt18-env-field"><label>Wind Force (pp.63–64)</label><select onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'windForce\',this.value)">' +
+            [['0','0 — Calm/Breeze'],['1','1 — Light Breeze'],['2','2 — Strong Wind (-2" air/jump/inf)'],['3','3 — Gale (+1 TN)'],['4','4 — Storm (+2 TN, Tornado 12)']].map(function (o) {
+              return '<option value="' + o[0] + '"' + (String(e.windForce || 0) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+            }).join('') + '</select></div>';
+          h += '<div class="bt18-env-field"><label>Temperature (pp.62–63)</label><select onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'temp\',this.value)">' +
+            [['normal','Normal'],['cold','Extreme Cold (<−30°C)'],['hot','Extreme Hot (>50°C)']].map(function (o) {
+              return '<option value="' + o[0] + '"' + ((e.temp || 'normal') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+            }).join('') + '</select></div>';
+          h += '<div class="bt18-env-field"><label>EMI (p.62)</label><select onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'emi\',this.value===\'1\')">' +
+            '<option value="0"' + (!e.emi ? ' selected' : '') + '>Off</option><option value="1"' + (e.emi ? ' selected' : '') + '>Active (+2 TN, Probes off, ECM ×2)</option></select></div>';
+        } else {
+          h += '<div class="bt18-env-field"><label>Extreme Cold (p.120)</label><select onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'cold\',this.value)">' +
+            [0,1,2,3].map(function (n) { return '<option value="' + n + '"' + (String(e.cold || 0) === String(n) ? ' selected' : '') + '>' + (n ? 'Level ' + n + ' (-' + (n*2) + ' heat/t)' : 'Off') + '</option>'; }).join('') + '</select></div>';
+          h += '<div class="bt18-env-field"><label>Extreme Heat (pp.120–121)</label><select onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'heat\',this.value)">' +
+            [0,1,2,3].map(function (n) { return '<option value="' + n + '"' + (String(e.heat || 0) === String(n) ? ' selected' : '') + '>' + (n ? 'Level ' + n + ' (+' + (n*2) + ' heat/t)' : 'Off') + '</option>'; }).join('') + '</select></div>';
+          h += '<div class="bt18-env-field" style="grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:12px;padding-top:4px">' +
+            [['wind','Wind (+1 PSR)'],['lowVis','Low Visibility (+1 TN)'],['night','Night'],['rain','Rain (Mud, No Fire)'],['snow','Snowfall']].map(function (o) {
+              return '<label style="display:inline-flex;align-items:center;gap:5px;color:#e8e0d0;font-family:var(--fl-body);font-size:0.82rem;cursor:pointer">' +
+                '<input type="checkbox"' + (e[o[0]] ? ' checked' : '') + ' onchange="bt18EnvSet(\'' + A(ctxKey) + '\',\'' + o[0] + '\',this.checked)"> ' + o[1] + '</label>';
+            }).join('') + '</div>';
+        }
+        h += '</div>';
+
+        if (effects.length) {
+          h += '<ul class="bt18-env-list">' + effects.map(function (t) { return '<li>' + E(t) + '</li>'; }).join('') + '</ul>';
+        } else {
+          h += '<div class="bt18-rule-text" style="color:#9a9486">Standard Terran 1.0 G clear conditions — select any non-standard condition above to show its rules card.</div>';
+        }
+
+        // Aces / Alpha Strike gravity Move math table for deployed units
+        var gVal = parseFloat(e.gravity);
+        if (isAS && !isNaN(gVal) && Math.abs(gVal - 1) >= 0.05 && deployedUnits && deployedUnits.length) {
+          h += '<table class="bt18-grav-tbl"><thead><tr><th>Unit</th><th>Base Move</th><th>' + gVal.toFixed(1) + 'G Move (AS:CE p.62)</th></tr></thead><tbody>';
+          deployedUnits.forEach(function (u) {
+            var res = D.asGravityMove(u.mv, gVal);
+            h += '<tr><td>' + E(u.name) + '</td><td>' + E(u.mv || 'unset') + '</td><td><b>' + E(res.text) + '</b>' +
+              (res.boosted ? ' <span style="color:#e4c45a;font-size:0.74rem">(2-turn stress limit)</span>' : '') + '</td></tr>';
+          });
+          h += '</tbody></table>';
+        }
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  function getEnvTarget(ctxKey, create) {
+    if (ctxKey === 'aces') {
+      var co = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+      if (!co) return null;
+      if (create && !co.envCond) co.envCond = { enabled: false, gravity: '1.0' };
+      return { obj: co, save: function () { if (typeof saveState === 'function') saveState(); } };
+    }
+    if (ctxKey === 'hs') {
+      var f = hsGetForce();
+      var c = hsGetContract(f);
+      if (!c) return null;
+      if (create && !c.envCond) c.envCond = { enabled: false, gravity: '1.0' };
+      return { obj: c, save: function () { hsCommit(); mountHsComplications(); } };
+    }
+    if (ctxKey === 'ms') {
+      var m = typeof msM === 'function' ? msM() : null;
+      if (!m) return null;
+      if (create && !m.envCond) m.envCond = { enabled: false, gravity: '1.0' };
+      return { obj: m, save: function () { if (typeof msPersist === 'function') msPersist(); mountMissionsEnv(); } };
+    }
+    return null;
+  }
+
+  window.bt18EnvToggleOpen = function (ctxKey) {
+    envOpenState[ctxKey] = !envOpenState[ctxKey];
+    if (ctxKey === 'aces') mountAcesEnv();
+    else if (ctxKey === 'hs') mountHsComplications();
+    else if (ctxKey === 'ms') mountMissionsEnv();
+  };
+
+  window.bt18EnvSet = function (ctxKey, field, val) {
+    var t = getEnvTarget(ctxKey, true);
+    if (!t) return;
+    if (field === 'enabled' && !val) {
+      delete t.obj.envCond;
+    } else {
+      if (!t.obj.envCond) t.obj.envCond = { enabled: true, gravity: '1.0' };
+      t.obj.envCond[field] = val;
+      if (field !== 'enabled') t.obj.envCond.enabled = true;
+    }
+    t.save();
+    if (ctxKey === 'aces') mountAcesEnv();
+    else if (ctxKey === 'hs') mountHsComplications();
+    else if (ctxKey === 'ms') mountMissionsEnv();
+  };
+
+  function mountAcesEnv() {
+    var tab = document.getElementById('rosterTab');
+    if (!tab) return;
+    var co = typeof getActiveCompany === 'function' ? getActiveCompany() : null;
+    if (!co) return;
+    var host = document.getElementById('bt18AcesEnvHost');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'bt18AcesEnvHost';
+      var lancesEl = document.getElementById('rosterLances');
+      if (lancesEl && lancesEl.parentNode) lancesEl.parentNode.insertBefore(host, lancesEl);
+      else tab.insertBefore(host, tab.firstChild);
+    }
+    var deployed = [];
+    (co.lances || []).forEach(function (l) {
+      (l.units || []).forEach(function (u) {
+        if (acesUnitActive(u)) deployed.push({ name: (u.mech || u.pilot) + ' (' + l.name + ')', mv: u.mv || '' });
+      });
+    });
+    host.innerHTML = buildEnvCardHtml('aces', true, co.envCond, deployed);
+  }
+
+  function mountMissionsEnv() {
+    var body = document.getElementById('msBody');
+    if (!body || typeof msState === 'undefined' || !msState || typeof msM !== 'function') return;
+    var m = msM();
+    var host = document.getElementById('bt18MsEnvHost');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'bt18MsEnvHost';
+      body.appendChild(host);
+    }
+    host.innerHTML = buildEnvCardHtml('ms', m.sys === 'as', m.envCond, []);
+  }
+
+  if (typeof window.msRender === 'function') {
+    var _origMs = window.msRender;
+    window.msRender = function () {
+      var r = _origMs.apply(this, arguments);
+      try { mountMissionsEnv(); } catch (e) { console.error('bt18 ms hook', e); }
+      return r;
+    };
+  }
+
+  /* ===== 5. HOT SPOTS COMMAND COMPLICATIONS CARD & ROLLER ===== */
+  var compPanelOpen = false;
+  var compSelectedTableId = '';
+
+  function guessCompTableId(c) {
+    if (!c) return 'reach_achernar';
+    if (c.compTableId && D.COMP_TABLES.some(function (t) { return t.id === c.compTableId; })) return c.compTableId;
+    var hay = ((c.location || '') + ' ' + (c.name || '') + ' ' + (c.briefId || '')).toLowerCase();
+    for (var i = 0; i < D.COMP_TABLES.length; i++) {
+      var t = D.COMP_TABLES[i];
+      if (t.spot && t.spot !== 'Random Contract' && t.spot !== 'Act of Piracy' && hay.indexOf(t.spot.toLowerCase()) >= 0) {
+        return t.id;
+      }
+    }
+    if (hay.indexOf('piracy') >= 0) return hay.indexOf('hinterland') >= 0 ? 'hl_piracy' : 'reach_piracy';
+    return 'reach_random';
+  }
+
+  function mountHsComplications() {
+    var tracksEl = document.getElementById('hsTracksList');
+    if (!tracksEl || !tracksEl.parentNode) return;
+    var f = hsGetForce();
+    var c = hsGetContract(f);
+    var host = document.getElementById('bt18HsCompHost');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'bt18HsCompHost';
+      host.className = 'bt18-comp-wrap';
+      tracksEl.parentNode.insertBefore(host, tracksEl);
+    }
+    if (!c) { host.innerHTML = ''; return; }
+
+    var isAS = typeof hsIsAS === 'function' ? hsIsAS(f) : false;
+    var cr = D.cmdRightsMod(c.commandRights);
+    var tid = compSelectedTableId || guessCompTableId(c);
+    var tbl = D.COMP_TABLES.find(function (x) { return x.id === tid; }) || D.COMP_TABLES[0];
+    var pin = c.activeComp || null;
+
+    var h = '';
+    // Pinned touch card on track screen until track is logged
+    if (pin) {
+      h += '<div class="bt18-comp-pin" id="bt18CompPin">' +
+        '<div class="bt18-comp-pin-hd">' +
+          '<div><span class="bt18-pill warn">PINNED TRACK COMPLICATION</span> ' +
+          '<b class="bt18-title" style="color:#f4df8d">' + E(pin.source || 'Complication') + '</b>' +
+          (pin.rollText ? ' <span class="bt18-pill">' + E(pin.rollText) + '</span>' : '') + '</div>' +
+          '<button type="button" class="btn-grey btn-sm" onclick="bt18CompClearPin()">CLEAR PIN</button>' +
+        '</div>' +
+        '<div class="bt18-comp-text">' + E(pin.text) + '</div>' +
+      '</div>';
+    }
+
+    // Button bar: Command Complications + tucked-away Battlefield Conditions toggle
+    h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">' +
+      '<button type="button" class="btn btn-sm" onclick="bt18CompToggle()">' +
+        'COMMAND COMPLICATIONS (' + E(cr.label) + ') ' + (compPanelOpen ? '&#9650;' : '&#9660;') +
+      '</button>' +
+    '</div>';
+
+    if (compPanelOpen) {
+      h += '<div class="bt18-comp-panel" id="bt18CompPanel">';
+      h += '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">' +
+        '<b class="bt18-title" style="color:#e4c45a">COMMAND COMPLICATIONS ROLLER</b>' +
+        '<span class="bt18-pill info" title="Reach pp.27, 30: +1 Liaison, +2 House, +3 Integrated">Command Rights: ' + E(cr.label) + '</span>' +
+      '</div>';
+      h += '<div class="bt18-comp-controls">' +
+        '<select class="bt18-form-sel" aria-label="Complications table" onchange="bt18CompPickTable(this.value)">' +
+          '<optgroup label="Hot Spots: Draconis Reach">' +
+            D.COMP_TABLES.filter(function (x) { return x.book === 'Draconis Reach'; }).map(function (x) {
+              return '<option value="' + A(x.id) + '"' + (x.id === tbl.id ? ' selected' : '') + '>' + E(x.name) + ' (' + E(x.cite) + ')</option>';
+            }).join('') +
+          '</optgroup>' +
+          '<optgroup label="Hot Spots: Hinterlands">' +
+            D.COMP_TABLES.filter(function (x) { return x.book === 'Hinterlands'; }).map(function (x) {
+              return '<option value="' + A(x.id) + '"' + (x.id === tbl.id ? ' selected' : '') + '>' + E(x.name) + ' (' + E(x.cite) + ')</option>';
+            }).join('') +
+          '</optgroup>' +
+        '</select>' +
+        '<button type="button" class="btn btn-sm" onclick="bt18CompRoll(\'' + A(tbl.id) + '\')">ROLL ' + E(tbl.die) + ' ' + (cr.mod ? '+ ' + cr.mod : '') + '</button>' +
+        '<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.8rem">Table roll: ' +
+          '<input type="number" id="bt18CompManual" min="1" max="15" placeholder="' + A(tbl.die) + '" style="width:62px;background:#1c1a15;color:#e8e0d0;border:1px solid #555248;padding:4px 6px;min-height:36px">' +
+          '<button type="button" class="btn-grey btn-sm" onclick="bt18CompApplyManual(\'' + A(tbl.id) + '\')">PIN ROLL</button>' +
+        '</span>' +
+      '</div>';
+
+      h += '<table class="bt18-comp-tbl"><thead><tr><th style="width:64px">' + E(tbl.die) + '</th><th>Complication (' + E(tbl.cite) + ' · tap any row to pin)</th></tr></thead><tbody>';
+      tbl.rows.forEach(function (row, idx) {
+        var hit = pin && pin.tableId === tbl.id && pin.rowRange === row.r;
+        h += '<tr class="' + (hit ? 'hit' : '') + '" style="cursor:pointer" onclick="bt18CompPinRow(\'' + A(tbl.id) + '\',' + idx + ')">' +
+          '<td><b>' + E(row.r) + '</b></td><td class="bt18-comp-text">' + E(row.text) + '</td></tr>';
+      });
+      h += '</tbody></table>';
+
+      // Custom Campaign Complication slot + tucked-away Battlefield Conditions option
+      h += '<div class="bt18-comp-custom">' +
+        '<b class="bt18-title" style="font-size:0.82rem;color:#e4c45a">CUSTOM CAMPAIGN COMPLICATION (Homebrew / GM)</b>' +
+        '<textarea id="bt18CustomCompTxt" placeholder="Type a custom campaign complication for this track…">' + E(c.customComp || '') + '</textarea>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
+          '<button type="button" class="btn-grey btn-sm" onclick="bt18CompPinCustom()">PIN CUSTOM COMPLICATION</button>' +
+        '</div>' +
+      '</div>';
+
+      h += '</div>';
+    }
+
+    // Tucked-away Battlefield Conditions toggle (also accessible right below / alongside custom complications)
+    var hsDeployed = (f.units || []).filter(function (u) { return u.status === 'Deployed'; }).map(function (u) {
+      return { name: u.name, mv: u.mv || '' };
+    });
+    h += buildEnvCardHtml('hs', isAS, c.envCond, hsDeployed);
+
+    host.innerHTML = h;
+  }
+
+  window.bt18CompToggle = function () { compPanelOpen = !compPanelOpen; mountHsComplications(); };
+  window.bt18CompPickTable = function (tid) {
+    compSelectedTableId = tid;
+    var f = hsGetForce(), c = hsGetContract(f);
+    if (c) { c.compTableId = tid; hsCommit(); }
+    mountHsComplications();
+  };
+  window.bt18CompRoll = function (tid) {
+    var f = hsGetForce(), c = hsGetContract(f);
+    if (!c) return;
+    var tbl = D.COMP_TABLES.find(function (x) { return x.id === tid; });
+    if (!tbl) return;
+    var cr = D.cmdRightsMod(c.commandRights);
+    var d1 = Math.floor(Math.random() * 6) + 1;
+    var d2 = tbl.die === '2D6' ? (Math.floor(Math.random() * 6) + 1) : 0;
+    var raw = d1 + d2;
+    var total = raw + cr.mod;
+    var row = D.lookupComp(tid, total);
+    c.compTableId = tid;
+    c.activeComp = {
+      tableId: tid,
+      rowRange: row.r,
+      source: tbl.name + ' (' + tbl.cite + ')',
+      rollText: tbl.die + ' ' + raw + (cr.mod ? ' + ' + cr.mod + ' (' + c.commandRights + ') = ' + total : ' = ' + total),
+      text: row.text
+    };
+    hsCommit(); mountHsComplications();
+  };
+  window.bt18CompApplyManual = function (tid) {
+    var inp = document.getElementById('bt18CompManual');
+    var raw = parseInt(inp && inp.value, 10);
+    if (isNaN(raw) || raw < 1) { alert('Enter your die roll first.'); return; }
+    var f = hsGetForce(), c = hsGetContract(f);
+    if (!c) return;
+    var tbl = D.COMP_TABLES.find(function (x) { return x.id === tid; });
+    if (!tbl) return;
+    var cr = D.cmdRightsMod(c.commandRights);
+    var total = raw + cr.mod;
+    var row = D.lookupComp(tid, total);
+    c.compTableId = tid;
+    c.activeComp = {
+      tableId: tid,
+      rowRange: row.r,
+      source: tbl.name + ' (' + tbl.cite + ')',
+      rollText: 'Table ' + raw + (cr.mod ? ' + ' + cr.mod + ' = ' + total : ' = ' + total),
+      text: row.text
+    };
+    hsCommit(); mountHsComplications();
+  };
+  window.bt18CompPinRow = function (tid, idx) {
+    var f = hsGetForce(), c = hsGetContract(f);
+    if (!c) return;
+    var tbl = D.COMP_TABLES.find(function (x) { return x.id === tid; });
+    if (!tbl || !tbl.rows[idx]) return;
+    var row = tbl.rows[idx];
+    c.compTableId = tid;
+    c.activeComp = {
+      tableId: tid,
+      rowRange: row.r,
+      source: tbl.name + ' (' + tbl.cite + ')',
+      rollText: 'Row ' + row.r,
+      text: row.text
+    };
+    hsCommit(); mountHsComplications();
+  };
+  window.bt18CompPinCustom = function () {
+    var el = document.getElementById('bt18CustomCompTxt');
+    var txt = (el && el.value || '').trim();
+    if (!txt) { alert('Enter custom complication text first.'); return; }
+    var f = hsGetForce(), c = hsGetContract(f);
+    if (!c) return;
+    c.customComp = txt;
+    c.activeComp = {
+      tableId: 'custom',
+      rowRange: 'CUSTOM',
+      source: 'Custom Campaign Complication',
+      rollText: 'CUSTOM',
+      text: txt
+    };
+    hsCommit(); mountHsComplications();
+  };
+  window.bt18CompClearPin = function () {
+    var f = hsGetForce(), c = hsGetContract(f);
+    if (!c) return;
+    delete c.activeComp;
+    hsCommit(); mountHsComplications();
+  };
+
+  // Hook hsRenderForceTab, hsRenderContractTab, and hsLogTrack
+  if (typeof window.hsRenderForceTab === 'function') {
+    var _origHsF = window.hsRenderForceTab;
+    window.hsRenderForceTab = function () {
+      var r = _origHsF.apply(this, arguments);
+      try { mountHsFormations(); } catch (e) { console.error('bt18 hsForce hook', e); }
+      return r;
+    };
+  }
+  if (typeof window.hsRenderContractTab === 'function') {
+    var _origHsC = window.hsRenderContractTab;
+    window.hsRenderContractTab = function () {
+      var r = _origHsC.apply(this, arguments);
+      try { mountHsComplications(); } catch (e) { console.error('bt18 hsContract hook', e); }
+      return r;
+    };
+  }
+  if (typeof window.hsLogTrack === 'function') {
+    var _origLog = window.hsLogTrack;
+    window.hsLogTrack = function () {
+      var f = hsGetForce(), c = hsGetContract(f);
+      var before = c && Array.isArray(c.tracks) ? c.tracks.length : 0;
+      var r = _origLog.apply(this, arguments);
+      try {
+        var f2 = hsGetForce(), c2 = hsGetContract(f2);
+        if (c2 && Array.isArray(c2.tracks) && c2.tracks.length > before && c2.activeComp) {
+          delete c2.activeComp;
+          hsCommit();
+          mountHsComplications();
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+
+  // Initial mount on load
+  function init() {
+    try { renderAcesFormations(); } catch (e) {}
+    try { mountAcesEnv(); } catch (e) {}
+    try { mountHsFormations(); } catch (e) {}
+    try { mountHsComplications(); } catch (e) {}
+    try { mountMissionsEnv(); } catch (e) {}
+    var activePanel = document.querySelector('.panel.active');
+    if (activePanel && activePanel.id) syncHexMenuActive(activePanel.id);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else setTimeout(init, 0);
 })();
 
 </script>
