@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261218-c327df6b">
+  <meta name="hdpwa-version" content="20261218b-07b6c1b1">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
   <meta charset="UTF-8">
 <script id="bt1124SaveHook">
@@ -23475,8 +23475,10 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261218', date: '2026-12-18' };
+var BT_BUILD = { id: '20261218b', date: '2026-12-18' };
 var BT_WHATSNEW = [
+  'ACES COLLAPSED LANCES: a collapsed lance folder now shows its unit count (or 3/4 ACTIVE when units are out), its formation with a short Bonus Ability pill, the best-Skill pilot, the most common Role, its sortie, and its Campaign Keywords.',
+  'LANCE CAMPAIGN KEYWORDS: each Aces lance card has a Campaign Keywords row. Type a keyword and press + or Enter to add it; tap \u00d7 on a chip to remove it. Keywords are saved with the lance and shown on its collapsed folder.',
   'FORMATIONS & LANCE LOGOS (Aces & Hot Spots): pick a Formation Type on any Aces lance (AS:CE pp.116\u2013123) or Hot Spots campaign lance (Reach pp.33/35, Campaign Ops pp.56\u201368, FM:Mercs pp.85\u201387 & Security Lance p.91). Checks Role, Size, Move and Ideal Role waivers, shows VALID / NOT VALID with reasons, Bonus Ability card, and ACTIVE status (3+ units in the field). Every lance has an auto-resized Logo slot beside its formation badge, and the data model is ready to nest lances into companies and battalions.',
   'COMMAND COMPLICATIONS (Hot Spots > Contract & Ledger): pulls the printed Command Complications table for all 11 Draconis Reach and 9 Hinterlands hot spots (plus Random Contracts p.149), shows your Command Rights modifier (+1 Liaison, +2 House, +3 Integrated; Reach pp.27, 30), lets you roll in-app or enter your table die, includes a Custom Campaign Complication slot, and pins the active complication on the track screen until you log the track.',
   'BATTLEFIELD CONDITIONS (tucked-away optional toggle in Missions, Hot Spots tracks / Custom Complications, and Aces): Classic Conditions (Core pp.120\u2013121) and Alpha Strike Environmental Conditions (AS:CE pp.58, 61\u201364) with automatic Aces gravity Move math.',
@@ -36457,6 +36459,247 @@ html body .dropdown-content > button small.m24-sub {
     if (activePanel && activePanel.id) syncHexMenuActive(activePanel.id);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else setTimeout(init, 0);
+})();
+
+</script>
+
+<style id="bt1218bCss">
+/* ===== Hot Drops 20261218b — richer collapsed Aces lance folders + Lance Campaign Keywords ===== */
+/* Collapsed folder: hide the full formation editor, show the compact summary strip instead */
+html body #rosterLances .ar-lance.ar-collapsed > .bt18-form-bar,
+html body #rosterLances .ar-lance.ar-collapsed > .bt18b-kw { display: none !important; }
+html body #rosterLances .ar-lance.ar-collapsed > h2 .ar-fold-sum { display: none; }
+html body #rosterLances .bt18b-sum { display: none; }
+html body #rosterLances .ar-lance.ar-collapsed > .bt18b-sum {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px;
+  margin: 8px 0 0; padding: 7px 9px; background: #14130f; border: 1px solid #34322c; border-left: 3px solid #c9a227;
+}
+.bt18b-chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  padding: 2px 8px; min-height: 24px; border: 1px solid #555248; background: #1c1a15; color: #e8e0d0;
+  font-family: 'Barlow Condensed', 'Barlow', 'Arial Narrow', sans-serif; font-size: 0.8rem; letter-spacing: .04em; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bt18b-chip b { font-family: var(--fl-disp, 'Russo One', sans-serif); font-weight: normal; letter-spacing: .06em; }
+.bt18b-chip.count { border-color: #6f8fb3; color: #cfe2f7; text-transform: uppercase; }
+.bt18b-chip.count.partial { border-color: #c9a227; color: #f4df8d; }
+.bt18b-chip.form { border-color: #c9a227; background: rgba(201,162,39,.14); color: #f4df8d; text-transform: uppercase; }
+.bt18b-chip.form.bad { border-color: #c4544a; background: rgba(196,84,74,.14); color: #f0a29a; }
+.bt18b-chip.bonus { border-color: #8a6fc2; background: rgba(138,111,194,.14); color: #d9ccf5; }
+.bt18b-chip.top { border-color: #5aaa6a; background: rgba(90,170,106,.12); color: #b7e6bf; }
+.bt18b-chip.role { color: #cfc6b4; }
+.bt18b-chip.sortie { color: #cfc6b4; border-style: dashed; }
+.bt18b-chip.kw { border-color: #d2ad38; background: rgba(210,173,56,.12); color: #f4df8d; text-transform: uppercase; letter-spacing: .06em; }
+
+/* Campaign Keywords editor (expanded lance card) */
+html body #rosterLances .bt18b-kw {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin: 0 0 10px; padding: 6px 9px; background: #14130f; border: 1px solid #34322c; border-left: 3px solid #d2ad38;
+}
+.bt18b-kw-lbl { font-family: var(--fl-disp, 'Russo One', sans-serif); font-size: 0.7rem; letter-spacing: .1em; color: #d2ad38; text-transform: uppercase; margin-right: 2px; }
+.bt18b-kw-none { font-size: 0.78rem; color: #8a836f; font-style: italic; }
+.bt18b-kw-chip { padding-right: 2px; }
+.bt18b-kw-x {
+  min-width: 26px; min-height: 22px; padding: 0 6px; margin-left: 2px; border: none; background: transparent; color: #f0a29a;
+  font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.bt18b-kw-x:hover, .bt18b-kw-x:focus-visible { color: #fff; background: rgba(196,84,74,.35); outline: none; }
+.bt18b-kw-add { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.bt18b-kw-add input {
+  width: 150px; max-width: 48vw; min-height: 34px; padding: 4px 8px; background: #1c1a15; color: #e8e0d0; border: 1px solid #555248; font-size: 0.84rem;
+}
+.bt18b-kw-add button { min-width: 38px; min-height: 34px; padding: 0 10px; }
+@media (max-width: 560px) {
+  html body #rosterLances .ar-lance.ar-collapsed > .bt18b-sum { padding: 6px 7px; gap: 4px 5px; }
+  .bt18b-chip { font-size: 0.76rem; padding: 2px 6px; }
+  .bt18b-kw-add { margin-left: 0; width: 100%; }
+  .bt18b-kw-add input { flex: 1 1 auto; width: auto; max-width: none; }
+}
+
+</style>
+<script id="bt1218bBatch">
+/* ===== Hot Drops 20261218b — richer collapsed Aces lance folders + Lance Campaign Keywords =====
+   Additive: optional lance.keywords (array of strings), written only when a keyword is added and deleted when the last one is removed.
+   Old saves load unchanged; nothing is written on load. */
+(function () {
+  'use strict';
+  if (typeof getActiveCompany !== 'function' || typeof findLance !== 'function') return;
+  var D = window.BT18_DATA || null;
+  function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function A(s) { return E(s).replace(/'/g, '&#39;'); }
+  function save() { if (typeof saveState === 'function') saveState(); }
+
+  var BONUS_SHORT = {
+    battle: 'Lucky pool', light_battle: 'Lucky pool', medium_battle: 'Lucky pool', heavy_battle: 'Lucky pool',
+    assault: 'Demoralizer / Multi-Tasker', fast_assault: 'Demoralizer / Multi-Tasker + Stand Aside',
+    striker: 'Speed Demon', light_striker: 'Speed Demon', heavy_striker: 'Speed Demon',
+    fire: 'Sniper', fire_support: 'Oblique Attacker', artillery_fire: 'Oblique Artilleryman', direct_fire: 'Weapon Specialist', anti_air: 'Anti-Aircraft Specialists',
+    recon: 'Eagle\u2019s Eyes / Forward Observer / Maneuvering Ace', light_recon: 'Eagle\u2019s Eyes / Forward Observer / Maneuvering Ace (each may differ)',
+    heavy_recon: 'Eagle\u2019s Eyes / Forward Observer / Maneuvering Ace (half, round up)',
+    pursuit: 'Blood Stalker', probe: 'Blood Stalker', sweep: 'Blood Stalker',
+    command: 'Tactical Genius + free SPAs', support: 'Shares supported formation\u2019s SPAs',
+    security: 'Terrain Master / Environmental Specialist (Defender) or Speed Demon'
+  };
+
+  function keywords(l) {
+    return (l && Array.isArray(l.keywords) ? l.keywords : []).map(function (k) { return String(k == null ? '' : k).trim(); }).filter(Boolean);
+  }
+  function unitOut(u) {
+    if (!u) return true;
+    if (u.status === 'KIA') return true;
+    if (u.fDown === 'destroyed' || u.fDown === 'routed') return true;
+    var d = ''; try { d = typeof window.b03bDmg === 'function' ? window.b03bDmg(u) : ''; } catch (e) {}
+    return d === 'destroyed' || d === 'lost';
+  }
+  function skillOf(u) { var s = parseFloat(u && u.skill); return isNaN(s) ? 99 : s; }
+  function topPilot(units) {
+    var best = null;
+    units.forEach(function (u) {
+      if (!u || u.status === 'KIA') return;
+      if (!best) { best = u; return; }
+      var a = skillOf(u), b = skillOf(best);
+      if (a < b || (a === b && u.isNamed && !best.isNamed)) best = u;
+    });
+    return best;
+  }
+  function dominantRole(units) {
+    var cnt = {}, best = '', n = 0;
+    units.forEach(function (u) {
+      var r = D ? D.normRole(u && u.role) : String((u && u.role) || '').trim();
+      if (!r) return;
+      cnt[r] = (cnt[r] || 0) + 1;
+      if (cnt[r] > n) { n = cnt[r]; best = r; }
+    });
+    return best ? { role: best, n: n } : null;
+  }
+  function acesUnitSize(u) {
+    if (u && u.sz) return parseInt(u.sz, 10) || 0;
+    try { if (typeof mulLookup === 'function' && u && u.mech) { var m = mulLookup(u.mech); if (m && m.tons && D) return D.sizeFromTons(m.tons); } } catch (e) {}
+    return 0;
+  }
+
+  function summaryHtml(co, lance) {
+    var units = lance.units || [];
+    var total = units.length;
+    var active = units.filter(function (u) { return !unitOut(u); }).length;
+    var h = '';
+    if (active < total) h += '<span class="bt18b-chip count partial" title="Units still in action / total units (out: KIA, destroyed, routed or lost)">' + active + '/' + total + ' ACTIVE</span>';
+    else h += '<span class="bt18b-chip count">' + total + ' UNIT' + (total === 1 ? '' : 'S') + '</span>';
+
+    var fid = (lance.formation && lance.formation.id) || '';
+    var f = fid && D ? D.getFormation(fid) : null;
+    if (f) {
+      var ev = D.evaluateFormation(fid, units.map(function (u) {
+        return { name: u.mech || u.pilot, role: u.role, size: acesUnitSize(u), move: u.mv || '', active: !unitOut(u) };
+      }), { minUnits: 3 });
+      var okF = ev && ev.valid;
+      h += '<span class="bt18b-chip form' + (okF ? '' : ' bad') + '" title="' + A(f.name + ' (' + f.cite + '): ' + (okF ? (ev.active ? 'valid and active' : 'valid, not active') : 'not valid')) + '">' +
+        E(f.name) + (okF ? (ev.active ? ' \u2713' : ' \u2713 INACTIVE') : ' \u2717') + '</span>';
+      if (BONUS_SHORT[fid]) h += '<span class="bt18b-chip bonus" title="' + A('Bonus Ability: ' + f.bonus) + '"><b>BONUS</b> ' + E(BONUS_SHORT[fid]) + '</span>';
+    }
+    var tp = topPilot(units);
+    if (tp) {
+      h += '<span class="bt18b-chip top" title="Best Skill in the lance (named pilot preferred on a tie)">\u2605 ' + E(tp.pilot || 'Pilot') +
+        (skillOf(tp) < 99 ? ' \u00b7 SK ' + E(tp.skill) : '') + (tp.isNamed ? '' : ' (Recruit)') + '</span>';
+    }
+    var dr = dominantRole(units);
+    if (dr) h += '<span class="bt18b-chip role" title="Most common unit Role in the lance">' + E(dr.role.toUpperCase()) + ' \u00d7' + dr.n + '</span>';
+    try {
+      var sl = typeof window.bt1206SortieShort === 'function' ? window.bt1206SortieShort(lance) : '';
+      if (lance.acesSortie && sl && sl !== 'SORTIE') h += '<span class="bt18b-chip sortie">' + E(sl) + '</span>';
+    } catch (e) {}
+    keywords(lance).forEach(function (k) { h += '<span class="bt18b-chip kw" title="Campaign Keyword">' + E(k) + '</span>'; });
+    return h;
+  }
+
+  function editorHtml(lance) {
+    var lid = lance.id, ks = keywords(lance);
+    var h = '<span class="bt18b-kw-lbl" title="Keywords gained during the Aces campaign (Aces: record keywords from sortie outcomes)">Campaign Keywords</span>';
+    if (!ks.length) h += '<span class="bt18b-kw-none">none yet</span>';
+    ks.forEach(function (k, i) {
+      h += '<span class="bt18b-chip kw bt18b-kw-chip">' + E(k) +
+        '<button type="button" class="bt18b-kw-x" aria-label="Remove keyword ' + A(k) + '" title="Remove keyword" onclick="bt18bKwDel(\'' + A(lid) + '\',' + i + ')">\u00d7</button></span>';
+    });
+    h += '<span class="bt18b-kw-add"><input type="text" id="bt18bKwIn_' + A(lid) + '" maxlength="40" placeholder="Add keyword\u2026" aria-label="New campaign keyword for ' + A(lance.name || 'lance') + '"' +
+      ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();bt18bKwAdd(\'' + A(lid) + '\',this.value,this);}">' +
+      '<button type="button" class="btn-grey btn-sm" title="Add keyword" aria-label="Add keyword" onclick="bt18bKwAdd(\'' + A(lid) + '\',null,this)">+</button></span>';
+    return h;
+  }
+
+  function findCard(lid) {
+    var cards = document.querySelectorAll('#rosterLances .ar-lance[data-lance-id], #rosterLances .lance-card[data-lance-id]');
+    for (var i = 0; i < cards.length; i++) if (cards[i].getAttribute('data-lance-id') === String(lid)) return cards[i];
+    return null;
+  }
+
+  function render() {
+    var co = getActiveCompany();
+    if (!co || !Array.isArray(co.lances)) return;
+    var cards = document.querySelectorAll('#rosterLances .ar-lance, #rosterLances .lance-card');
+    co.lances.forEach(function (lance, idx) {
+      var card = cards[idx];
+      if (!card || !card.classList.contains('ar-lance')) return;
+      card.querySelectorAll(':scope > .bt18b-sum, :scope > .bt18b-kw').forEach(function (n) { n.remove(); });
+      var h2 = card.querySelector(':scope > h2');
+      var sum = document.createElement('div');
+      sum.className = 'bt18b-sum';
+      sum.innerHTML = summaryHtml(co, lance);
+      var kw = document.createElement('div');
+      kw.className = 'bt18b-kw';
+      kw.setAttribute('data-lance-id', lance.id);
+      kw.innerHTML = editorHtml(lance);
+      var bar = card.querySelector(':scope > .bt18-form-bar');
+      var anchor = bar || h2;
+      if (anchor && anchor.parentNode === card) {
+        anchor.parentNode.insertBefore(sum, anchor.nextSibling);
+        var after = bar ? bar.nextSibling : sum.nextSibling;
+        // editor goes after the formation bar (after the summary placeholder)
+        card.insertBefore(kw, bar ? bar.nextSibling : sum.nextSibling);
+        if (!bar) { card.insertBefore(sum, kw); }
+      } else {
+        card.appendChild(sum); card.appendChild(kw);
+      }
+    });
+  }
+
+  window.bt18bKwAdd = function (lid, val, el) {
+    var lance = findLance(getActiveCompany(), lid); if (!lance) return false;
+    var inp = document.getElementById('bt18bKwIn_' + lid);
+    if (val == null) val = inp ? inp.value : '';
+    var k = String(val || '').replace(/\s+/g, ' ').trim();
+    if (!k) { if (inp) inp.focus(); return false; }
+    var ks = keywords(lance);
+    if (ks.some(function (x) { return x.toLowerCase() === k.toLowerCase(); })) {
+      if (inp) { inp.value = ''; inp.focus(); }
+      return false;
+    }
+    ks.push(k);
+    lance.keywords = ks;
+    save(); render();
+    var again = document.getElementById('bt18bKwIn_' + lid); if (again) again.focus();
+    return true;
+  };
+  window.bt18bKwDel = function (lid, i) {
+    var lance = findLance(getActiveCompany(), lid); if (!lance) return;
+    var ks = keywords(lance);
+    if (i < 0 || i >= ks.length) return;
+    ks.splice(i, 1);
+    if (ks.length) lance.keywords = ks; else delete lance.keywords;
+    save(); render();
+  };
+
+  if (typeof window.renderRoster === 'function') {
+    var orig = window.renderRoster;
+    window.renderRoster = function () {
+      var r = orig.apply(this, arguments);
+      try { render(); } catch (e) { console.error('bt18b aces hook', e); }
+      return r;
+    };
+  }
+  window.bt18bRenderAcesSummary = render;
+  function init() { try { render(); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 0); });
   else setTimeout(init, 0);
 })();
 
