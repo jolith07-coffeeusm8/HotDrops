@@ -5,7 +5,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hot Drops">
-  <meta name="hdpwa-version" content="20261219b-69fbc84f">
+  <meta name="hdpwa-version" content="20261226-f6400a16">
   <script>window.__BT_NO_ICON = true; /* HDPWA: use the real manifest.webmanifest, not the runtime blob */</script>
 
   <meta charset="UTF-8">
@@ -23476,8 +23476,9 @@ ZZV5YBNPJH	Rifleman	RFL-5M	1227	31	60	1	1
 <script>
 /* ===== 2026-10-28 (b): build stamp + WHAT'S NEW, storage protection, SHARE PNG, declutter (tap-to-expand). =====
    Device prefs only: bt_whatsnew_v1 {seen} written when the WHAT'S NEW card is dismissed. No save keys touched. */
-var BT_BUILD = { id: '20261219b', date: '2026-12-19' };
+var BT_BUILD = { id: '20261226', date: '2026-12-26' };
 var BT_WHATSNEW = [
+  'HOT SPOTS NAMED PILOT CARDS LINED UP: every named-pilot dossier on the Force TO&E now uses the same fixed slots, so the DEPLOY row, the wounds row and the handicap row line up across the cards, in portrait and in landscape. The header (name, Edge ticks, SPA list and \'Mech picture) keeps one height whatever the SPA count, and the cards are shorter. When a label, value, unit name or SPA name is too long for its box, the text gets smaller instead of the box growing or the text wrapping. Old saves load unchanged.',
   'AEROSPACE STAGE VIEW SIMPLIFIED: each step shows only its own controls and one short action line; the Initiative loser picker, air-to-air auto and TO-HIT appear only in their own steps, and the zone counts moved into the OVERVIEW pop-up. Air Actions fits all 3 Engagement Zones on one screen in the Air Asset Organization Sheet 1 order (Core p.161), with a compact Committed tray and compact fighter chips, and the Bomb / Strafe / Strike run editor opens as a Support Run pop-up.',
   'AEROSPACE STAGE VIEW: the BFS Aerospace play area opens in a big Stage View with one large frame per step (Initiative, Commit, Ground Move, Air Actions, Air-to-Air, Support / AA, Phys / Heat, End Phase), the same drag-and-drop, an Overview strip and pop-up, and a STAGE / FULL BOARD switch back to the classic sheet. \u270e Fighters shows each fighter\u2019s underwing load (UW Fuel + Bombs vs Threshold, Core p.177, LAM flag), and Support / AA gains a per-bomb Hit/Miss and scatter helper (Core pp.169\u2013170).',
   'ACES COLLAPSED LANCES: a collapsed lance folder now shows its unit count (or 3/4 ACTIVE when units are out), its formation with a short Bonus Ability pill, the best-Skill pilot, the most common Role, its sortie, and its Campaign Keywords.',
@@ -36520,6 +36521,61 @@ html body #rosterLances .bt18b-kw {
   .bt18b-kw-add input { flex: 1 1 auto; width: auto; max-width: none; }
 }
 
+
+/* ===== 20261226: Hot Spots named-pilot dossiers. Uniform fixed slots in portrait and horizontal; long text shrinks, boxes do not grow. Presentation only. ===== */
+html body #hsPilotsBody > tr.toe-dos {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 178px 124px 110px 104px;
+  align-content: start; gap: 3px; padding: 6px;
+}
+html body #hsPilotsBody > tr.toe-dos > td { align-self: stretch; overflow: hidden; min-height: 0; }
+/* header slot: name / Edge ticks / SPA list, fixed height whatever the SPA count */
+html body #hsPilotsBody > tr.toe-dos > td.hs-pilot-cell {
+  height: auto; min-height: 0; max-height: none; padding: 0 124px 0 0; overflow: hidden;
+  display: grid; grid-template-rows: 28px 36px minmax(0, 1fr); row-gap: 2px; align-content: start;
+}
+html body #hsPilotsBody .hs-pilot-name { min-height: 0 !important; height: 28px; padding: 1px 6px; white-space: nowrap !important; overflow: hidden; }
+html body #hsPilotsBody .hs-pilot-sub { margin-top: 0; }
+html body #hsPilotsBody .hs-edge-row { height: 36px; flex-wrap: nowrap; align-items: center; overflow: hidden; gap: 2px 3px; }
+html body #hsPilotsBody .hs-edge-row > .hs-mini-lbl { flex-basis: auto; white-space: nowrap; flex: 0 0 auto; }
+html body #hsPilotsBody .hs-edge-tick { width: 32px; height: 36px; flex: 0 1 32px; min-width: 14px; }
+html body #hsPilotsBody > tr.toe-dos input.table-input-num, html body #hsPilotsBody > tr.toe-dos input.table-input-bank { padding-left: 2px !important; padding-right: 2px !important; }
+html body #hsPilotsBody .hs-edge-tick input[type="checkbox"] { width: 24px; height: 24px; max-width: 100%; }
+html body #hsPilotsBody .hs-spa-row { align-content: flex-start; align-items: flex-start; overflow: hidden; min-height: 0; gap: 3px 4px; }
+html body #hsPilotsBody .hs-spa-row > .hs-mini-lbl { flex-basis: auto; align-self: center; white-space: nowrap; }
+html body #hsPilotsBody .hs-spa-row .hs-spa-none { align-self: center; }
+html body #hsPilotsBody .hs-spa-chip { flex-wrap: nowrap; white-space: nowrap; max-width: 100%; min-width: 0; }
+html body #hsPilotsBody .hs-spa-chip .hs-spa-name { white-space: nowrap; overflow: hidden; min-width: 0; }
+html body #hsPilotsBody .hs-spa-chip .hs-spa-x { flex: 0 0 auto; }
+html body #hsPilotsBody .hs-spa-note { white-space: nowrap; overflow: hidden; }
+html body #hsPilotsBody .hs-pilot-cell > .hs-kia-tag { position: absolute; left: 0; bottom: 0; margin: 0; }
+html body #hsPilotsBody .hs-pilot-cell > .bt13-ribwrap { margin-top: 0; line-height: 0; }
+/* assigned 'Mech picture: slightly smaller, kept inside the header slot; moments star moves beside the X */
+html body #hsPilotsBody > tr.toe-dos > td.toe-dos-mech { position: absolute; top: 50px; right: 8px; width: 112px; height: 86px; overflow: visible; }
+html body #hsPilotsBody .toe-mech { width: 112px; height: 86px; }
+html body #hsPilotsBody .toe-mech .pic { flex-basis: 68px; height: 68px; }
+html body #hsPilotsBody .toe-mech .nm { flex-basis: 18px; height: 18px; line-height: 18px; white-space: nowrap; }
+html body #hsPilotsBody > tr.toe-dos > td.toe-dos-mech > span:has(> .ar-mom) { position: absolute; top: -44px; right: 44px; margin: 0 !important; }
+html body #hsPilotsBody > tr.toe-dos > td.toe-dos-mech .ar-mom { min-width: 36px; min-height: 36px; }
+/* stat boxes: fixed rows, single-line labels, content kept inside the box */
+html body #hsPilotsBody > tr.toe-dos > td[data-lbl]::before { white-space: nowrap; overflow: hidden; overflow-wrap: normal; font-size: var(--pd-lbl, .58rem); }
+html body #hsPilotsBody > tr.toe-dos > td.toe-dos-dep { justify-content: center; }
+html body #hsPilotsBody .hs-skill-cell { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+html body #hsPilotsBody > tr.toe-dos > td:not(.hs-pilot-cell):not(.toe-dos-foot):not(.toe-dos-mech):not(.toe-dos-dep):not(.toe-dos-x) { display: flex; flex-direction: column; align-items: stretch; }
+html body #hsPilotsBody .hs-skill-cell .btn-grey, html body #hsPilotsBody .hs-skill-cell button { white-space: nowrap; }
+html body #hsPilotsBody .hs-skill-price { justify-content: center; flex-wrap: nowrap; white-space: nowrap; }
+html body #hsPilotsBody .hs-skill-price input.table-input-num { min-height: 26px !important; height: 26px; }
+html body #hsPilotsBody .btn-train.hs-buy-next { flex: 0 0 auto; }
+html body #hsPilotsBody .hs-as-conv .hs-mini-lbl { white-space: nowrap; }
+/* handicap row: pilot chip + unit on one line, note under it */
+html body #hsPilotsBody > tr.toe-dos > td.toe-dos-foot {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; overflow: hidden; gap: 2px;
+}
+html body #hsPilotsBody .toe-dos-foot .toe-chip { max-width: 100%; overflow: hidden; white-space: nowrap; min-height: 36px; }
+html body #hsPilotsBody .toe-dos-foot .toe-dos-in { max-width: 100%; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+html body #hsPilotsBody .toe-dos-foot .toe-ride { white-space: nowrap; overflow: hidden; min-width: 0; max-width: 100%; }
+html body #hsPilotsBody .toe-dos-foot .note { grid-column: 1 / -1; flex: none; white-space: nowrap; overflow: hidden; }
+
 </style>
 <script id="bt1218bBatch">
 /* ===== Hot Drops 20261218b — richer collapsed Aces lance folders + Lance Campaign Keywords =====
@@ -36706,6 +36762,140 @@ html body #rosterLances .bt18b-kw {
   else setTimeout(init, 0);
 })();
 
+</script>
+<script id="bt1226PilotFit">
+/* 20261226: named-pilot dossiers. When text does not fit its fixed box, shrink the text (never the box). Presentation only; no data or saves touched. */
+(function () {
+  var pb = document.getElementById('hsPilotsBody');
+  if (!pb) return;
+  var cv = document.createElement('canvas'), cx = cv.getContext('2d');
+  function px(el, prop) { return parseFloat(getComputedStyle(el)[prop]) || 0; }
+  function textW(text, cs, size) {
+    cx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + size + 'px ' + cs.fontFamily;
+    var w = cx.measureText(text).width;
+    var ls = parseFloat(cs.letterSpacing); if (ls) w += ls * text.length;
+    return w;
+  }
+  function shrink(el, fits, min, apply) {
+    el.style.removeProperty('font-size');
+    if (fits(el, px(el, 'fontSize'))) return;
+    var size = px(el, 'fontSize') || 12;
+    for (var i = 0; i < 20 && size > min; i++) {
+      size = Math.max(min, size - 0.5);
+      (apply || function (e, s) { e.style.setProperty('font-size', s + 'px', 'important'); })(el, size);
+      if (fits(el, size)) return;
+    }
+  }
+  function wide(el) { return el.scrollWidth <= el.clientWidth + 1; }
+  function labelFits(td, size) {
+    var lbl = td.getAttribute('data-lbl'); if (!lbl) return true;
+    var cs = getComputedStyle(td, '::before');
+    var txt = cs.textTransform === 'uppercase' ? lbl.toUpperCase() : lbl;
+    var avail = td.clientWidth - px(td, 'paddingLeft') - px(td, 'paddingRight');
+    return textW(txt, cs, size == null ? (parseFloat(cs.fontSize) || 9) : size) <= avail + 0.5;
+  }
+  function inputFits(inp) {
+    // number inputs do not report overflow via scrollWidth; compare the drawn digits with the content box
+    var cs = getComputedStyle(inp);
+    var avail = inp.clientWidth - px(inp, 'paddingLeft') - px(inp, 'paddingRight') - 2;
+    if (inp.type === 'number') avail -= 0; // spinners are hidden on touch browsers; keep a small margin
+    return textW(String(inp.value == null ? '' : inp.value), cs, parseFloat(cs.fontSize) || 14) <= avail + 0.5;
+  }
+  function fitSpa(row) {
+    var items = [].slice.call(row.querySelectorAll('.hs-spa-chip, .hs-spa-add, .hs-spa-chip button'));
+    items.forEach(function (c) { c.style.fontSize = ''; c.style.minHeight = ''; c.style.height = ''; c.style.paddingLeft = ''; c.style.paddingRight = ''; c.style.paddingTop = ''; c.style.paddingBottom = ''; c.style.minWidth = ''; c.style.removeProperty('min-height'); });
+    function fitsAll() {
+      if (row.scrollHeight > row.clientHeight + 1) return false;
+      return [].slice.call(row.querySelectorAll('.hs-spa-name')).every(function (n) { return n.scrollWidth <= n.clientWidth + 1; });
+    }
+    if (fitsAll()) return;
+    var steps = [
+      { f: 0.62, h: 40, x: 36 },
+      { f: 0.58, h: 34, x: 32 },
+      { f: 0.54, h: 30, x: 30 },
+      { f: 0.5, h: 28, x: 28 },
+      { f: 0.46, h: 26, x: 26 }
+    ];
+    for (var s = 0; s < steps.length; s++) {
+      var st = steps[s];
+      items.forEach(function (c) {
+        c.style.fontSize = st.f + 'rem';
+        if (c.tagName === 'BUTTON') { c.style.setProperty('min-height', st.h + 'px', 'important'); c.style.height = st.h + 'px'; c.style.paddingTop = '0px'; c.style.paddingBottom = '0px'; if (c.classList.contains('hs-spa-x')) { c.style.minWidth = st.x + 'px'; c.style.paddingLeft = '4px'; c.style.paddingRight = '4px'; } }
+        else if (c.classList.contains('hs-spa-chip')) { c.style.minHeight = st.h + 'px'; c.style.paddingLeft = '4px'; }
+      });
+      if (fitsAll()) return;
+    }
+  }
+  function fitEdge(row) {
+    var ticks = [].slice.call(row.querySelectorAll('.hs-edge-tick'));
+    ticks.forEach(function (t) { t.style.flexBasis = ''; t.style.width = ''; t.style.minWidth = ''; var i = t.querySelector('input'); if (i) { i.style.width = ''; i.style.height = ''; } });
+    row.style.columnGap = '';
+    var lbl = row.querySelector('.hs-mini-lbl');
+    if (lbl) lbl.style.removeProperty('font-size');
+    if (row.scrollWidth <= row.clientWidth + 1) return;
+    var w = 32;
+    function setW(w) {
+      ticks.forEach(function (t) { t.style.flexBasis = w + 'px'; t.style.width = w + 'px'; t.style.minWidth = w + 'px'; var inp = t.querySelector('input'); if (inp) { var c = Math.max(10, Math.min(24, w - 2)); inp.style.width = c + 'px'; inp.style.height = c + 'px'; } });
+    }
+    for (var i = 0; i < 12 && row.scrollWidth > row.clientWidth + 1 && w > 12; i++) { w -= 2; setW(w); }
+    // still too wide (10 Edge on a narrow 3-across card): tighten the gaps, then shrink the Edge label, then the ticks a little more
+    if (row.scrollWidth > row.clientWidth + 1) row.style.columnGap = '1px';
+    if (lbl) for (var k = 0; k < 6 && row.scrollWidth > row.clientWidth + 1; k++) { var ls = parseFloat(getComputedStyle(lbl).fontSize) || 10; if (ls <= 7) break; lbl.style.setProperty('font-size', (ls - 0.5) + 'px', 'important'); }
+    for (var j = 0; j < 4 && row.scrollWidth > row.clientWidth + 1 && w > 9; j++) { w -= 1; setW(w); }
+  }
+  function fitCard(tr) {
+    var name = tr.querySelector('.hs-pilot-name');
+    if (name) shrink(name, wide, 9);
+    var spa = tr.querySelector('.hs-spa-row');
+    if (spa) fitSpa(spa);
+    var edge = tr.querySelector('.hs-edge-row');
+    if (edge) fitEdge(edge);
+    // unit name under the 'Mech picture: shrink the text instead of cutting it with an ellipsis
+    var mn = tr.querySelector('.toe-mech .nm');
+    if (mn) shrink(mn, wide, 7);
+    [].slice.call(tr.children).forEach(function (td) {
+      if (td.classList.contains('hs-pilot-cell') || td.classList.contains('toe-dos-mech') || td.classList.contains('toe-dos-x')) return;
+      if (td.classList.contains('toe-dos-foot')) {
+        var chip = td.querySelector('.toe-chip'); if (chip) shrink(chip, wide, 8);
+        var ride = td.querySelector('.toe-ride'); if (ride) shrink(ride, wide, 8);
+        var note = td.querySelector('.note'); if (note) shrink(note, wide, 8);
+        var inn = td.querySelector('.toe-dos-in b'); if (inn) shrink(inn, wide, 8);
+        return;
+      }
+      // label (::before) plus plain values such as SP Spent / Handicap / AS conversion
+      shrink(td, function (el) { return el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 && labelFits(el); }, 7,
+        function (el, s) { el.style.fontSize = s + 'px'; });
+      // the ::before label has its own size; shrink it through a custom property if the value size did not carry over
+      td.style.removeProperty('--pd-lbl');
+      if (!labelFits(td)) {
+        var ls = parseFloat(getComputedStyle(td, '::before').fontSize) || 9;
+        for (var k = 0; k < 8 && !labelFits(td) && ls > 6; k++) { ls -= 0.5; td.style.setProperty('--pd-lbl', ls + 'px'); }
+      }
+      [].slice.call(td.querySelectorAll('.hs-skill-price, .btn-train, .toe-dos-depst, .hs-mini-lbl')).forEach(function (el) { shrink(el, wide, 7); });
+      [].slice.call(td.querySelectorAll('.hs-skill-price > *')).forEach(function (el) { if (el.tagName !== 'INPUT') shrink(el, wide, 7); });
+      [].slice.call(td.querySelectorAll('input')).forEach(function (inp) {
+        shrink(inp, inputFits, 8);
+      });
+    });
+  }
+  var busy = false;
+  function fitAll() {
+    if (busy) return;
+    busy = true;
+    try { [].slice.call(pb.querySelectorAll(':scope > tr.toe-dos')).forEach(fitCard); } catch (e) { if (window.console) console.warn('pilot fit', e); }
+    busy = false;
+  }
+  var queued = false;
+  function queue() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; fitAll(); }); }
+  new MutationObserver(queue).observe(pb, { childList: true, subtree: true });
+  pb.addEventListener('input', queue, true);
+  pb.addEventListener('change', queue, true);
+  window.addEventListener('resize', queue);
+  if (window.ResizeObserver) { try { new ResizeObserver(queue).observe(pb); } catch (e) {} }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+  window.__hsPilotFit1226 = fitAll;
+  queue();
+})();
 </script>
 <script>/* HDPWA only: service worker (relative path, works under any subfolder).
    20261127: checks for a new build on resume and every 30 min; when one takes over it shows a RELOAD toast (no surprise reload mid-game). */
