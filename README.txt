@@ -1,4 +1,4 @@
-HDPWA - Hot Drops as an installable web app (PWA)   build 20261226-f6400a16
+HDPWA - Hot Drops as an installable web app (PWA)   build 20270102-76cd2353
 ====================================================================
 This is an EXTRA package. Your normal ASHD_HotDrops HTML file keeps working exactly as before.
 
